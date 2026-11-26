@@ -323,10 +323,11 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(result["inventory"]["Party Represented"], "Ana Reyes")
 
     def test_auto_mode_uses_only_offline_path(self):
+        import socket
         engine = object.__new__(JurisGuardExtractionEngine)
         engine._run_offline_pipeline = lambda _: {"document_type": "unknown", "inventory": empty_inventory(), "diagnostics": {}, "needs_review": True}
         engine._sectioned_from_flat = lambda _: {}
-        with patch("ai_service.requests.post", side_effect=AssertionError("network request")):
+        with patch.object(socket, "create_connection", side_effect=AssertionError("network request")):
             result = engine.execute_extraction("unused.png", extraction_mode="auto")
         self.assertEqual(result["inventory"], empty_inventory())
 

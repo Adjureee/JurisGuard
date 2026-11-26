@@ -29,7 +29,7 @@ export async function analyzePaperCapture(file:File,signal:AbortSignal,corners?:
   if(corners)form.append('corners_json',JSON.stringify(corners));
   return (await apiClient.post<PaperCaptureAnalysis>('/pao-intakes/capture-analyze',form,{signal,timeout:200000})).data;
 }
-export async function extractPaper(file: File, signal: AbortSignal, mode: 'auto' | 'offline' | 'cloud' = 'auto', selection?: File | PaperCropPlan) {
+export async function extractPaper(file: File, signal: AbortSignal, mode: 'offline' | 'auto' = 'offline', selection?: File | PaperCropPlan) {
   const form = new FormData();
   const original=selection instanceof File?selection:undefined;
   form.append('file', original ?? file);
@@ -51,8 +51,61 @@ export async function getPaperPage(documentId: number, page: number, signal: Abo
   const response = await apiClient.get<Blob>(`/pao-intakes/documents/${documentId}/pages/${page}`, { responseType: 'blob', signal });
   return { blob: response.data, pageCount: Number(response.headers['x-page-count']) || 1 };
 }
-export async function rereadPaper(documentId: number, signal: AbortSignal, mode: 'auto' | 'offline' | 'cloud') {
+export async function rereadPaper(documentId: number, signal: AbortSignal, mode: 'offline' | 'auto' = 'offline') {
   return withExtractionDeadline(async deadlineSignal => (await apiClient.post<PaperExtraction>(
     `/pao-intakes/documents/${documentId}/extract`, undefined, { signal: deadlineSignal, params: { extraction_mode: mode } },
   )).data, Number(import.meta.env.VITE_DOCUMENT_EXTRACTION_TIMEOUT_MS) || 200000, signal);
+}
+
+export type BulkScanItemStatus = 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
+
+export type BulkScanItem = {
+  item_id: number;
+  position: number;
+  original_filename: string;
+  document_id: number | null;
+  draft_id: string | null;
+  status: BulkScanItemStatus;
+  error_message: string | null;
+  reviewed: boolean;
+  client_id: number | null;
+};
+
+export type BulkScanBatch = {
+  batch_id: string;
+  status: 'queued' | 'processing' | 'completed' | 'completed_with_errors' | 'failed' | 'cancelled';
+  total_files: number;
+  completed_files: number;
+  failed_files: number;
+  queued_files: number;
+  processing_files: number;
+  cancelled_files: number;
+  reviewed_files: number;
+  created_at: string | null;
+  updated_at: string | null;
+  items: BulkScanItem[];
+};
+
+export async function uploadBulkPaper(files: File[], signal?: AbortSignal): Promise<BulkScanBatch> {
+  const form = new FormData();
+  for (const file of files) {
+    form.append('files', file);
+  }
+  return (await apiClient.post<BulkScanBatch>('/pao-intakes/bulk-upload', form, { signal })).data;
+}
+
+export async function getBulkScanBatch(batchId: string, signal?: AbortSignal): Promise<BulkScanBatch> {
+  return (await apiClient.get<BulkScanBatch>(`/pao-intakes/bulk-batches/${batchId}`, { signal })).data;
+}
+
+export async function cancelBulkScanBatch(batchId: string): Promise<BulkScanBatch> {
+  return (await apiClient.post<BulkScanBatch>(`/pao-intakes/bulk-batches/${batchId}/cancel`)).data;
+}
+
+export async function retryBulkScanBatch(batchId: string): Promise<BulkScanBatch> {
+  return (await apiClient.post<BulkScanBatch>(`/pao-intakes/bulk-batches/${batchId}/retry-failed`)).data;
+}
+
+export async function getPaperDraft(draftId: string, signal?: AbortSignal): Promise<PaperExtraction> {
+  return (await apiClient.get<PaperExtraction>(`/pao-intakes/drafts/${draftId}`, { signal })).data;
 }

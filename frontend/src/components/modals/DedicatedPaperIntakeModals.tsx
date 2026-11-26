@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import '../../features/documentExtraction/intake-modal.css';
 import type { CaseType, ClientRecord } from '../../types';
 import { PaperIntakeReview } from '../../features/documentExtraction/PaperIntakeReview';
+import { BulkPaperScanPanel } from '../../features/documentExtraction/BulkPaperScanPanel';
 import type { IntakeStage } from '../../features/documentExtraction/PaperDocumentSetup';
 import { useCriminalCasesStore } from '../../features/criminalCases/criminalCasesStore';
 import { createCaseRecord, listClientRecords } from '../../services/recordService';
@@ -169,6 +170,8 @@ export function UploadIntakeModal({ onClose, caseType = 'Criminal' }: { onClose:
   const confirm = useConfirmation();
   const [dirty, setDirty] = useState(false);
   const [stage, setStage] = useState<IntakeStage>('select');
+  const [uploadTab, setUploadTab] = useState<'single' | 'bulk'>('single');
+  const [bulkReviewing, setBulkReviewing] = useState(false);
   const [client, setClient] = useState<ClientRecord>();
   const [addingAnother, setAddingAnother] = useState(0);
   const [viewingCase, setViewingCase] = useState(false);
@@ -204,7 +207,45 @@ export function UploadIntakeModal({ onClose, caseType = 'Criminal' }: { onClose:
   }, [close]);
 
   return <>
-    {!client && (
+    {!client && uploadTab === 'bulk' && (
+      <IntakeModalFrame
+        stage={bulkReviewing ? 'review' : 'select'}
+        modalKind={bulkReviewing ? 'upload-review' : 'upload-selection'}
+        surfaceClassName={bulkReviewing ? 'w-[min(96vw,1680px)] max-w-[1680px]' : 'max-w-[920px]'}
+        dialogRef={dialog}
+        icon={<Upload className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />}
+        title="Bulk Upload PAO Sheets"
+        description="Queue multiple sheets for sequential offline OCR and review each extracted draft."
+        onClose={() => void close()}
+      >
+        {!bulkReviewing && (
+          <div className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 sm:px-5">
+            <button
+              type="button"
+              onClick={() => setUploadTab('single')}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Single Sheet
+            </button>
+            <button
+              type="button"
+              aria-pressed="true"
+              className="rounded-lg bg-[#704389] px-3 py-1 text-xs font-semibold text-white"
+            >
+              Bulk Scan (up to 20)
+            </button>
+          </div>
+        )}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <BulkPaperScanPanel
+            onReviewActiveChange={setBulkReviewing}
+            onClientSaved={(saved) => upsertClient(saved)}
+            onClose={() => void close()}
+          />
+        </div>
+      </IntakeModalFrame>
+    )}
+    {!client && uploadTab === 'single' && (
       <PaperIntakeReview
         key={addingAnother}
         inputMethod="upload"
@@ -219,7 +260,27 @@ export function UploadIntakeModal({ onClose, caseType = 'Criminal' }: { onClose:
             </UploadReviewModal>
           ) : (
             <UploadDocumentSelectionModal key="upload-selection-modal" stage={currentStage} dialogRef={dialog} onClose={() => void close()}>
-              {content}
+              <div className="flex h-full min-h-0 flex-col">
+                {currentStage === 'select' && (
+                  <div className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 sm:px-5">
+                    <button
+                      type="button"
+                      aria-pressed="true"
+                      className="rounded-lg bg-[#704389] px-3 py-1 text-xs font-semibold text-white"
+                    >
+                      Single Sheet
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUploadTab('bulk')}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      Bulk Scan (up to 20)
+                    </button>
+                  </div>
+                )}
+                <div className="min-h-0 flex-1 overflow-hidden">{content}</div>
+              </div>
             </UploadDocumentSelectionModal>
           )
         }

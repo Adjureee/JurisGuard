@@ -473,6 +473,36 @@ CREATE INDEX IF NOT EXISTS idx_document_case_id ON document(case_id);
 CREATE INDEX IF NOT EXISTS idx_document_intake_id ON document(intake_id);
 CREATE INDEX IF NOT EXISTS idx_extracted_metadata_document_id ON extracted_metadata(document_id);
 CREATE INDEX IF NOT EXISTS idx_paper_extraction_draft_document_id ON paper_extraction_draft(document_id);
+
+CREATE TABLE IF NOT EXISTS bulk_scan_batch (
+    batch_id VARCHAR(64) PRIMARY KEY,
+    created_by INTEGER NOT NULL REFERENCES "user"(user_id),
+    status VARCHAR(30) NOT NULL DEFAULT 'queued',
+    total_files INTEGER NOT NULL DEFAULT 0,
+    completed_files INTEGER NOT NULL DEFAULT 0,
+    failed_files INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS bulk_scan_item (
+    item_id SERIAL PRIMARY KEY,
+    batch_id VARCHAR(64) NOT NULL REFERENCES bulk_scan_batch(batch_id),
+    document_id INTEGER REFERENCES document(document_id),
+    draft_id VARCHAR(64),
+    original_filename VARCHAR(255) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'queued',
+    error_message TEXT,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS ix_bulk_scan_batch_created_by ON bulk_scan_batch(created_by);
+CREATE INDEX IF NOT EXISTS ix_bulk_scan_batch_status ON bulk_scan_batch(status);
+CREATE INDEX IF NOT EXISTS ix_bulk_scan_item_batch_id ON bulk_scan_item(batch_id);
+CREATE INDEX IF NOT EXISTS ix_bulk_scan_item_document_id ON bulk_scan_item(document_id);
+CREATE INDEX IF NOT EXISTS ix_bulk_scan_item_status ON bulk_scan_item(status);
 CREATE INDEX IF NOT EXISTS idx_audit_log_user_id ON audit_log(user_id);
 CREATE INDEX IF NOT EXISTS idx_audit_log_action ON audit_log(action);
 CREATE INDEX IF NOT EXISTS idx_audit_log_timestamp ON audit_log(timestamp);

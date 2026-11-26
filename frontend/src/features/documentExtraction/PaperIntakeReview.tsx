@@ -12,8 +12,8 @@ import type { ClientRecord } from '../../types';
 import { representativeIsEmpty, expandSexAbbreviation, reviewLabels, unknownBoxes, checkboxPrefix, detainedSummary, type CheckboxStates, type CheckboxState } from './paperReviewState';
 
 const titles: Record<PaperSection, string> = {
-  applicant_personal_circumstances: 'Part II — Impormasyon Ukol sa Aplikante',
-  representative_personal_circumstances: 'Part II-A — Impormasyon Ukol sa Representative',
+  applicant_personal_circumstances: 'Part II — Applicant Personal Circumstances (Aplikante)',
+  representative_personal_circumstances: 'Part II-A — Representative Personal Circumstances',
 };
 const sectionOrder = Object.keys(titles) as PaperSection[];
 function message(error: unknown) {
@@ -21,8 +21,15 @@ function message(error: unknown) {
   return typeof detail === 'string' ? detail : error instanceof Error ? error.message : 'Unable to process intake.';
 }
 
-export function PaperIntakeReview({ onSaved, saved, clientId, onDirtyChange, onStageChange, onCancel, inputMethod = 'both', renderStageFrame }: {
-  onSaved?: (client: ClientRecord) => void; saved?: SavedPaperIntake; clientId?: string; onDirtyChange?: (dirty: boolean) => void; onStageChange?: (stage: IntakeStage)=>void; onCancel?: () => void; inputMethod?: 'both'|'scan'|'upload'; renderStageFrame?: (stage: IntakeStage, content: ReactNode) => ReactNode;
+export type BatchReviewContext = {
+  index: number;
+  total: number;
+  filename: string;
+  onSkip?: () => void;
+};
+
+export function PaperIntakeReview({ onSaved, saved, initialExtraction, batchContext, clientId, onDirtyChange, onStageChange, onCancel, inputMethod = 'both', renderStageFrame }: {
+  onSaved?: (client: ClientRecord) => void; saved?: SavedPaperIntake; initialExtraction?: PaperExtraction; batchContext?: BatchReviewContext; clientId?: string; onDirtyChange?: (dirty: boolean) => void; onStageChange?: (stage: IntakeStage)=>void; onCancel?: () => void; inputMethod?: 'both'|'scan'|'upload'; renderStageFrame?: (stage: IntakeStage, content: ReactNode) => ReactNode;
 }) {
   const confirm = useConfirmation();
   const [dirty, setDirty] = useState(false);
@@ -74,7 +81,7 @@ export function PaperIntakeReview({ onSaved, saved, clientId, onDirtyChange, onS
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
   const [setupStage, setSetupStage] = useState<IntakeStage>('select');
-  const [mode, setMode] = useState<'auto' | 'offline' | 'cloud'>('auto');
+  const mode = 'offline' as const;
   const errorRef = useRef<HTMLDivElement>(null);
   const representativeNameRef = useRef<HTMLInputElement>(null);
   const extraction = useExtractionRequest();
@@ -93,13 +100,20 @@ export function PaperIntakeReview({ onSaved, saved, clientId, onDirtyChange, onS
     return () => controller.abort();
   }, [schemaAttempt]);
   useEffect(() => {
-    if (!saved) return;
+    const docId = saved?.document_id ?? initialExtraction?.document_id;
+    if (!docId) return;
     const controller = new AbortController();
-    getPaperScan(saved.document_id, controller.signal).then(setPreview).catch(error => {
+    getPaperScan(docId, controller.signal).then(setPreview).catch(error => {
       if (!controller.signal.aborted) setScanError(`Could not load the original scan: ${message(error)}`);
     });
     return () => controller.abort();
-  }, [saved]);
+  }, [saved, initialExtraction]);
+  useEffect(() => {
+    if (initialExtraction) {
+      applyExtraction(initialExtraction);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialExtraction?.document_id, initialExtraction?.source_draft_id]);
   useEffect(() => {
     if (!preview) { setPreviewUrl(''); return; }
     const url = URL.createObjectURL(preview);
@@ -242,18 +256,29 @@ export function PaperIntakeReview({ onSaved, saved, clientId, onDirtyChange, onS
       </div> : <input id={`paper-${section}-${key}`} type="text" value={value} readOnly={readOnly} disabled={busy}
         ref={section === 'representative_personal_circumstances' && key === 'name' ? representativeNameRef : undefined}
         autoComplete="off" onChange={event => change(event.target.value)}
-        className="mt-1 h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 disabled:bg-slate-100" />}
+        className={`mt-1 h-9 w-full min-w-0 rounded-md border px-3 py-1.5 text-sm text-slate-900 disabled:bg-slate-100 ${
+          suggested === value && ['ocr_failed', 'uncertain'].includes(fieldStates[path])
+            ? 'border-amber-400 bg-amber-50/40'
+            : 'border-slate-300 bg-white'
+        }`} />}
       {!checkbox && original !== undefined && original !== value && <p className="mt-1 text-xs text-slate-600">Original extracted reading: {original || 'No text recognized'}</p>}
       {!checkbox && suggested === value && ['ocr_failed', 'uncertain'].includes(fieldStates[path]) && <p className="mt-1 text-xs text-amber-800">{value ? 'Check this reading against the scan.' : 'No reliable reading. Check the scan for a blank or unreadable entry.'}</p>}
       {!checkbox && unreadableFields.includes(path) && <p className="mt-1 text-xs text-amber-800">Marked unreadable after review. The value will remain empty.</p>}
     </div>;
   }
   const content = <div className="flex h-full min-h-0 flex-col [&_button:focus-visible]:outline [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-2 [&_button:focus-visible]:outline-[#704389] [&_input:focus-visible]:outline [&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-[#704389] [&_select:focus-visible]:outline [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-[#704389] [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-[#704389]">
-    {!saved && <details key={sections ? 'review-settings' : 'scan-setup'} open={!sections}
+    {batchContext && <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#E7D7EE] bg-[#FAF7FC] px-4 py-2 text-xs text-[#542F69] sm:px-5 sm:text-sm">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="rounded-full bg-[#704389] px-2.5 py-0.5 text-xs font-semibold text-white">Sheet {batchContext.index + 1} of {batchContext.total}</span>
+        <span className="truncate font-medium">{batchContext.filename}</span>
+      </div>
+      {batchContext.onSkip && <button type="button" disabled={saving} onClick={batchContext.onSkip} className="rounded-md border border-[#704389]/35 bg-white px-2.5 py-1 text-xs font-semibold text-[#704389] hover:bg-[#F7F0FA] disabled:opacity-50">Skip for now</button>}
+    </div>}
+    {!saved && !initialExtraction && <details key={sections ? 'review-settings' : 'scan-setup'} open={!sections}
       className={sections ? 'max-h-[34dvh] shrink-0 overflow-y-auto border-b border-slate-200 bg-slate-50/75 px-4 py-1 sm:px-5' : 'min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 [&_button]:min-h-11'}>
       <summary className={sections ? 'cursor-pointer select-none py-1 text-xs font-semibold text-[#704389] hover:text-[#542F69]' : 'hidden'} tabIndex={sections ? 0 : -1} aria-hidden={!sections}>Replace scan or change OCR settings</summary>
       <div className={`space-y-4 ${sections ? 'pt-2 pb-3' : 'mx-auto w-full max-w-5xl pb-8'}`}>
-      <PaperDocumentSetup inputMethod={inputMethod} disabled={busy} schemaReady={!!schema} mode={mode} onModeChange={setMode} onExtract={(file,original)=>void scan(file,original)} onPending={pending=>{if(pending||!sections)setDirty(pending);}} onStageChange={setSetupStage}/>
+      <PaperDocumentSetup inputMethod={inputMethod} disabled={busy} schemaReady={!!schema} onExtract={(file,original)=>void scan(file,original)} onPending={pending=>{if(pending||!sections)setDirty(pending);}} onStageChange={setSetupStage}/>
     </div></details>}
     {extraction.isExtracting && <div role="status" className="shrink-0 space-y-2.5 border-b bg-[#FAF7FC] px-4 py-3 text-xs text-[#542F69] sm:px-5 sm:text-sm">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">Processing captured document</p><p className="mt-0.5">Extracting Parts II and II-A and preparing the information for review… {extraction.elapsedSeconds}s</p></div>

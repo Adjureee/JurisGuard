@@ -199,29 +199,8 @@ class PaperIntakeTests(unittest.TestCase):
         self.assertNotIn('inventory', result)
         self.assertEqual(result['diagnostics']['page_count'], 2)
 
-    def test_explicit_cloud_paper_schema_has_only_two_sections(self):
-        import base64
-        import io
-        import json
-        from PIL import Image
-        from unittest.mock import Mock, patch
+    def test_cloud_mode_is_blocked_for_paper_intake(self):
         from ai_service import JurisGuardExtractionEngine
         engine = JurisGuardExtractionEngine.__new__(JurisGuardExtractionEngine)
-        engine.mistral_api_key = 'synthetic-test-key'
-        engine.mistral_model = 'synthetic-model'
-        engine.mistral_connect_timeout = engine.mistral_read_timeout = 1
-        image = io.BytesIO(); Image.new('RGB', (20,20), 'white').save(image, 'PNG')
-        data = empty_sections(); data[A]['name'] = 'SYNTHETIC name'; data[A]['age'] = 29
-        response = Mock()
-        response.json.return_value = {'choices': [{'message': {'content': json.dumps(data)}}]}
-        with patch('ai_service.requests.post', return_value=response) as request:
-            result = engine._run_online_pipeline(base64.b64encode(image.getvalue()).decode(), paper_intake=True)
-        self.assertEqual(set(result['sections']), {A, R})
-        self.assertEqual(result['sections'][A]['age'], '')
-        self.assertEqual(result['sections'][A]['name'], 'SYNTHETIC name')
-        prompt = request.call_args.kwargs['json']['messages'][0]['content'][0]['text']
-        self.assertIn('Transcribe ONLY Part II', prompt)
-        self.assertEqual(request.call_args.kwargs['json']['random_seed'], 0)
-        self.assertIn('unsupported text data', ' '.join(result['diagnostics']['warnings']))
-        self.assertIn('cloud_response_text', result['diagnostics'])
-        self.assertNotIn('cloud_response_sections', result['diagnostics'])
+        with self.assertRaises(ValueError):
+            engine.execute_extraction('synthetic.png', extraction_mode='cloud', extraction_target='paper_intake')

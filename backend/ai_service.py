@@ -1,15 +1,10 @@
 import os
 import json
-import requests
-import base64
-import tempfile
 import time
 import re
 import threading
 from pathlib import Path
-from requests import exceptions as requests_exceptions
 import numpy as np
-from PIL import Image
 from local_ocr import LocalOCR, OfflineOCRError
 from inventory_mvp import DocumentRouter, empty_inventory
 from dotenv import load_dotenv
@@ -1380,30 +1375,6 @@ def extract_offline_fields(raw_text: str, empty_schema: dict) -> dict:
 # ==========================================
 # 1. IMAGE PRE-PROCESSING HELPERS
 # ==========================================
-def compress_image_for_vlm(original_path: str, max_size_mb: int | None = None):
-    """Only used for the Cloud Mistral API to save bandwidth."""
-    max_size_mb = max_size_mb or get_int_env("VLM_MAX_IMAGE_MB", 4)
-    file_size_mb = os.path.getsize(original_path) / (1024 * 1024)
-    max_dimension = get_int_env("VLM_MAX_IMAGE_DIMENSION", 2200)
-    jpeg_quality = get_int_env("VLM_JPEG_QUALITY", 92)
-    
-    with Image.open(original_path) as img:
-        if max(img.size) > max_dimension or file_size_mb > max_size_mb:
-            if img.mode in ("RGBA", "P"): img = img.convert("RGB")
-            try: resample_filter = Image.Resampling.LANCZOS
-            except AttributeError: resample_filter = Image.LANCZOS 
-            
-            img.thumbnail((max_dimension, max_dimension), resample_filter)
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".jpg") as temp_file:
-                temp_path = temp_file.name
-            img.save(temp_path, "JPEG", optimize=True, quality=jpeg_quality)
-            return temp_path
-    return original_path
-
-def encode_image_to_base64(image_path):
-    with open(image_path, "rb") as image_file:
-        return base64.b64encode(image_file.read()).decode('utf-8')
-
 def enhance_handwriting_image(image: np.ndarray) -> np.ndarray:
     """
     ENTERPRISE-GRADE preprocessing for handwritten form OCR.
@@ -1478,16 +1449,11 @@ def crop_document_region(image: np.ndarray) -> np.ndarray:
     return image[y1:y2, x1:x2]
 
 # ==========================================
-# 2. THE DUAL-HYBRID ORCHESTRATOR
+# 2. LOCAL OFFLINE EXTRACTION ORCHESTRATOR
 # ==========================================
 class JurisGuardExtractionEngine:
     def __init__(self):
-        self.mistral_api_key = os.getenv("MISTRAL_API_KEY")
         self.local_ocr = LocalOCR()
-        self.mistral_connect_timeout = get_int_env("MISTRAL_CONNECT_TIMEOUT_SECONDS", 10)
-        self.mistral_read_timeout = get_int_env("MISTRAL_READ_TIMEOUT_SECONDS", 60)
-        self.mistral_random_seed = get_int_env("MISTRAL_RANDOM_SEED", 0)
-        self.mistral_model = os.getenv("MISTRAL_MODEL", "pixtral-12b-2409")
 
     def _get_empty_schema(self) -> dict:
         return {
@@ -1889,85 +1855,6 @@ class JurisGuardExtractionEngine:
             flat["adversary_role"] = "Defendant/Respondent/Accused"
         return flat
 
-    def _run_online_pipeline(self, base64_image: str, paper_intake: bool = False) -> dict:
-        """Primary Mode: Mistral Vision AI (Cloud)"""
-        if not self.mistral_api_key:
-            raise RuntimeError("MISTRAL_API_KEY is not configured")
-
-        print("[System] Network Healthy. Routing to Cloud Pipeline (Mistral)...")
-        from cloud_intake import vision_content, validate_sections
-        schema = self._get_sectioned_schema()
-        if paper_intake:
-            from paper_intake import empty_sections, SCHEMA
-            schema = empty_sections()
-        if paper_intake:
-            from paper_checkboxes import unknown_boxes
-            schema = {**schema, 'checkbox_states': unknown_boxes()}
-        content = vision_content(base64_image, schema, paper_only=True) if paper_intake else vision_content(base64_image, schema)
-
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {self.mistral_api_key}"
-        }
-        payload = {
-            "model": self.mistral_model,
-            "messages": [
-                {"role": "user", "content": content}
-            ],
-            "temperature": 0.0,
-            "response_format": {"type": "json_object"}
-        }
-
-        if paper_intake:
-            payload.update(random_seed=getattr(self, 'mistral_random_seed', 0), max_tokens=4096)
-        response = requests.post(
-            "https://api.mistral.ai/v1/chat/completions",
-            headers=headers,
-            json=payload,
-            timeout=(self.mistral_connect_timeout, self.mistral_read_timeout),
-        )
-        response.raise_for_status()
-        
-        clean_json_text = response.json()['choices'][0]['message']['content'].strip().replace("```json", "").replace("```", "").strip()
-        cloud_response = json.loads(clean_json_text)
-        cloud_warnings = ["Cloud vision candidates require human review."]
-        if paper_intake:
-            import hashlib
-            from cloud_intake import validate_paper_response
-            from paper_intake import extract_paper_intake, review_detention_date
-            from paper_checkboxes import checkbox_review_warnings
-            sections, boxes, field_states, issues = validate_paper_response(cloud_response)
-            result = extract_paper_intake('')
-            result['sections'], result['checkbox_states'] = sections, boxes
-            result['diagnostics'].update({
-                'field_states': field_states, 'cloud_response_text': clean_json_text,
-                'source_text_kind': 'cloud_json_candidates_not_ocr_transcript',
-                'cloud_model_requested': self.mistral_model,
-                'cloud_model_returned': response.json().get('model'),
-                'cloud_random_seed': payload['random_seed'], 'cloud_temperature': payload['temperature'],
-                'cloud_prompt_sha256': hashlib.sha256(json.dumps(content[0], sort_keys=True).encode()).hexdigest(),
-            })
-            returned_model = response.json().get('model')
-            result['diagnostics']['cloud_model_mismatch'] = bool(returned_model and returned_model != self.mistral_model)
-            if result['diagnostics']['cloud_model_mismatch']:
-                issues.append('Cloud provider returned a different model identifier; model version is not pinned by the requested name.')
-            result['extraction_mode'] = 'ONLINE_MISTRAL'
-            result['diagnostics']['warnings'] = cloud_warnings + issues + checkbox_review_warnings(boxes) + ['Verify every field against the scan. Blank or unclear entries remain empty.']
-            return review_detention_date(result)
-        sections = validate_sections(cloud_response, schema, cloud_warnings)
-        extracted_data = self._flat_from_sectioned(sections)
-        extracted_data["sections"] = sections
-        extracted_data["extraction_mode"] = "ONLINE_MISTRAL"
-        extracted_data["document_type"] = "intake_form"
-        extracted_data["needs_review"] = True
-        extracted_data["diagnostics"] = {
-            "warnings": cloud_warnings,
-            "cloud_model": self.mistral_model,
-            "cloud_response_sections": cloud_response,
-        }
-        extracted_data["raw_text"] = "Processed via Mistral Cloud Vision"
-        return extracted_data
-
     def _run_offline_pipeline(self, image_path: str, extraction_target: str = "full") -> dict:
         """Run local image/PDF OCR, then route one logical document."""
         try:
@@ -2022,58 +1909,26 @@ class JurisGuardExtractionEngine:
         extracted_data["raw_text"] = raw_text
         return extracted_data
 
-    def _cloud_failure_payload(self, exc: Exception) -> dict:
-        fallback_data = self._get_empty_schema()
-        if isinstance(exc, requests_exceptions.Timeout):
-            fallback_data["extraction_mode"] = "ONLINE_MISTRAL_TIMEOUT"
-        else:
-            fallback_data["extraction_mode"] = "ONLINE_MISTRAL_FAILED"
-        fallback_data["raw_text"] = ""
-        fallback_data.update({"document_type": "unknown", "inventory": empty_inventory(), "diagnostics": {"warnings": ["Cloud extraction failed; local review required."]}, "needs_review": True})
-        return fallback_data
-
-    def _run_cloud_then_offline_fallback(self, file_path: str, compressed_file_path: str) -> dict:
-        try:
-            base64_image = encode_image_to_base64(compressed_file_path)
-            return self._run_online_pipeline(base64_image)
-        except Exception as exc:
-            print(f"[Warning] Cloud extraction failed ({exc}). Executing local failover...")
-            try:
-                offline_data = self._run_offline_pipeline(file_path)
-                if offline_data.get("extraction_mode") not in {"OFFLINE_OCR_FAILED", "OFFLINE_OCR_EMPTY"}:
-                    offline_data["extraction_mode"] = "CLOUD_FAILED_OFFLINE_FALLBACK"
-                offline_data.setdefault("diagnostics", {}).setdefault("warnings", []).append("Cloud extraction failed; local OCR was used.")
-                offline_data["needs_review"] = True
-                return offline_data
-            except Exception as offline_exc:
-                print(f"[Error] Offline fallback also failed ({offline_exc}).")
-                fallback_data = self._cloud_failure_payload(exc)
-                fallback_data["fallback_reason"] = f"Offline fallback failed: {offline_exc}"
-                return fallback_data
-
-    def execute_extraction(self, file_path: str, extraction_mode: str = "auto", extraction_target: str = "full") -> dict:
+    def execute_extraction(self, file_path: str, extraction_mode: str = "offline", extraction_target: str = "full") -> dict:
+        mode = (extraction_mode or "offline").strip().lower()
+        if mode == "cloud":
+            raise ValueError("Cloud extraction is disabled to protect client data privacy; use offline mode.")
         if extraction_target == 'paper_boundaries':
             from paper_capture import heading_positions
             ocr = self.local_ocr.extract(file_path)
             return {'headings': heading_positions(ocr.raw_text, ocr.layout), 'warnings': ocr.warnings}
         if extraction_target == "paper_intake":
             from paper_intake import extract_paper_intake
-            cloud_failed = False
-            if extraction_mode == 'cloud':
-                compressed = compress_image_for_vlm(file_path)
-                try:
-                    result = self._run_online_pipeline(encode_image_to_base64(compressed), paper_intake=True)
-                    from paper_provenance import attach_provenance
-                    return attach_provenance(result, file_path, 'cloud', {'model': self.mistral_model, 'temperature': 0, 'random_seed': self.mistral_random_seed, 'max_tokens': 4096})
-                except Exception:
-                    cloud_failed = True
-                finally:
-                    if compressed != file_path and os.path.exists(compressed):
-                        os.remove(compressed)
             try:
                 ocr = self.local_ocr.extract(file_path)
                 result = extract_paper_intake(ocr.raw_text, ocr.layout, getattr(ocr, 'refinements', None))
-                from paper_checkboxes import extract_visual_boxes, answer_from_boxes, checkbox_review_warnings
+                from paper_checkboxes import (
+                    extract_visual_boxes,
+                    extract_extended_form_checkboxes,
+                    answer_from_boxes,
+                    checkbox_review_warnings,
+                )
+                from paper_intake import extract_page_two_fields
                 checkbox_diagnostics = {}
                 boxes, evidence = extract_visual_boxes(file_path, ocr.raw_text, ocr.layout, checkbox_diagnostics)
                 result['diagnostics']['checkbox_detection'] = checkbox_diagnostics
@@ -2081,39 +1936,34 @@ class JurisGuardExtractionEngine:
                 result['checkbox_states'] = boxes
                 result['sections']['applicant_personal_circumstances']['detained'] = answer_from_boxes(boxes)
                 result['diagnostics'].setdefault('field_evidence', {}).update(evidence)
+                extended_boxes = extract_extended_form_checkboxes(file_path, ocr.raw_text, ocr.layout)
+                if extended_boxes:
+                    result['diagnostics']['extended_checkboxes'] = extended_boxes
+                page_two_draft = extract_page_two_fields(ocr.raw_text)
+                if any(page_two_draft.values()):
+                    result['diagnostics']['page_two_draft'] = page_two_draft
+                page_roles = {
+                    str(item.get('page')): item.get('page_role', 'unknown')
+                    for item in (getattr(ocr, 'timings', None) or {}).get('pages', [])
+                    if item.get('page') is not None
+                }
+                if page_roles:
+                    result['diagnostics']['page_roles'] = page_roles
                 from paper_provenance import attach_provenance, local_settings
                 attach_provenance(result, file_path, 'local', local_settings(self.local_ocr))
                 result['diagnostics']['recognized_text_sha256'] = __import__('hashlib').sha256(ocr.raw_text.encode()).hexdigest()
                 result['diagnostics']['page_count'] = ocr.page_count
                 result['extraction_mode'] = 'OFFLINE_PAPER_INTAKE' if ocr.raw_text.strip() else 'OFFLINE_OCR_EMPTY'
                 result['diagnostics']['warnings'].extend(ocr.warnings)
-                if cloud_failed:
-                    result['diagnostics']['cloud_fallback'] = True
-                    result['diagnostics']['warnings'].append('Cloud extraction unavailable; local OCR was used. This is not a successful cloud result. Compare with the scan.')
                 return result
             except OfflineOCRError:
                 result = extract_paper_intake('')
                 result['extraction_mode'] = 'OFFLINE_OCR_FAILED'
                 return result
         final_data = self._get_empty_schema()
-        mode = (extraction_mode or "auto").strip().lower()
-
-        if mode == "offline":
-            offline = self._run_offline_pipeline(file_path) if extraction_target == "full" else self._run_offline_pipeline(file_path, extraction_target)
-            final_data.update(offline)
-        elif mode == "cloud":
-            compressed_file_path = compress_image_for_vlm(file_path)
-            try:
-                final_data.update(self._run_cloud_then_offline_fallback(file_path, compressed_file_path))
-            finally:
-                if compressed_file_path != file_path and os.path.exists(compressed_file_path):
-                    os.remove(compressed_file_path)
-        else:
-            offline = self._run_offline_pipeline(file_path) if extraction_target == "full" else self._run_offline_pipeline(file_path, extraction_target)
-            final_data.update(offline)
-
-        if final_data.get("extraction_mode") != "ONLINE_MISTRAL":
-            final_data["sections"] = self._sectioned_from_flat(final_data) if final_data.get("document_type") in (None, "intake_form") else {}
+        offline = self._run_offline_pipeline(file_path) if extraction_target == "full" else self._run_offline_pipeline(file_path, extraction_target)
+        final_data.update(offline)
+        final_data["sections"] = self._sectioned_from_flat(final_data) if final_data.get("document_type") in (None, "intake_form") else {}
         return final_data
 
 # ==========================================

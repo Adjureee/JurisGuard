@@ -365,6 +365,37 @@ def ensure_schema_compatibility() -> None:
         """,
         "CREATE INDEX IF NOT EXISTS ix_submission_feedback_feedback_id ON submission_feedback (feedback_id)",
         "CREATE INDEX IF NOT EXISTS ix_submission_feedback_submission_id ON submission_feedback (submission_id)",
+        """
+        CREATE TABLE IF NOT EXISTS bulk_scan_batch (
+            batch_id VARCHAR(64) PRIMARY KEY,
+            created_by INTEGER NOT NULL REFERENCES "user"(user_id),
+            status VARCHAR(30) NOT NULL DEFAULT 'queued',
+            total_files INTEGER NOT NULL DEFAULT 0,
+            completed_files INTEGER NOT NULL DEFAULT 0,
+            failed_files INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_bulk_scan_batch_created_by ON bulk_scan_batch (created_by)",
+        "CREATE INDEX IF NOT EXISTS ix_bulk_scan_batch_status ON bulk_scan_batch (status)",
+        """
+        CREATE TABLE IF NOT EXISTS bulk_scan_item (
+            item_id SERIAL PRIMARY KEY,
+            batch_id VARCHAR(64) NOT NULL REFERENCES bulk_scan_batch(batch_id),
+            document_id INTEGER REFERENCES document(document_id),
+            draft_id VARCHAR(64),
+            original_filename VARCHAR(255) NOT NULL,
+            status VARCHAR(30) NOT NULL DEFAULT 'queued',
+            error_message TEXT,
+            position INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS ix_bulk_scan_item_batch_id ON bulk_scan_item (batch_id)",
+        "CREATE INDEX IF NOT EXISTS ix_bulk_scan_item_document_id ON bulk_scan_item (document_id)",
+        "CREATE INDEX IF NOT EXISTS ix_bulk_scan_item_status ON bulk_scan_item (status)",
     ]
     with engine.begin() as connection:
         for statement in statements:

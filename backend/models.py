@@ -602,3 +602,35 @@ class ReviewedPaperIntake(Base):
     checkbox_states = Column(JSONB)
     source_draft_id = Column(String(64))
     candidate_snapshot = Column(JSONB)
+
+
+class BulkScanBatch(Base):
+    __tablename__ = "bulk_scan_batch"
+
+    batch_id = Column(String(64), primary_key=True)
+    created_by = Column(Integer, ForeignKey("user.user_id"), nullable=False, index=True)
+    status = Column(String(30), nullable=False, default="queued", index=True)
+    total_files = Column(Integer, nullable=False, default=0)
+    completed_files = Column(Integer, nullable=False, default=0)
+    failed_files = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=func.now())
+    updated_at = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())
+
+    items = relationship("BulkScanItem", back_populates="batch", order_by="BulkScanItem.position")
+
+
+class BulkScanItem(Base):
+    __tablename__ = "bulk_scan_item"
+
+    item_id = Column(Integer, primary_key=True, index=True)
+    batch_id = Column(String(64), ForeignKey("bulk_scan_batch.batch_id"), nullable=False, index=True)
+    document_id = Column(Integer, ForeignKey("document.document_id"), nullable=True, index=True)
+    draft_id = Column(String(64), nullable=True)
+    original_filename = Column(String(255), nullable=False)
+    status = Column(String(30), nullable=False, default="queued", index=True)
+    error_message = Column(Text, nullable=True)
+    position = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=func.now())
+    updated_at = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())
+
+    batch = relationship("BulkScanBatch", back_populates="items")

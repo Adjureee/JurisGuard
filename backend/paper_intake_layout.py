@@ -4,7 +4,8 @@ import re
 
 def positioned_candidates(text, layout, refinements=None, *, fallback_sections=None):
     from paper_intake import (SCHEMA, APPLICANT, REPRESENTATIVE, HEADINGS, END,
-                              field_label_pattern, empty_sections, trim_neighbor_label)
+                              field_label_pattern, empty_sections, trim_neighbor_label,
+                              sorted_field_alternatives, all_printed_label_norms)
     if not layout or len(layout) != len(text.splitlines()) or any(not box.get('bbox') for box in layout):
         return None
     entries = [dict(box, text=line, priority=1) for box, line in zip(layout, text.splitlines())]
@@ -28,7 +29,7 @@ def positioned_candidates(text, layout, refinements=None, *, fallback_sections=N
             return e.get('page', 1) == page and top <= sum(e['bbox'][1::2])/2 <= bottom
         raw = [e for e in entries if inside(e)]
         refined = [dict(e, priority=0) for e in (refinements or []) if not e.get('sex_field') and inside(e)]
-        alternatives = sorted(fields, key=lambda field: len(field[1]), reverse=True)
+        alternatives = sorted_field_alternatives(fields)
         pattern = re.compile('|'.join(field_label_pattern(key, label) for key, label in alternatives), re.I)
         right_keys = right if section == APPLICANT else {'age', 'sex', 'civil_status', 'contact_no', 'email'}
         right_edges = [e['bbox'][0] for e in refined + raw
@@ -79,10 +80,7 @@ def positioned_candidates(text, layout, refinements=None, *, fallback_sections=N
                 # OCR sometimes splits a printed neighboring label from its
                 # colon. A form label is not evidence for a handwritten answer.
                 normalized = re.sub(r'[^a-z0-9]+', '', value.lower())
-                printed_labels = {
-                    re.sub(r'[^a-z0-9]+', '', label.lower())
-                    for _, label in fields
-                }
+                printed_labels = all_printed_label_norms(fields)
                 if normalized in printed_labels:
                     return
                 if key == 'detained':
@@ -128,7 +126,7 @@ def positioned_candidates(text, layout, refinements=None, *, fallback_sections=N
                     value = entry['text'][match.end():matches[index+1].start() if index+1 < len(matches) else len(entry['text'])]
                     candidate(key, value, entry)
             for entry in pool:
-                if pattern.search(entry['text']) or re.search(r'para\s+sa|pupunan|aplikante|representative', entry['text'], re.I):
+                if pattern.search(entry['text']) or re.search(r'para\s+sa|pupunan|aplikante|representative|to\s+be\s+filled\s+up|another\s+sheet|not\s+present', entry['text'], re.I):
                     continue
                 x1, y1, x2, y2 = entry['bbox']
                 nearby = [a for a in anchors if a['x'] < x1 and

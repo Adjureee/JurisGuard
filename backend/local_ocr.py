@@ -73,8 +73,12 @@ def intake_refinement_regions(entries, width, height):
         if not 0 <= top < bottom <= height:
             continue
         block = [e for e in entries if e['page'] == start['page'] and top <= (e['bbox'][1]+e['bbox'][3])/2 < bottom]
-        # These printed labels identify the right column on the actual form.
-        anchor_pattern = r'^\s*Naabot\b' if section == APPLICANT else r'^\s*Contact\s+N[o0]\.?'
+        # These printed labels identify the right column on both Tagalog and English PAO forms.
+        anchor_pattern = (
+            r'^\s*(?:Naabot\b|Educational\s+Attainment\b|Language\s*/\s*D[il]alect\b|Address\s+of\s+Spouse\b)'
+            if section == APPLICANT
+            else r'^\s*Contact\s+N[o0]\.?'
+        )
         anchors = [e for e in block if re.search(anchor_pattern, e['text'], re.I)]
         if not block or not anchors:
             continue
@@ -368,11 +372,19 @@ class LocalOCR:
             if contrast < 12.0:
                 warnings.append(f"Page {page_number}: low contrast; local autocontrast applied.")
                 working = ImageOps.autocontrast(working)
+            elif _bool_env("LOCAL_OCR_NORMALIZE_SHADOWS", True):
+                from paper_capture import normalize_illumination
+                working, shadow_normalized = normalize_illumination(working)
+                if shadow_normalized:
+                    warnings.append(f"Page {page_number}: uneven lighting normalized locally before OCR.")
             paddle_attempted = True
             page_started = time.perf_counter()
             entries = self._paddle_page(working, page_number)
+            from paper_capture import detect_pao_form_page
+            page_role = detect_pao_form_page("\n".join(item["text"] for item in entries))
             page_timings.append({"page": page_number, "seconds": round(time.perf_counter() - page_started, 3),
-                                 "source_size": [source_width, source_height], "recognition_size": list(working.size)})
+                                 "source_size": [source_width, source_height], "recognition_size": list(working.size),
+                                 "page_role": page_role})
             if not entries:
                 warnings.append(f"Page {page_number}: OCR found no readable text.")
             scale_x = original.width / working.width
@@ -400,6 +412,9 @@ class LocalOCR:
                     crop = original.crop((x1, top, x2, bottom))
                     factor = min(2.0, self.max_dimension / max(crop.size))
                     crop = crop.resize((round(crop.width*factor), round(crop.height*factor)), Image.Resampling.LANCZOS)
+                    if _bool_env("LOCAL_OCR_SUPPRESS_RULES", True):
+                        from paper_capture import suppress_horizontal_rules
+                        crop = suppress_horizontal_rules(crop)
                     try:
                         refined = self._paddle_page(crop, page_number)
                     except OfflineOCRError:

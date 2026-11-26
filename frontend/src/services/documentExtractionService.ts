@@ -123,7 +123,7 @@ type UploadOptions = {
   signal?: AbortSignal;
 };
 
-export type ExtractionEngineMode = "auto" | "offline" | "cloud";
+export type ExtractionEngineMode = "offline" | "auto";
 
 function cleanText(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -311,7 +311,7 @@ function getUploadError(error: unknown) {
 
 async function uploadDocumentForExtraction(
   file: File,
-  { caseId, extractionMode = "auto", extractionTarget = "full", signal }: UploadOptions = {}
+  { caseId, extractionMode = "offline", extractionTarget = "full", signal }: UploadOptions = {}
 ) {
   if (file.size > 25 * 1024 * 1024) throw new Error("Document is too large. Choose a file smaller than 25 MB.");
   const formData = new FormData();
@@ -334,7 +334,7 @@ async function uploadDocumentForExtraction(
     );
     const mode = response.data.extracted_data.extraction_mode;
     if (mode === "OFFLINE_OCR_EMPTY") throw new Error("No readable text was found. Try a clearer image or enter fields manually.");
-    if (mode === "OFFLINE_OCR_FAILED" || mode === "ONLINE_MISTRAL_FAILED" || mode === "ONLINE_MISTRAL_TIMEOUT") {
+    if (mode === "OFFLINE_OCR_FAILED") {
       throw new Error("Document extraction failed. Check the local OCR setup, retry a clear page, or enter fields manually.");
     }
     return response.data;

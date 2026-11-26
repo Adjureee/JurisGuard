@@ -174,7 +174,7 @@ def detect_page_boxes(image, entries, page=1, diagnostics=None):
     start,end=boundary(HEADINGS[APPLICANT]),boundary(HEADINGS[REPRESENTATIVE])
     if start is None or end is None:return unknown('section_boundaries_not_unique')
     top,bottom=start['bbox'][3],end['bbox'][1]
-    rows=[e for e in entries if re.search(r'\bNakakulong\b',e['text'],re.I) and top < e['bbox'][1] < bottom]
+    rows=[e for e in entries if re.search(r'\b(?:Nakakulong|Detained(?!\s+Since))\b',e['text'],re.I) and top < e['bbox'][1] < bottom]
     if len(rows)!=1:return unknown('checkbox_row_not_unique')
     row=rows[0];x1,y1,x2,y2=row['bbox'];height=max(10,y2-y1)
     if not (0<=x1<x2<=image.width and 0<=y1<y2<=image.height) or row.get('engine_score',1)<.85:
@@ -182,10 +182,12 @@ def detect_page_boxes(image, entries, page=1, diagnostics=None):
     row_entries=[e for e in entries if abs((e['bbox'][1]+e['bbox'][3]-y1-y2)/2)<height*.8]
     row_text=' '.join(e['text'] for e in sorted(row_entries,key=lambda e:e['bbox'][0]))
     row_text=re.sub(r'\bOo(?=Hindi\b)','Oo ',row_text,flags=re.I)
-    oo,hindi=re.search(r'\bOo\b',row_text,re.I),re.search(r'\bHindi\b',row_text,re.I)
+    row_text=re.sub(r'\bYes(?=No\b)','Yes ',row_text,flags=re.I)
+    oo=re.search(r'\b(?:Oo|Yes)\b',row_text,re.I)
+    hindi=re.search(r'\b(?:Hindi|No)\b',row_text,re.I)
     if (not oo and not hindi) or (oo and hindi and oo.start()>hindi.start()):
         return unknown('printed_choices_unreliable')
-    # The actual PAO form prints Oo then Hindi. One label may be absent from
+    # The actual PAO form prints Oo/Yes then Hindi/No. One label may be absent from
     # OCR because a tick touches it; require both physical box frames instead.
     contacts=[e['bbox'][0] for e in row_entries if re.search(r'Contact',e['text'],re.I) and e['bbox'][0]>x2]
     right=min(image.width,int(x2+height*1.5),int(min(contacts)) if contacts else image.width)
@@ -200,7 +202,7 @@ def detect_page_boxes(image, entries, page=1, diagnostics=None):
             aa,bb=a['bbox'],b['bbox'];wa,wb=aa[2]-aa[0],bb[2]-bb[0];ha,hb=aa[3]-aa[1],bb[3]-bb[1]
             if (bb[0]-aa[0] >= max(wa,wb)*1.8 and .75<=ha/hb<=1.33 and abs(bb[2]-x2)<=height and abs((aa[1]+aa[3]-bb[1]-bb[3])/2)<=max(ha,hb)*.4):
                 pairs.append((a,b))
-    if diagnostics is not None:diagnostics.update(candidate_count=len(candidates),pair_count=len(pairs),ocr_choice_labels=[label for label,m in [('Oo',oo),('Hindi',hindi)] if m])
+    if diagnostics is not None:diagnostics.update(candidate_count=len(candidates),pair_count=len(pairs),ocr_choice_labels=[m.group(0) for m in (oo,hindi) if m])
     if len(pairs)!=1:return unknown('box_pair_missing_or_ambiguous')
     for option,item in zip(OPTIONS,pairs[0]):
         path=PREFIX+option;reading=item['reading'];states[path]=reading['state']
@@ -228,7 +230,150 @@ def extract_visual_boxes(path, text, layout, diagnostics=None):
     found = []
     for page, image in LocalOCR()._pages(Path(path)):
         on_page = [e for e in entries if e.get('page', 1) == page and e.get('bbox')]
-        if any(re.search(r'\bNakakulong\b', e['text'], re.I) for e in on_page):
+        if any(re.search(r'\b(?:Nakakulong|Detained(?!\s+Since))\b', e['text'], re.I) for e in on_page):
             found.append(detect_page_boxes(image, on_page, page, diagnostics))
     # Repeated applicant blocks are ambiguous; never merge people's choices.
     return found[0] if len(found) == 1 else (unknown_boxes(), {})
+
+
+EXTENDED_CHECKBOX_GROUPS = {
+    'nature_of_request': {
+        'start': r'\bI[.\s]+(?:NATURE\s+OF\s+REQUEST|URI\s+NG\s+INIHIHINGI)',
+        'end': r"\bII[.\s]+(?:APPLICANT'?S?\s+PERSONAL|IMPORMASYON)",
+        'options': {
+            'legal_documentation': r'Legal\s+Documentation',
+            'administration_of_oath': r'Administration\s+of\s+Oath',
+            'representation_in_court': r'Representation\s+in\s+Court',
+            'inquest_legal_assistance': r'Inquest\s+Legal\s+Assistance',
+            'mediation_conciliation': r'Mediation\s*/\s*Conciliation',
+            'others': r'\bOthers\s*:',
+        },
+    },
+    'nature_of_case': {
+        'start': r'\bIII[.\s]+(?:NATURE\s+OF\s+THE\s+CASE|URI\s+NG\s+KASO)',
+        'end': r"\bIV[.\s]+(?:APPLICANT'?S?\s+CLASSIFICATION|KLASIPIKASYON)",
+        'options': {
+            'criminal': r'\bCriminal\b',
+            'civil': r'\bCivil\b',
+            'labor': r'\bLabor\b',
+            'administrative': r'\bAdministrative\b',
+            'appealed': r'\bAppealed\b',
+        },
+    },
+    'applicant_classification': {
+        'start': r"\bIV[.\s]+(?:APPLICANT'?S?\s+CLASSIFICATION|KLASIPIKASYON)",
+        'end': r'\bV[.\s]+(?:AFFIDAVIT\s+OF\s+INDIGENCY|SINUMPAANG)',
+        'options': {
+            'child_in_conflict': r'Child\s+in\s+Conflict',
+            'woman': r'\bWoman\b',
+            'vawc_victim': r'VAWC\s+Victim',
+            'senior_citizen': r'Senior\s+Citizen',
+            'foreign_national': r'Foreign\s+National',
+            'urban_poor': r'Urban\s+Poor',
+            'rural_poor': r'Rural\s+Poor',
+            'indigenous_people': r'Indigenous\s+People',
+            'pwd': r'\bPWD\b',
+            'ofw_land_based': r'OFW\s*[-–—]\s*Land',
+            'ofw_sea_based': r'OFW\s*[-–—]\s*Sea',
+        },
+    },
+    'proof_of_indigency': {
+        'start': r'\bVII[.\s]+(?:PROOF\s+OF\s+INDIGENCY|PATUNAY)',
+        'end': r"\bVIII[.\s]+(?:APPLICANT'?S?\s+CASE|KINALAMAN)|FOR\s+LEGAL\s+REPRESENTATION",
+        'options': {
+            'for_submission': r'For\s+submission',
+            'income_tax_return': r'Income\s+Tax\s+Return',
+            'certification_barangay': r'Certification\s+from\s+Barangay',
+            'certification_dswd': r'Certification\s+from\s+DSWD',
+            'others': r'\bOthers\s*\(',
+        },
+    },
+    'case_involvement': {
+        'start': r"\bVIII[.\s]+(?:APPLICANT'?S?\s+CASE\s+INVOLVEMENT|KINALAMAN)",
+        'end': r'\bVIII\s*[-.]\s*A\b',
+        'options': {
+            'plaintiff': r'\bPlaintiff\b',
+            'defendant': r'\bDefendant\b',
+            'oppositor': r'\bOppositor\b',
+            'petitioner': r'\bPetitioner\b',
+            'respondent': r'\bRespondent\b',
+            'complainant': r'\bComplainant\b',
+            'accused': r'\bAccused\b',
+        },
+    },
+    'adverse_party_role': {
+        'start': r'\bVIII\s*[-.]\s*A[.\s]+ADVERSE\s+PARTY',
+        'end': r'\bVIII\s*[-.]\s*B\b',
+        'options': {
+            'plaintiff_complainant': r'Plaintiff\s*/\s*Complainant',
+            'defendant_respondent_accused': r'Defendant\s*/\s*Respondent',
+            'oppositor_others': r'Oppositor\s*/\s*Others',
+        },
+    },
+}
+
+
+def _find_left_checkbox(image, label_bbox):
+    """Locate and conservatively classify a square checkbox immediately left of a printed option label."""
+    x1, y1, x2, y2 = map(int, label_bbox)
+    row_h = max(10, y2 - y1)
+    search_left = max(0, x1 - round(row_h * 2.4))
+    search_right = min(image.width, x1 + round(row_h * 0.45))
+    search_top = max(0, y1 - round(row_h * 0.35))
+    search_bottom = min(image.height, y2 + round(row_h * 0.35))
+    if search_right - search_left < 8 or search_bottom - search_top < 8:
+        return None
+    gray = np.asarray(image.convert('L'))[search_top:search_bottom, search_left:search_right]
+    paper = float(np.percentile(gray, 85))
+    if paper < 65:
+        return None
+    ink = (gray < paper * 0.55).astype('uint8') * 255
+    contours, _ = cv2.findContours(ink, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    best = None
+    for contour in contours:
+        cx, cy, cw, ch = cv2.boundingRect(contour)
+        if not (0.45 * row_h <= cw <= 1.6 * row_h and 0.45 * row_h <= ch <= 1.6 * row_h and 0.6 <= cw / max(1, ch) <= 1.5):
+            continue
+        bbox = [search_left + cx, search_top + cy, search_left + cx + cw, search_top + cy + ch]
+        reading = _read_box(image, bbox)
+        if reading['frame']:
+            score = sum(reading['border_coverage'])
+            if best is None or score > best[0]:
+                best = (score, bbox, reading)
+    return best
+
+
+def extract_extended_form_checkboxes(path, text, layout):
+    """Conservatively classify checkboxes across FOSS.F.003/REV.3 Sections I, III, IV, VII, VIII, VIII-A.
+
+    Never invents marks; boxes without clear frame geometry stay 'unknown'.
+    """
+    if not layout or len(text.splitlines()) != len(layout):
+        return {}
+    from local_ocr import LocalOCR
+    entries = [dict(box, text=line) for line, box in zip(text.splitlines(), layout)]
+    results = {}
+    for page, image in LocalOCR()._pages(Path(path)):
+        on_page = [e for e in entries if e.get('page', 1) == page and e.get('bbox')]
+        if not on_page:
+            continue
+        for group_name, spec in EXTENDED_CHECKBOX_GROUPS.items():
+            starts = sorted((e for e in on_page if re.search(spec['start'], e['text'], re.I)), key=lambda e: e['bbox'][1])
+            ends = sorted((e for e in on_page if re.search(spec['end'], e['text'], re.I)), key=lambda e: e['bbox'][1])
+            if not starts:
+                continue
+            top = starts[0]['bbox'][3]
+            bottom = next((e['bbox'][1] for e in ends if e['bbox'][1] > top), image.height)
+            block = [e for e in on_page if top <= (e['bbox'][1] + e['bbox'][3]) / 2 <= bottom]
+            if not block:
+                continue
+            group_states = {}
+            for option_key, option_pat in spec['options'].items():
+                matches = [e for e in block if re.search(option_pat, e['text'], re.I)]
+                if len(matches) != 1:
+                    group_states[option_key] = 'unknown'
+                    continue
+                found = _find_left_checkbox(image, matches[0]['bbox'])
+                group_states[option_key] = found[2]['state'] if found else 'unknown'
+            results[group_name] = group_states
+    return results

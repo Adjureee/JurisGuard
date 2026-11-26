@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, FileUp, FileText, Replace } from 'lucide-react';
+import { AlertTriangle, Camera, FileUp, FileText, Replace, ShieldCheck } from 'lucide-react';
 import { CameraCapture } from './CameraCapture';
+import { assessImageQuality, type ImageQualityReport } from './imageQuality';
 import { useConfirmation } from '../../components/ConfirmationProvider';
 
 export type IntakeStage = 'select' | 'crop' | 'extract' | 'review' | 'save';
-export function PaperDocumentSetup({ disabled, schemaReady, mode, onModeChange, onExtract, onPending, onStageChange, inputMethod = 'both' }: {
-  disabled:boolean; schemaReady:boolean; mode:'auto'|'offline'|'cloud';
-  onModeChange:(mode:'auto'|'offline'|'cloud')=>void;
+export function PaperDocumentSetup({ disabled, schemaReady, onExtract, onPending, onStageChange, inputMethod = 'both' }: {
+  disabled:boolean; schemaReady:boolean;
   onExtract:(selected:File, original?:File)=>void;
   onPending:(dirty:boolean)=>void; onStageChange?:(stage:IntakeStage)=>void;
   inputMethod?:'both'|'scan'|'upload';
@@ -17,10 +17,14 @@ export function PaperDocumentSetup({ disabled, schemaReady, mode, onModeChange, 
   const [camera,setCamera]=useState(false);
   const [captured,setCaptured]=useState(false);
   const [error,setError]=useState('');
+  const [quality,setQuality]=useState<ImageQualityReport|null>(null);
   const input=useRef<HTMLInputElement>(null);
   useEffect(()=>{
-    if(!file){setUrl('');return;}
-    const next=URL.createObjectURL(file);setUrl(next);return()=>URL.revokeObjectURL(next);
+    if(!file){setUrl('');setQuality(null);return;}
+    const next=URL.createObjectURL(file);setUrl(next);
+    let active=true;
+    void assessImageQuality(file).then(report=>{if(active)setQuality(report);});
+    return()=>{active=false;URL.revokeObjectURL(next);};
   },[file]);
   async function mayReplace() {
     return !(file||captured)||await confirm({title:'Replace selected document?',
@@ -49,18 +53,28 @@ export function PaperDocumentSetup({ disabled, schemaReady, mode, onModeChange, 
         <Camera size={24} className="shrink-0 text-[#704389]" aria-hidden="true"/><span><span className="block font-semibold text-slate-900">Scan with Camera</span><span className="mt-1 block text-sm leading-6 text-slate-600">Capture the page, check the crop, then extract its information.</span></span>
       </button>}
     </div>
-    <div className="grid items-center gap-3 sm:grid-cols-[180px_1fr]"><label className="text-sm font-semibold" htmlFor="intake-ocr-engine">OCR engine
-      <select id="intake-ocr-engine" value={mode} disabled={disabled} onChange={e=>onModeChange(e.target.value as typeof mode)} className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 px-3">
-        <option value="auto">Auto</option><option value="offline">Offline PaddleOCR</option><option value="cloud">Cloud Vision</option>
-      </select></label><p className="text-sm leading-6 text-slate-600">{mode==='offline'?'Reads locally with cached PaddleOCR models.':mode==='cloud'?'Sends the selected document to the configured cloud service.':'Uses the configured automatic routing, which may use cloud processing.'}</p>
+    <div className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-sm text-emerald-950">
+      <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden="true" />
+      <div>
+        <p className="font-semibold">100% Local Offline OCR (PaddleOCR)</p>
+        <p className="text-xs leading-5 text-emerald-900/85">Documents are processed strictly on this device with cached local models. Zero external cloud transfer.</p>
+      </div>
     </div>
     {camera&&<CameraCapture isExtracting={disabled} canExtract={schemaReady} onUsePhoto={onExtract}
       onDraftChange={hasDraft=>{setCaptured(hasDraft);onPending(hasDraft);onStageChange?.(hasDraft?'crop':'select');}}/>}
     {file&&<><div className="flex items-center gap-4 rounded-lg border border-slate-200 p-3">
       {file.type==='application/pdf'?<FileText size={36} aria-hidden="true" className="text-[#704389]"/>:<img src={url} alt="Selected PAO sheet preview" className="h-24 w-20 rounded bg-slate-100 object-contain"/>}
-      <div className="min-w-0 flex-1"><p className="break-all font-semibold">{file.name}</p><p className="mt-1 text-sm text-slate-600">{(file.size/1024/1024).toFixed(2)} MB · Original retained</p></div>
+      <div className="min-w-0 flex-1"><p className="break-all font-semibold">{file.name}</p><p className="mt-1 text-sm text-slate-600">{(file.size/1024/1024).toFixed(2)} MB · Original retained{quality?.width&&quality?.height?` · ${quality.width}×${quality.height}px`:''}</p></div>
       <button type="button" disabled={disabled} className="intake-secondary" onClick={()=>input.current?.click()}><Replace size={16} aria-hidden="true"/>Replace file</button>
-    </div><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><p className="text-sm text-slate-600">Only Parts II and II-A are extracted. Review every value before saving.</p>
+    </div>
+    {quality && quality.warnings.length > 0 && <div role="status" className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 sm:text-sm">
+      <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+      <div className="space-y-1">
+        <p className="font-semibold">Scan quality advisory (retake recommended for best OCR)</p>
+        <ul className="list-disc space-y-0.5 pl-4">{quality.warnings.map((w, idx) => <li key={idx}>{w}</li>)}</ul>
+      </div>
+    </div>}
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><p className="text-sm text-slate-600">Only Parts II and II-A are extracted. Review every value before saving.</p>
       <button type="button" disabled={disabled||!schemaReady} className="intake-primary" onClick={()=>onExtract(file)}>Extract information</button>
     </div></>}
     {error&&<p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}

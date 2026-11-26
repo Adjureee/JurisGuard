@@ -65,6 +65,8 @@ def register_intake_routes(
     document_content_types: dict[str, set[str]],
     max_document_bytes: int,
     get_extract_document,
+    session_factory=None,
+    enqueue_bulk_fn=None,
 ) -> None:
     def authorized_paper_document(document_id: int, user: models.User, db: Session):
         document = db.get(models.Document, document_id)
@@ -406,7 +408,7 @@ def register_intake_routes(
     async def reread_paper_intake(
         document_id: int,
         request: Request,
-        extraction_mode: Literal["auto", "offline", "cloud"] = Query(default="auto"),
+        extraction_mode: str = Query(default="offline"),
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
@@ -414,8 +416,12 @@ def register_intake_routes(
         metadata = db.query(models.ExtractedMetadata).filter_by(document_id=document_id).first()
         if not metadata or metadata.extracted_json.get("intake_scope") != "pao_parts_ii_iia":
             raise HTTPException(422, "This document is not a PAO paper intake.")
-        if media_type == "application/pdf" and extraction_mode == "cloud":
-            raise HTTPException(400, "Cloud mode does not support PDFs. Select offline mode.")
+        normalized_mode = (extraction_mode or "offline").strip().lower()
+        if normalized_mode == "cloud":
+            raise HTTPException(400, "Cloud extraction is disabled to protect client data privacy. JurisGuard processes documents 100% offline.")
+        if normalized_mode not in {"offline", "auto"}:
+            raise HTTPException(422, "Unsupported extraction mode. Use offline mode.")
+        extraction_mode = "offline"
         from tempfile import TemporaryDirectory
 
         extract_fn = get_extract_document()
@@ -547,3 +553,294 @@ def register_intake_routes(
         finally:
             source.unlink(missing_ok=True)
             page_file.unlink(missing_ok=True)
+
+    MAX_BULK_SCAN_FILES = 20
+
+    def _serialize_bulk_batch(db: Session, batch: models.BulkScanBatch) -> dict:
+        items = (
+            db.query(models.BulkScanItem)
+            .filter_by(batch_id=batch.batch_id)
+            .order_by(models.BulkScanItem.position.asc(), models.BulkScanItem.item_id.asc())
+            .all()
+        )
+        doc_ids = [item.document_id for item in items if item.document_id is not None]
+        reviewed_map: dict[int, int] = {}
+        if doc_ids:
+            for row in (
+                db.query(models.ReviewedPaperIntake)
+                .filter(models.ReviewedPaperIntake.document_id.in_(doc_ids))
+                .all()
+            ):
+                reviewed_map[row.document_id] = row.client_id
+        queued_count = sum(1 for item in items if item.status == "queued")
+        processing_count = sum(1 for item in items if item.status == "processing")
+        cancelled_count = sum(1 for item in items if item.status == "cancelled")
+        completed_count = sum(1 for item in items if item.status == "completed")
+        failed_count = sum(1 for item in items if item.status == "failed")
+        return {
+            "batch_id": batch.batch_id,
+            "status": batch.status,
+            "total_files": len(items),
+            "completed_files": completed_count,
+            "failed_files": failed_count,
+            "queued_files": queued_count,
+            "processing_files": processing_count,
+            "cancelled_files": cancelled_count,
+            "reviewed_files": sum(1 for item in items if item.document_id in reviewed_map),
+            "created_at": batch.created_at.isoformat() if batch.created_at else None,
+            "updated_at": batch.updated_at.isoformat() if batch.updated_at else None,
+            "items": [
+                {
+                    "item_id": item.item_id,
+                    "position": item.position,
+                    "original_filename": item.original_filename,
+                    "document_id": item.document_id,
+                    "draft_id": item.draft_id,
+                    "status": item.status,
+                    "error_message": item.error_message,
+                    "reviewed": item.document_id in reviewed_map if item.document_id is not None else False,
+                    "client_id": reviewed_map.get(item.document_id) if item.document_id is not None else None,
+                }
+                for item in items
+            ],
+        }
+
+    def _authorized_bulk_batch(batch_id: str, user: models.User, db: Session) -> models.BulkScanBatch:
+        batch = db.get(models.BulkScanBatch, batch_id)
+        if batch is None:
+            raise HTTPException(404, "Bulk scan batch not found")
+        if not is_admin(user) and batch.created_by != user.user_id:
+            raise HTTPException(403, "Record access denied")
+        return batch
+
+    def _dispatch_bulk_batch(batch_id: str) -> None:
+        from bulk_scan_queue import bulk_scan_coordinator
+
+        sf = session_factory
+        if sf is None:
+            from database import SessionLocal
+            sf = SessionLocal
+        runner = enqueue_bulk_fn or bulk_scan_coordinator.enqueue
+        runner(
+            batch_id,
+            session_factory=sf,
+            extract_fn=get_extract_document(),
+            read_archived_fn=read_archived_document,
+            store_draft_fn=store_paper_draft,
+            write_audit_fn=write_audit,
+        )
+
+    @app.get("/api/pao-intakes/drafts/{draft_id}")
+    def get_paper_draft(
+        draft_id: str,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        draft = db.get(models.PaperExtractionDraft, draft_id)
+        if draft is None:
+            raise HTTPException(404, "Extraction draft not found")
+        authorized_paper_document(draft.document_id, user, db)
+        return {
+            "document_id": draft.document_id,
+            "source_draft_id": draft.draft_id,
+            "extracted_data": draft.extraction_json,
+        }
+
+    @app.post("/api/pao-intakes/bulk-upload", status_code=202)
+    async def bulk_upload_paper_intakes(
+        request: Request,
+        files: list[UploadFile] = File(...),
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        if not files:
+            raise HTTPException(400, "Select at least one PAO sheet to upload.")
+        if len(files) > MAX_BULK_SCAN_FILES:
+            raise HTTPException(400, f"Bulk scanning accepts up to {MAX_BULK_SCAN_FILES} sheets per batch.")
+
+        from tempfile import TemporaryDirectory
+        from document_storage import document_cipher, encrypt_document
+
+        batch_id = uuid.uuid4().hex
+        now = datetime.now()
+        batch = models.BulkScanBatch(
+            batch_id=batch_id,
+            created_by=user.user_id,
+            status="queued",
+            total_files=len(files),
+            completed_files=0,
+            failed_files=0,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(batch)
+        db.flush()
+
+        cipher = document_cipher()
+        queued_any = False
+        failed_count = 0
+
+        for position, upload in enumerate(files):
+            original_name = Path(upload.filename or f"sheet-{position + 1}").name[:255]
+            extension = Path(original_name).suffix.lower()
+            if extension not in document_content_types or upload.content_type not in document_content_types[extension]:
+                failed_count += 1
+                db.add(
+                    models.BulkScanItem(
+                        batch_id=batch_id,
+                        document_id=None,
+                        original_filename=original_name,
+                        status="failed",
+                        error_message="Unsupported file type. Upload JPG, PNG, WEBP, or PDF.",
+                        position=position,
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+                continue
+
+            safe_filename = f"{uuid.uuid4()}{extension}"
+            file_location = upload_dir / safe_filename
+            plaintext_dir = None
+            original_location = file_location
+            if cipher is not None:
+                plaintext_dir = TemporaryDirectory(prefix="jurisguard-bulk-up-")
+                original_location = Path(plaintext_dir.name) / safe_filename
+                file_location = file_location.with_suffix(extension + ".enc")
+            try:
+                save_bounded_upload(upload.file, original_location, max_document_bytes)
+                if extension != ".pdf":
+                    verify_image(original_location, extension)
+                if cipher is not None:
+                    encrypt_document(original_location, file_location, cipher)
+            except HTTPException as exc:
+                file_location.unlink(missing_ok=True)
+                failed_count += 1
+                db.add(
+                    models.BulkScanItem(
+                        batch_id=batch_id,
+                        document_id=None,
+                        original_filename=original_name,
+                        status="failed",
+                        error_message=str(exc.detail),
+                        position=position,
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+                continue
+            finally:
+                if plaintext_dir is not None:
+                    plaintext_dir.cleanup()
+
+            doc = models.Document(
+                uploaded_by=user.user_id,
+                document_type=upload.content_type,
+                encrypted_file_path=str(file_location),
+                ocr_status="QUEUED",
+            )
+            db.add(doc)
+            db.flush()
+            db.add(
+                models.BulkScanItem(
+                    batch_id=batch_id,
+                    document_id=doc.document_id,
+                    original_filename=original_name,
+                    status="queued",
+                    position=position,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+            queued_any = True
+
+        batch.failed_files = failed_count
+        if not queued_any:
+            batch.status = "failed"
+        write_audit(
+            db,
+            user.user_id,
+            "Bulk Scan Uploaded",
+            "bulk_scan_batch",
+            f"Queued {len(files) - failed_count} of {len(files)} sheets for offline OCR",
+            batch_id,
+            request,
+        )
+        db.commit()
+        payload = _serialize_bulk_batch(db, batch)
+        if queued_any:
+            _dispatch_bulk_batch(batch_id)
+        return payload
+
+    @app.get("/api/pao-intakes/bulk-batches/{batch_id}")
+    def get_bulk_scan_batch(
+        batch_id: str,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        batch = _authorized_bulk_batch(batch_id, user, db)
+        return _serialize_bulk_batch(db, batch)
+
+    @app.post("/api/pao-intakes/bulk-batches/{batch_id}/cancel")
+    def cancel_bulk_scan_batch(
+        batch_id: str,
+        request: Request,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        batch = _authorized_bulk_batch(batch_id, user, db)
+        now = datetime.now()
+        if batch.status in {"queued", "processing"}:
+            batch.status = "cancelled"
+            batch.updated_at = now
+        for item in db.query(models.BulkScanItem).filter_by(batch_id=batch_id, status="queued").all():
+            item.status = "cancelled"
+            item.updated_at = now
+        write_audit(
+            db,
+            user.user_id,
+            "Bulk Scan Cancelled",
+            "bulk_scan_batch",
+            "Cancelled remaining queued sheets in batch",
+            batch_id,
+            request,
+        )
+        db.commit()
+        return _serialize_bulk_batch(db, batch)
+
+    @app.post("/api/pao-intakes/bulk-batches/{batch_id}/retry-failed")
+    def retry_bulk_scan_batch(
+        batch_id: str,
+        request: Request,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        batch = _authorized_bulk_batch(batch_id, user, db)
+        now = datetime.now()
+        requeued = 0
+        for item in db.query(models.BulkScanItem).filter_by(batch_id=batch_id).all():
+            if item.status in {"failed", "cancelled"} and item.document_id is not None:
+                item.status = "queued"
+                item.error_message = None
+                item.updated_at = now
+                requeued += 1
+        if requeued == 0:
+            raise HTTPException(400, "No retryable sheets found in this batch.")
+        batch.status = "queued"
+        batch.failed_files = sum(
+            1 for item in db.query(models.BulkScanItem).filter_by(batch_id=batch_id).all() if item.status == "failed"
+        )
+        batch.updated_at = now
+        write_audit(
+            db,
+            user.user_id,
+            "Bulk Scan Retried",
+            "bulk_scan_batch",
+            f"Re-queued {requeued} failed/cancelled sheet(s) for offline OCR",
+            batch_id,
+            request,
+        )
+        db.commit()
+        payload = _serialize_bulk_batch(db, batch)
+        _dispatch_bulk_batch(batch_id)
+        return payload

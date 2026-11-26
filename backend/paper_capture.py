@@ -175,6 +175,97 @@ def preview_data_url(page: np.ndarray) -> str:
     return 'data:image/jpeg;base64,' + base64.b64encode(encoded).decode('ascii')
 
 
+def detect_pao_form_page(text: str) -> str:
+    """Classify a scanned page of FOSS.F.003/REV.3 as page_1, page_2, or unknown."""
+    if not text or not text.strip():
+        return 'unknown'
+    p1_hits = sum(
+        bool(re.search(pattern, text, re.I))
+        for pattern in (
+            r'\bI[.\s]+(?:NATURE\s+OF\s+REQUEST|URI\s+NG\s+INIHIHINGI)',
+            r"\bII[.\s]+(?:APPLICANT'?S?\s+PERSONAL|IMPORMASYON\s+UKOL\s+SA\s+APLIKANTE)",
+            r'\bIII[.\s]+(?:NATURE\s+OF\s+THE\s+CASE|URI\s+NG\s+KASO)',
+            r'\bV[.\s]+(?:AFFIDAVIT\s+OF\s+INDIGENCY|SINUMPAANG\s+SALAYSAY)',
+        )
+    )
+    p2_hits = sum(
+        bool(re.search(pattern, text, re.I))
+        for pattern in (
+            r'\bVI[.\s]+(?:CONFLICT[-\s]+OF[-\s]+INTEREST|REPRESENTASYON)',
+            r'\bVII[.\s]+(?:PROOF\s+OF\s+INDIGENCY|PATUNAY)',
+            r"\bVIII[.\s]+(?:APPLICANT'?S?\s+CASE\s+INVOLVEMENT|KINALAMAN)",
+            r'\bVIII\s*[-.]\s*[BC][.\s]+(?:FACTS\s+OF\s+THE\s+CASE|CAUSE\s+OF\s+ACTION)',
+            r'\bVIII\s*[-.]\s*D[.\s]+PENDING\s+IN\s+COURT',
+        )
+    )
+    if p1_hits > 0 and p1_hits >= p2_hits:
+        return 'page_1'
+    if p2_hits > 0:
+        return 'page_2'
+    return 'unknown'
+
+
+def normalize_illumination(image: Image.Image) -> tuple[Image.Image, bool]:
+    """Flatten uneven phone-camera shadows while preserving image dimensions and faint ink.
+
+    Returns (result_image, applied). Clean bright scans and rendered PDFs are returned unchanged.
+    """
+    rgb = np.asarray(image.convert('RGB'))
+    h, w = rgb.shape[:2]
+    if min(h, w) < 120:
+        return image, False
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    l_channel, a_channel, b_channel = cv2.split(lab)
+    half_h, half_w = h // 2, w // 2
+    quadrant_bg = [
+        float(np.percentile(l_channel[:half_h, :half_w], 85)),
+        float(np.percentile(l_channel[:half_h, half_w:], 85)),
+        float(np.percentile(l_channel[half_h:, :half_w], 85)),
+        float(np.percentile(l_channel[half_h:, half_w:], 85)),
+    ]
+    shadow_spread = max(quadrant_bg) - min(quadrant_bg)
+    if shadow_spread < 26.0 and min(quadrant_bg) >= 150.0:
+        return image, False
+    kernel_size = max(21, (min(h, w) // 24) | 1)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kernel_size, kernel_size))
+    background = cv2.morphologyEx(l_channel, cv2.MORPH_CLOSE, kernel)
+    background = cv2.GaussianBlur(background, (0, 0), sigmaX=max(5.0, kernel_size / 4.0))
+    normalized = np.clip((l_channel.astype(np.float32) / np.maximum(background.astype(np.float32), 1.0)) * 242.0, 0, 255).astype(np.uint8)
+    clahe = cv2.createCLAHE(clipLimit=1.8, tileGridSize=(8, 8))
+    enhanced_l = clahe.apply(normalized)
+    merged = cv2.cvtColor(cv2.merge([enhanced_l, a_channel, b_channel]), cv2.COLOR_LAB2RGB)
+    return Image.fromarray(merged), True
+
+
+def suppress_horizontal_rules(crop: Image.Image) -> Image.Image:
+    """Gently lift isolated long horizontal blank underlines on refinement crops without erasing letter strokes."""
+    rgb = np.asarray(crop.convert('RGB'))
+    h, w = rgb.shape[:2]
+    if w < 120 or h < 24:
+        return crop
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    paper = float(np.percentile(gray, 88))
+    if paper < 120.0:
+        return crop
+    dark = (gray < paper * 0.62).astype(np.uint8) * 255
+    min_rule_len = max(48, int(w * 0.30))
+    horiz_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (min_rule_len, 1))
+    rules = cv2.morphologyEx(dark, cv2.MORPH_OPEN, horiz_kernel)
+    if not np.any(rules):
+        return crop
+    # Preserve vertical handwriting strokes crossing a rule by excluding pixels
+    # that have ink immediately above AND below the thin horizontal line.
+    vert_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (1, 7))
+    vertical_strokes = cv2.morphologyEx(dark, cv2.MORPH_OPEN, vert_kernel)
+    removable = cv2.bitwise_and(rules, cv2.bitwise_not(cv2.dilate(vertical_strokes, np.ones((3, 3), np.uint8))))
+    if not np.any(removable):
+        return crop
+    cleaned = rgb.copy()
+    fill_val = int(min(255, round(paper)))
+    cleaned[removable > 0] = (fill_val, fill_val, fill_val)
+    return Image.fromarray(cleaned)
+
+
 def heading_positions(raw_text: str, layout: list[dict]) -> dict:
     positions = {}
     for line, box in zip(raw_text.splitlines(), layout):

@@ -7,7 +7,7 @@ from typing import Any
 from inventory_mvp import empty_inventory, validate_inventory
 
 
-_FAILED_MODES = {"OFFLINE_OCR_FAILED", "OFFLINE_OCR_EMPTY", "ONLINE_MISTRAL_FAILED", "ONLINE_MISTRAL_TIMEOUT"}
+_FAILED_MODES = {"OFFLINE_OCR_FAILED", "OFFLINE_OCR_EMPTY"}
 
 
 def public_extraction_payload(extracted: dict[str, Any]) -> dict[str, Any]:

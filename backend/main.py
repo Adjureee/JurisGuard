@@ -1579,7 +1579,7 @@ async def upload_document(
     crop_plan: str | None = Form(None),
     case_id: int | None = None,
     intake_id: int | None = None,
-    extraction_mode: Literal["auto", "offline", "cloud"] = Query(default="auto"),
+    extraction_mode: str = Query(default="offline"),
     extraction_target: Literal["full", "client", "paper_intake"] = Query(default="full"),
     db: Session = Depends(get_db),
 ):
@@ -1612,10 +1612,15 @@ async def upload_document(
             raise HTTPException(
                 status_code=400, detail="Unsupported file type. Upload a JPG, PNG, WEBP, or PDF document."
             )
-        if extension == ".pdf" and extraction_mode == "cloud":
+        normalized_mode = (extraction_mode or "offline").strip().lower()
+        if normalized_mode == "cloud":
             raise HTTPException(
-                status_code=400, detail="Cloud mode does not support PDFs. Select offline or auto mode."
+                status_code=400,
+                detail="Cloud extraction is disabled to protect client data privacy. JurisGuard processes documents 100% offline.",
             )
+        if normalized_mode not in {"offline", "auto"}:
+            raise HTTPException(status_code=422, detail="Unsupported extraction mode. Use offline mode.")
+        extraction_mode = "offline"
 
         safe_filename = f"{uuid.uuid4()}{extension}"
         file_location = UPLOAD_DIR / safe_filename
