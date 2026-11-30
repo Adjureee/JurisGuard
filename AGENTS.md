@@ -29,3 +29,27 @@ JurisGuard is an offline-first legal intake and case archiving project for Phili
 - Use existing frontend `apiClient` and service modules for API requests. Keep authentication and error handling consistent with existing code.
 - Never commit real legal documents, OCR transcripts, credentials, or generated outputs. Use clearly labeled synthetic fixtures in tests and docs.
 - Make focused changes and run the relevant tests. Report what was actually verified and what remains untested.
+
+## Automatic Capability Routing
+
+Automatically read the matching skill or delegate to the specialist subagent before editing whenever a task touches these paths, workflows, or failure modes—do not wait for the user to name them:
+
+| Scope / File Paths / Trigger | Capability to Activate |
+| :--- | :--- |
+| `backend/local_ocr.py`, `backend/ai_service.py`, `backend/paper_*.py`, `backend/intake_layout.py`, `backend/camera_preparation.py`, `backend/bulk_scan_queue.py`, `backend/extraction_*.py`, `backend/classification_evidence.py`, `backend/inventory_mvp/`, `backend/routers/intakes.py`, `jurisguard-extraction-lab/`, `groq-lab/` | Skill `pao-ocr-extraction` |
+| `backend/models.py`, `backend/bootstrap.py`, `JurisGuard_ERD_schema.sql`, `JurisGuard ERD - updated.json`, `docs/database_erd.md` | Skill `db-schema-and-erd-sync` |
+| `backend/main.py` (routes/app wiring), `backend/schemas.py`, `backend/routers/*.py` (non-auth/non-OCR/non-import specifics) | Skill `backend-router-workflow` |
+| `backend/auth_limits.py`, `backend/*_permissions.py`, `backend/upload_validation.py`, `backend/document_storage.py`, auth/MFA in `backend/main.py`, `Caddyfile`, `frontend/src/contexts/AuthContext.tsx` | Skill `auth-rbac-and-privacy` |
+| `backend/case_import.py`, `backend/routers/imports.py`, `frontend/src/services/caseImportService.ts`, `frontend/src/features/caseImport/`, `frontend/src/services/exportService.ts`, `scripts/verify_demo_export.py` | Skill `case-import-and-export` |
+| `backend/client_hotspots.py`, `frontend/src/utils/panaboCoordinates.ts`, `frontend/public/maps/`, `scripts/download_offline_map.py`, `scripts/build_city_province_index.py`, map/hotspot components | Skill `offline-gis-and-hotspots` |
+| `frontend/src/api/client.ts`, `frontend/src/services/*.ts` (Axios API calls) | Skill `add-api-call` |
+| `frontend/src/components/`, `frontend/src/features/`, `frontend/src/pages/` (React UI, HTML/CSS/DOM & perf) | Skills `modern-web-guidance` + `create-component` + `vercel-react-best-practices` |
+| `.local/pgsql`, PostgreSQL lifecycle, end-to-end test/build verification | Skills `local-postgres-and-verification` + `verification-before-completion` |
+| `tests/*_browser*.py`, `tests/frontend/*_browser*.py`, `backend/seed_demo_users.py`, `backend/reset_dev_data.py`, `scripts/seed_synthetic_records.py`, `scripts/refresh_demo_records.py`, `scripts/region_xi_demo.py` | Skill `browser-smoke-and-demo-seeding` |
+| Live UI inspection, visual/a11y/cookie/LCP debugging, or interacting with running `localhost` app | Subagent `browser` or installed `chrome-devtools` / `a11y-debugging` skills |
+| Unfamiliar FastAPI/SQLAlchemy/React 19/Vite 8/MapLibre/Zod/PaddleOCR APIs | Installed `context7-mcp` (`resolve-library-id` + `query-docs`) |
+| Failing tests, tracebacks, or flaky behavior | Installed `systematic-debugging` skill |
+| Broad read-only codebase surveys across many files | Subagent `research` |
+| Static security/quality scan or CVE triage (when SonarQube is configured) | Installed `sonar-analyze` / `sonar-list-issues` skills |
+
+Routing precedence: apply domain-specific skills (`pao-ocr-extraction`, `auth-rbac-and-privacy`, `case-import-and-export`, `offline-gis-and-hotspots`, `db-schema-and-erd-sync`) before generic layer skills (`backend-router-workflow`, `create-component`, `add-api-call`) when both match.

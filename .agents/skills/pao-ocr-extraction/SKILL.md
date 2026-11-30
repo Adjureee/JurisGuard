@@ -1,10 +1,13 @@
 ---
 name: pao-ocr-extraction
 description: >-
-  Develop, debug, or evaluate JurisGuard's offline-first OCR and PAO document
-  extraction pipeline. Use when working on backend/local_ocr.py,
-  backend/ai_service.py, backend/pao_paper_intake.py,
-  backend/routers/intakes.py, or jurisguard-extraction-lab/.
+  Develop, debug, or evaluate JurisGuard's offline-first OCR, camera capture,
+  checkbox detection, and PAO document extraction pipeline. Use when working on
+  backend/local_ocr.py, backend/ai_service.py, backend/paper_*.py,
+  backend/intake_layout.py, backend/camera_preparation.py,
+  backend/bulk_scan_queue.py, backend/extraction_*.py,
+  backend/classification_evidence.py, backend/inventory_mvp/,
+  backend/routers/intakes.py, jurisguard-extraction-lab/, or groq-lab/.
 ---
 
 # PAO OCR & Document Extraction Workflow
@@ -25,9 +28,12 @@ description: >-
 ## Key Files
 
 - `backend/local_ocr.py`: Local PaddleOCR engine, image preprocessing, crop/perspective handling, and layout region extraction.
-- `backend/pao_paper_intake.py`: Structured PAO interview sheet field/checkbox extraction, evidence mapping, and review validation.
-- `backend/ai_service.py`: Extraction runtime coordinator, concurrency guard, timeout handling, and local/cloud pipeline routing.
+- `backend/paper_intake.py`, `backend/paper_checkboxes.py`, `backend/paper_capture.py`, `backend/paper_intake_layout.py`, `backend/paper_provenance.py`, `backend/intake_layout.py`: Structured PAO interview sheet field/checkbox extraction, evidence mapping, provenance, and review validation.
+- `backend/camera_preparation.py` & `backend/bulk_scan_queue.py`: Camera image preparation and bulk scan queue orchestration.
+- `backend/ai_service.py`, `backend/extraction_runtime.py`, `backend/extraction_mapping.py`, `backend/classification_evidence.py`: Extraction runtime coordinator, concurrency guard, timeout handling, and local/cloud pipeline routing.
+- `backend/inventory_mvp/`: Deterministic offline document router (`router.py`) and PAO Inventory schema (`schema.py`).
 - `backend/routers/intakes.py`: `/api/pao-intakes/*` endpoints for camera preparation, page rendering, re-extraction, and saving reviewed paper intakes.
+- `jurisguard-extraction-lab/` & `groq-lab/`: Isolated OCR/NLP benchmark and evaluation harnesses.
 
 ## Verification Steps
 
