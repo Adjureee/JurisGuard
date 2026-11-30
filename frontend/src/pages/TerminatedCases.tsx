@@ -118,7 +118,7 @@ export default function TerminatedCasesPage() {
       try {
         const [clientRows, caseRows] = await Promise.all([
           listClientRecords(),
-          listCaseRecords(),
+          listCaseRecords("All"),
         ]);
         if (!cancelled) {
           setClients(clientRows);
@@ -491,7 +491,7 @@ return (
                 type="button"
                 onClick={() =>
                   navigate(
-                    `/criminal-cases/form-view/${selectedRecord.case_id}`,
+                    `/${selectedRecord.case_type === "Civil" ? "civil-cases" : "criminal-cases"}/form-view/${selectedRecord.case_id}`,
                   )
                 }
                 className="rounded-md border border-[#704389] bg-white px-4 py-2 text-sm font-semibold text-[#704389] transition hover:bg-[#F7F0FA]"
@@ -502,7 +502,7 @@ return (
                 type="button"
                 onClick={() =>
                   navigate(
-                    `/criminal-cases/form-view/${selectedRecord.case_id}?autoPrint=1`,
+                    `/${selectedRecord.case_type === "Civil" ? "civil-cases" : "criminal-cases"}/form-view/${selectedRecord.case_id}?autoPrint=1`,
                   )
                 }
                 className="rounded-md bg-[#704389] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#5F3675]"

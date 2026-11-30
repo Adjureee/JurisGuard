@@ -51,11 +51,17 @@ function resolveEmployeeIdEvidence(user: AdminUserDetails | null) {
     return { imageSrc: "", reference: "" };
   }
 
-  if (raw.startsWith("/uploads")) {
+  if (raw.startsWith("/uploads/")) {
     return { imageSrc: `${API_ORIGIN}${raw}`, reference: raw };
   }
 
-  if (raw.startsWith("data:image/") || raw.startsWith("http")) {
+  const lowered = raw.toLowerCase();
+  if (
+    lowered.startsWith("data:image/png;base64,") ||
+    lowered.startsWith("data:image/jpeg;base64,") ||
+    lowered.startsWith("data:image/jpg;base64,") ||
+    lowered.startsWith("data:image/webp;base64,")
+  ) {
     return { imageSrc: raw, reference: raw };
   }
 
@@ -75,7 +81,11 @@ export default function ApplicantDetailsPage() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!Number.isFinite(userId)) return;
+    if (!Number.isFinite(userId)) {
+      setError("Invalid applicant ID");
+      setIsLoading(false);
+      return;
+    }
     let cancelled = false;
 
     async function loadApplicant() {

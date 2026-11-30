@@ -134,7 +134,13 @@ function isReviewNA(value: unknown): boolean {
   return typeof value === "string" && value.trim().toUpperCase() === "NA";
 }
 
-const datePlaceholderFields = new Set(["date_of_termination", "date_of_confinement"]);
+const placeholderCaseFields = new Set([
+  "date_of_termination",
+  "date_of_confinement",
+  "place_of_detention",
+  "last_action",
+  "cause_of_termination",
+]);
 
 function asNumber(value: unknown, fallback = 0): number {
   const parsed = Number(value);
@@ -307,7 +313,7 @@ export async function importCaseRecords(
         ...(caseType === "Criminal" ? ["nature_of_case" as const] : []),
       ] as const;
       const caseData = omitKeys(entry, caseFieldsToOmit);
-      const caseFields = Object.fromEntries(Object.entries(caseData).map(([key, value]) => [key, datePlaceholderFields.has(key) && isReviewNA(value) ? "" : value]));
+      const caseFields = Object.fromEntries(Object.entries(caseData).map(([key, value]) => [key, placeholderCaseFields.has(key) && isReviewNA(value) ? "" : value]));
       return {
         ...caseFields,
         case_type: caseType,

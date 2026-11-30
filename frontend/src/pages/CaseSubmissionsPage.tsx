@@ -244,18 +244,28 @@ export default function CaseSubmissionsPage() {
   }, []);
 
   const openSubmission = async (submission: CaseSubmission) => {
-    const status = normalizeStatus(submission.status);
-    const reviewed =
-      isAdmin && (status === "Submitted" || status === "Resubmitted")
-        ? await startCaseSubmissionReview(submission.submission_id)
-        : submission;
-    const [details, historyRows] = await Promise.all([
-      getCaseSubmission(reviewed.submission_id),
-      getCaseSubmissionHistory(reviewed.submission_id),
-    ]);
-    setSelected(details);
-    setHistory(historyRows);
-    if (reviewed.status !== submission.status) await loadSubmissions();
+    if (loading) return;
+    setLoading(true);
+    try {
+      const status = normalizeStatus(submission.status);
+      const reviewed =
+        isAdmin && (status === "Submitted" || status === "Resubmitted")
+          ? await startCaseSubmissionReview(submission.submission_id)
+          : submission;
+      const [details, historyRows] = await Promise.all([
+        getCaseSubmission(reviewed.submission_id),
+        getCaseSubmissionHistory(reviewed.submission_id),
+      ]);
+      setSelected(details);
+      setHistory(historyRows);
+      if (reviewed.status !== submission.status) await loadSubmissions();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to open submission",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const openCreateModal = () => {
@@ -273,15 +283,25 @@ export default function CaseSubmissionsPage() {
     submission: CaseSubmission,
     mode: ReportModalMode,
   ) => {
-    const details = await getCaseSubmission(submission.submission_id);
-    setReportModalMode(mode);
-    setEditingSubmission(details);
-    setTitle(details.title);
-    setNotes(details.notes);
-    setDateFrom(details.date_from);
-    setDateTo(details.date_to);
-    setPreview(details.items.map((item) => item.snapshot));
-    setReportModalOpen(true);
+    if (loading) return;
+    setLoading(true);
+    try {
+      const details = await getCaseSubmission(submission.submission_id);
+      setReportModalMode(mode);
+      setEditingSubmission(details);
+      setTitle(details.title);
+      setNotes(details.notes);
+      setDateFrom(details.date_from);
+      setDateTo(details.date_to);
+      setPreview(details.items.map((item) => item.snapshot));
+      setReportModalOpen(true);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to load submission details",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const runPreview = async () => {
@@ -356,57 +376,101 @@ export default function CaseSubmissionsPage() {
   };
 
   const submitDraft = async (submission: CaseSubmission) => {
-    const updated = await submitCaseSubmission(submission.submission_id);
-    toast.success("Report submitted to admin");
-    addNotification({
-      type: "workflow",
-      targetRole: "admin",
-      title: "Draft Submitted",
-      message: `${updated.staff_name} submitted ${updated.title}`,
-      redirectTo: "/case-review-center",
-      entityType: "case_submission",
-      entityId: updated.submission_id,
-    });
-    await loadSubmissions();
-    await openSubmission(updated);
+    if (loading) return;
+    setLoading(true);
+    try {
+      const updated = await submitCaseSubmission(submission.submission_id);
+      toast.success("Report submitted to admin");
+      addNotification({
+        type: "workflow",
+        targetRole: "admin",
+        title: "Draft Submitted",
+        message: `${updated.staff_name} submitted ${updated.title}`,
+        redirectTo: "/case-review-center",
+        entityType: "case_submission",
+        entityId: updated.submission_id,
+      });
+      await loadSubmissions();
+      const [details, historyRows] = await Promise.all([
+        getCaseSubmission(updated.submission_id),
+        getCaseSubmissionHistory(updated.submission_id),
+      ]);
+      setSelected(details);
+      setHistory(historyRows);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to submit report",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const requestCorrection = async () => {
-    if (!selected || !feedbackText.trim()) return;
-    const updated = await requestCaseSubmissionCorrection(
-      selected.submission_id,
-      feedbackText.trim(),
-    );
-    toast.success("Correction request sent");
-    addNotification({
-      type: "workflow",
-      userId: updated.staff_id,
-      title: "Correction Requested",
-      message: `${updated.title} version ${updated.version} requires correction: ${feedbackText.trim()}`,
-      redirectTo: "/case-submissions",
-      entityType: "case_submission",
-      entityId: updated.submission_id,
-    });
-    setFeedbackText("");
-    await loadSubmissions();
-    await openSubmission(updated);
+    if (!selected || !feedbackText.trim() || loading) return;
+    setLoading(true);
+    try {
+      const comment = feedbackText.trim();
+      const updated = await requestCaseSubmissionCorrection(
+        selected.submission_id,
+        comment,
+      );
+      toast.success("Correction request sent");
+      addNotification({
+        type: "workflow",
+        userId: updated.staff_id,
+        title: "Correction Requested",
+        message: `${updated.title} version ${updated.version} requires correction: ${comment}`,
+        redirectTo: "/case-submissions",
+        entityType: "case_submission",
+        entityId: updated.submission_id,
+      });
+      setFeedbackText("");
+      await loadSubmissions();
+      const [details, historyRows] = await Promise.all([
+        getCaseSubmission(updated.submission_id),
+        getCaseSubmissionHistory(updated.submission_id),
+      ]);
+      setSelected(details);
+      setHistory(historyRows);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to request correction",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const approveSubmission = async () => {
-    if (!selected) return;
-    const updated = await approveCaseSubmission(selected.submission_id);
-    toast.success("Report approved");
-    addNotification({
-      type: "workflow",
-      userId: updated.staff_id,
-      title: "Report Approved",
-      message: `${updated.title} version ${updated.version} has been approved.`,
-      redirectTo: "/case-submissions",
-      entityType: "case_submission",
-      entityId: updated.submission_id,
-    });
-    await loadSubmissions();
-    await openSubmission(updated);
+    if (!selected || loading) return;
+    setLoading(true);
+    try {
+      const updated = await approveCaseSubmission(selected.submission_id);
+      toast.success("Report approved");
+      addNotification({
+        type: "workflow",
+        userId: updated.staff_id,
+        title: "Report Approved",
+        message: `${updated.title} version ${updated.version} has been approved.`,
+        redirectTo: "/case-submissions",
+        entityType: "case_submission",
+        entityId: updated.submission_id,
+      });
+      await loadSubmissions();
+      const [details, historyRows] = await Promise.all([
+        getCaseSubmission(updated.submission_id),
+        getCaseSubmissionHistory(updated.submission_id),
+      ]);
+      setSelected(details);
+      setHistory(historyRows);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to approve report",
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const exportSubmission = async () => {

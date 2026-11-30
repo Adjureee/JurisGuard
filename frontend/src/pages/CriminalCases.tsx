@@ -318,14 +318,20 @@ export default function CriminalCasesPage({
   };
 
   const openExportModal = async () => {
-    if (!isAdmin) return;
+    if (!isAdmin || exportLoading) return;
     setExportLoading(true);
     const toastId = toast.loading("Loading all matching rows for export...");
     try {
-      const firstPage = await listCaseRecordsPageForExport({
-        ...caseListFilters,
-        page: 1,
-      });
+      const [firstPage, loadedClients] = await Promise.all([
+        listCaseRecordsPageForExport({
+          ...caseListFilters,
+          page: 1,
+        }),
+        visibleClients.length > 0 ? Promise.resolve(visibleClients) : listClientRecords(),
+      ]);
+      if (visibleClients.length === 0 && loadedClients.length > 0) {
+        setClients(loadedClients);
+      }
       const records = [...firstPage.items];
       const pageCount = Math.ceil(firstPage.total / CASE_PAGE_SIZE);
       for (
@@ -345,10 +351,9 @@ export default function CriminalCasesPage({
         );
         batch.forEach((result) => records.push(...result.items));
       }
+      const clientLookup = new Map(loadedClients.map((item) => [item.client_id, item]));
       const allRows = records.map((record) => {
-        const client = visibleClients.find(
-          (item) => item.client_id === record.client_id,
-        );
+        const client = clientLookup.get(record.client_id);
         const names = participantNames(record, client);
         return {
           record,
