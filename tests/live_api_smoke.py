@@ -32,7 +32,12 @@ def credentials(email, password):
 call("GET", "/health", 200)
 call("GET", "/api/clients/", 401)
 # First registration is only a bootstrap on an empty database; re-runs use it.
-if call("GET", "/health", 200)["total users"] == 0:
+admin_login = requests.post(
+    BASE + "/api/auth/token",
+    data={"username": "admin@synthetic.invalid", "password": "test-only-A!23456789"},
+    timeout=180,
+)
+if admin_login.status_code != 200:
     admin_payload = {"full_name": "Synthetic Admin", "email": "admin@synthetic.invalid", "password": "test-only-A!23456789", "employee_id_path": "synthetic"}
     call("POST", "/api/auth/register", 403, json=admin_payload)
     call("POST", "/api/auth/register", 403, json={**admin_payload, "bootstrap_key": "wrong"})
@@ -109,7 +114,7 @@ call("GET", f"/api/case-submissions/{submission_id}", 403, b)
 call("PATCH", f"/api/case-submissions/{submission_id}", 403, b, json=coverage)
 call("POST", f"/api/case-submissions/{submission_id}/submit", 403, b)
 call("POST", f"/api/case-submissions/{submission_id}/approve", 403, a)
-call("POST", f"/api/case-submissions/{submission_id}/approve", 400, admin)
+call("POST", f"/api/case-submissions/{submission_id}/approve", 404, admin)  # admins cannot see staff Drafts
 assert call("POST", f"/api/case-submissions/{submission_id}/submit", 200, a)["status"] == "Submitted"
 assert call("POST", f"/api/case-submissions/{submission_id}/review", 200, admin)["status"] == "Under Review"
 corrected = call("POST", f"/api/case-submissions/{submission_id}/request-correction", 200, admin, json={"comments": "Synthetic correction"})

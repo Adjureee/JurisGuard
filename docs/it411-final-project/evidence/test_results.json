@@ -1,0 +1,2046 @@
+{
+ "collected": "2026-12-01",
+ "environment": {
+  "os": "Microsoft Windows 10 Pro (build 19045), 14 GB RAM, 1 CPU",
+  "python": "3.11.9",
+  "node": "24.22.1",
+  "postgresql": "17.11 (portable build, disposable cluster on 127.0.0.1:55439)",
+  "sqlalchemy": "2.1.6",
+  "fastapi": "0.162.0",
+  "paddleocr": "3.7.0",
+  "paddlepaddle": "3.3.1",
+  "spacy": "3.8.18",
+  "opencv-python": "4.11.0.86",
+  "argon2-cffi": "25.1.0",
+  "cryptography": "50.0.2",
+  "react": "19.x",
+  "vite": "8.x",
+  "typescript": "6.x",
+  "browser": "Microsoft Edge (Playwright 1.64.1, channel msedge)"
+ },
+ "python_unittest": {
+  "run": 254,
+  "seconds": 85.8,
+  "results": [
+   {
+    "id": "backend.test_analytics_ranges.AnalyticsRangeTests.test_categories_filter_same_case_cohort_without_double_counting_missing_intake",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_analytics_ranges.AnalyticsRangeTests.test_client_date_range_inclusive_end_and_permission_scope",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_audit_logs_pagination.AuditLogPaginationAndIndexTests.test_audit_log_model_declares_pagination_and_filter_indexes",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_audit_logs_pagination.AuditLogPaginationAndIndexTests.test_paged_audit_logs_supports_pagination_scoping_and_filters",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_attempt_limit_expiry_and_capacity",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_authenticator_setup_enable_login_trust_disable",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_http_authenticator_flow_and_logout_revocation",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_legacy_pbkdf2_hash_is_upgraded_to_argon2id_on_login",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_login_and_mfa_endpoints_limit_attempts",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_password_rejection_is_safe",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_passwords_are_hashed_with_argon2id",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_required_mfa_blocks_old_and_enrollment_sessions_from_records",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_revoked_disabled_pending_and_nonadmin_access",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_tampered_expired_and_wrong_user_tokens",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_totp_reference_vector_and_bad_input",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_authentication.AuthenticationTests.test_trusted_token_is_not_a_bearer_token",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_bilingual_foss_extraction.BilingualFossExtractionTests.test_english_detained_checkbox_and_extended_omr",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_bilingual_foss_extraction.BilingualFossExtractionTests.test_english_foss_filled_and_blank_sheets",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_bilingual_foss_extraction.BilingualFossExtractionTests.test_illumination_normalization_and_rule_suppression_preserve_geometry",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_bilingual_foss_extraction.BilingualFossExtractionTests.test_page_two_structured_extraction_and_page_role_detection",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_bulk_scanning.BulkScanningTests.test_bulk_upload_enforces_batch_limit_and_cancel_stops_queued_items",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_bulk_scanning.BulkScanningTests.test_bulk_upload_processes_valid_files_and_isolates_invalid_and_failing_items",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_preparation.CameraPreparationTests.test_dark_low_resolution_capture_gets_actionable_warnings_without_resampling",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_preparation.CameraPreparationTests.test_lighting_does_not_erase_faint_marks_or_punctuation",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_preparation.CameraPreparationTests.test_only_confident_orientation_rotates",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_preparation.CameraPreparationTests.test_possible_glare_warns_without_inventing_content",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_preparation.CameraPreparationTests.test_reliable_outer_edges_rectify_and_keep_border_marks",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_preparation.CameraPreparationTests.test_uncertain_boundaries_keep_entire_frame",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_selected_image.CameraSelectedImageTests.test_asgi_task_cancellation_clears_processing_state",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_selected_image.CameraSelectedImageTests.test_empty_ocr_result_is_failed_and_reviewable",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_selected_image.CameraSelectedImageTests.test_invalid_selected_copy_never_replaces_or_saves_original",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_selected_image.CameraSelectedImageTests.test_ocr_uses_selected_pixels_and_original_is_unchanged",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_selected_image.CameraSelectedImageTests.test_success_keeps_inventory_contract_and_review_workflow",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_camera_selected_image.CameraSelectedImageTests.test_worker_failures_clear_processing_state_and_return_actionable_status",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_import.CaseImportWorkbookTests.test_html_export_preserves_rowspans_groups_clients_and_skips_total",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_import.CaseImportWorkbookTests.test_incident_location_maps_unambiguous_indicators",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_import.CaseImportWorkbookTests.test_incident_location_requires_review_for_missing_or_conflicting_indicators",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_import.CaseImportWorkbookTests.test_nature_of_case_is_only_validated_for_civil_imports",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_import.CaseImportWorkbookTests.test_unsupported_or_corrupt_file_is_rejected_by_content",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_import.CaseImportWorkbookTests.test_xlsx_detects_header_below_title_and_keeps_missing_client_name_blank",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_import.CaseImportWorkbookTests.test_xlsx_preserves_explicit_zero_padded_contact_format",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_location_defaults.CaseLocationDefaultsTests.test_incident_city_has_no_orm_default",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_transfer_api.TransferApiTests.test_routes_permissions_and_draft_to_receipt",
+    "status": "PASSED",
+    "note": "opt-in DB integration test; run with JURISGUARD_LOCAL_INTEGRATION=1 on the isolated database (first run failed, see test log rows)"
+   },
+   {
+    "id": "backend.test_case_transfer_permissions.CaseTransferPermissionTests.test_admin_creator_retains_draft_edit_permission",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_transfer_permissions.CaseTransferPermissionTests.test_assigned_from_attorney_can_edit_admin_created_draft",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_transfer_permissions.CaseTransferPermissionTests.test_attorney_created_report_remains_editable_and_submittable_by_from",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_transfer_permissions.CaseTransferPermissionTests.test_only_assigned_from_attorney_can_submit",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_case_transfer_permissions.CaseTransferPermissionTests.test_recipient_and_unrelated_attorneys_cannot_edit_draft",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_classification_evidence.ClassificationEvidenceTests.test_absent_or_unreviewed_input_does_not_set_flags",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_classification_evidence.ClassificationEvidenceTests.test_api_payloads_never_derive_flags_from_age_or_sex",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_classification_evidence.ClassificationEvidenceTests.test_invalid_boolean_strings_are_rejected",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_classification_evidence.ClassificationEvidenceTests.test_legacy_values_are_masked_until_reviewed",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_classification_evidence.ClassificationEvidenceTests.test_model_has_nullable_flags_without_false_defaults",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_classification_evidence.ClassificationEvidenceTests.test_reviewed_values_preserve_true_false_and_unknown",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_client_hotspots.ClientHotspotTests.test_conservative_address_matching",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_client_hotspots.ClientHotspotTests.test_outside_panabo_address_is_preserved_without_guessing_coordinates",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_client_hotspots.ClientHotspotTests.test_unique_clients_including_without_cases",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_already_cancelled_request_does_not_start_model_worker",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_browser_disconnect_signals_worker_cancellation",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_busy_request_does_not_queue_and_cancel_releases_worker",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_cancelled_asgi_task_stops_worker",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_client_target_is_forwarded_to_worker",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_crash_and_worker_error_are_recoverable",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_native_ocr_failure_does_not_poison_the_next_document",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_timeout_kills_native_job_and_next_request_succeeds",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_extraction_runtime.ExtractionRuntimeTests.test_worker_reused_between_successful_requests",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_handwriting_evaluation.HandwritingEvaluationTests.test_exact_match_omission_and_error_use_only_verified_denominator",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_handwriting_evaluation.HandwritingEvaluationTests.test_no_verified_answers_yields_no_accuracy_percentage",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_intake_layout.IntakeLayoutTests.test_blank_field_cannot_steal_next_column_or_row",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_intake_layout.IntakeLayoutTests.test_boundaries_must_be_ordered_and_same_page",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_intake_layout.IntakeLayoutTests.test_refinement_preserves_first_pass_and_original_coordinates",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_intake_layout.IntakeLayoutTests.test_rejects_malformed_numbers_preserves_candidates",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_intake_layout.IntakeLayoutTests.test_separates_columns_and_representative",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_intake_layout.IntakeLayoutTests.test_spouse_labels_are_not_applicant_labels",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_intake_layout.IntakeLayoutTests.test_unverified_checkbox_is_unknown_not_unchecked",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.IntegrationTests.test_auto_mode_uses_only_offline_path",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.IntegrationTests.test_paddle_failure_returns_reviewable_empty_inventory",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.IntegrationTests.test_public_jsonb_mapping_preserves_exact_inventory_and_review",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.IntegrationTests.test_rtc_routes_without_running_intake_spacy",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.IntegrationTests.test_sandiganbayan_routes_to_criminal_case_number_only",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.IntegrationTests.test_structured_pao_form_routes_to_legacy_intake_parser",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_blank_and_corrupt_images_are_handled",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_both_sections_receive_separate_bounded_refinement_regions",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_client_target_reads_only_the_applicant_block",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_focused_sex_recovery_reads_a_bounded_mark_and_skips_blank_row",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_handwriting_profile_respects_explicit_resolution_limits",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_handwriting_profile_uses_cached_medium_models_and_higher_resolution",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_incompatible_paddle_runtime_fails_before_inference",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_legacy_performance_settings_remain_effective",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_local_pdf_page_renders_without_database_or_network",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_low_contrast_image_is_flagged_for_review",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_mismatched_paddle_output_requires_review",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_missing_models_never_reach_paddle_constructor",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_paddle_boxes_remain_separate_lines_even_at_same_height",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_paddle_boxes_with_vertical_jitter_are_ordered_by_form_row",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_paddle_constructor_uses_only_checked_local_model_paths",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_paddle_failure_stops_ocr_without_switching_engines",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_refinement_preserves_faint_original_pixels_without_percentile_clipping",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_local_ocr.LocalOCRTests.test_three_synthetic_large_intake_variations_keep_recognition_resolution",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_offline_privacy.OfflinePrivacyEnforcementTests.test_auto_and_offline_modes_make_zero_outbound_socket_connections",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_offline_privacy.OfflinePrivacyEnforcementTests.test_cloud_intake_module_is_removed",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_offline_privacy.OfflinePrivacyEnforcementTests.test_cloud_mode_is_rejected_for_all_targets",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_offline_privacy.OfflinePrivacyEnforcementTests.test_engine_has_no_online_mistral_attributes_or_methods",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_api_integration.PaperApiIntegration.test_schema_upload_review_save_reopen",
+    "status": "PASSED",
+    "note": "opt-in DB integration test; run with JURISGUARD_LOCAL_INTEGRATION=1 on the isolated database (first run failed, see test log rows)"
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_actual_marks_empty_faint_and_conflicting_boxes",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_gray_camera_background_and_blurred_narrow_borders_are_not_ink",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_merged_printed_option_labels_still_locate_boxes_without_deciding_marks",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_missing_cropped_ambiguous_or_low_confidence_identity_is_unknown",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_nearby_structural_and_printed_headings_do_not_hide_visible_marks",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_nearby_text_alone_never_establishes_a_checkbox_state",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_occluded_edge_never_establishes_an_empty_box",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_checkboxes.PaperCheckboxTests.test_validation_preserves_three_states_and_rejects_coercions",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_blank_representative_and_blank_fields_stay_empty",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_cloud_mode_is_blocked_for_paper_intake",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_complete_printed_titles_bound_sections_when_roman_numerals_are_missed",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_detention_date_repairs_only_unambiguous_separator_damage",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_handwritten_word_fragments_join_without_crossing_columns_or_people",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_language_label_glyph_confusion_preserves_answer",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_low_score_candidate_is_flagged_without_repair",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_missing_or_reversed_boundaries_do_not_use_whole_page",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_paper_target_never_runs_other_section_extractors",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_partial_representative_does_not_fill_applicant",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_positioned_detention_date_keeps_original_source_box",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_positioned_separate_value_boxes_are_joined_on_same_row",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_printed_contact_label_zero_does_not_repair_the_answer",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_review_rejects_other_sections_extra_fields_and_guessed_values",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_same_labels_are_scoped_and_other_sections_do_not_escape",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_spouse_labels_and_adjacent_columns_keep_identity",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_text_glyphs_do_not_supply_visual_checkbox_states",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_unmarked_checkboxes_and_conflicting_values_require_review",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_intake.PaperIntakeTests.test_unusable_heading_boxes_preserve_text_with_explicit_section_labels",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_empty_field_has_label_anchored_answer_region_without_inventing_a_value",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_highlights_use_answer_boxes_and_never_combined_label_boxes",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_instruction_row_above_name_and_printed_detention_label_are_not_answers",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_joined_sex_civil_status_and_misread_citizenship_labels_do_not_become_answers",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_missing_ocr_never_becomes_visibly_blank_or_unchecked",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_ocr_misspelling_of_civil_status_ends_the_sex_value",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_review_states_persist_distinctions_without_inventing_values",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_sparse_representative_section_preserves_applicant_source_boxes",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_text_only_joined_labels_preserve_readings_without_correcting_spelling",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_paper_review_evidence.PaperEvidenceTests.test_three_synthetic_column_variations_preserve_person_and_field",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_presence_status.PresenceStatusTests.test_active_session_without_recent_interaction_is_away",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_presence_status.PresenceStatusTests.test_designations_only_map_supported_roles",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_presence_status.PresenceStatusTests.test_expired_or_revoked_session_is_offline",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_presence_status.PresenceStatusTests.test_recent_interaction_is_online",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_presence_status.PresenceStatusTests.test_stale_heartbeat_is_offline",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_private_messaging.PrivateMessagingPermissionTests.test_attorneys_can_message_each_other_and_administrators",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_private_messaging.PrivateMessagingPermissionTests.test_designations_follow_the_existing_role_mapping",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_private_messaging.PrivateMessagingPermissionTests.test_message_content_is_trimmed_and_plain_text_length_is_bounded",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_private_messaging_api.PrivateMessagingApiTests.test_authorization_privacy_validation_send_unread_and_read_flow",
+    "status": "PASSED",
+    "note": "opt-in DB integration test; run with JURISGUARD_LOCAL_INTEGRATION=1 on the isolated database (first run failed, see test log rows)"
+   },
+   {
+    "id": "backend.test_reminder_permissions.ReminderPermissionTests.test_edit_scope_respects_visibility_and_shared_permission",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_permissions.ReminderPermissionTests.test_personal_reminders_are_owner_only_including_from_admin",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_permissions.ReminderPermissionTests.test_shared_management_requires_admin_or_explicit_permission",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_permissions.ReminderPermissionTests.test_shared_reminders_are_visible_to_authenticated_office_roles",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_all_day_reminder_becomes_overdue_at_next_midnight",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_all_day_reminder_is_eligible_from_midnight_on_scheduled_date",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_all_day_reminder_stays_upcoming_through_end_of_day",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_completed_legacy_and_current_statuses_never_become_overdue",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_completed_reminder_cannot_be_completed_again",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_due_instant_is_compared_in_philippine_timezone",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_due_instant_uses_philippine_timezone",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_future_reminder_is_upcoming",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_overdue_reminder_can_be_completed",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_overdue_reminder_moved_to_future_becomes_upcoming",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_timed_reminder_becomes_overdue_at_due_time",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_timed_reminder_can_be_completed_at_or_after_scheduled_time",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_reminder_status.ReminderStatusTests.test_timed_reminder_cannot_be_completed_one_minute_early",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_bulk_scan_coordinator_deduplicates_and_clears_thread_ref",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_checkbox_row_ignores_contact_no_in_right_column",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_date_to_max_does_not_overflow_analytics_filters",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_document_cipher_optional_fail_closed_mode",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_employee_id_path_blocks_external_urls_and_svg",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_extreme_aspect_ratio_image_does_not_crash_cv2_resize",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_health_check_sanitizes_errors_and_hides_user_count",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_html_workbook_clamps_huge_colspan_and_preserves_cp1252",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_local_ocr_refinement_failure_does_not_poison_worker",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_page_two_section_d_does_not_bleed_outside_section",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_parse_date_accepts_date_and_month_names",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_register_and_import_schema_bounds",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_reminder_status_handles_date_max_without_overflow",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_santo_nino_hotspot_matches_with_accent_or_ascii",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_trim_neighbor_label_preserves_names_with_edad_or_age_substrings",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_verify_pdf_rejects_invalid_and_corrupt_files",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_security_and_reliability_audit.SecurityAndReliabilityAuditTests.test_xlsx_zip_bomb_rejected_before_decompression",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_seed_demo_users.DemoSeedTests.test_fixtures_are_synthetic_and_passwords_match_app_format",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_seed_demo_users.DemoSeedTests.test_remote_or_non_postgres_targets_are_rejected",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_seed_demo_users.DemoSeedTests.test_target_is_distinct_local_database",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_spacy_extractor.SpacyExtractorTests.test_paddle_separate_label_and_handwritten_value_lines",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_spacy_extractor.SpacyExtractorTests.test_synthetic_intake_and_blank_template",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_extraction.UploadExtractionTests.test_asgi_task_cancellation_clears_processing_state",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_extraction.UploadExtractionTests.test_empty_ocr_result_is_failed_and_reviewable",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_extraction.UploadExtractionTests.test_success_keeps_inventory_contract_and_review_workflow",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_extraction.UploadExtractionTests.test_worker_failures_clear_processing_state_and_return_actionable_status",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_validation.UploadValidationTests.test_empty_and_oversized_uploads_leave_no_file",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_validation.UploadValidationTests.test_interrupted_stream_leaves_no_file",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_validation.UploadValidationTests.test_spoofed_and_corrupt_images_are_rejected",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_validation.UploadValidationTests.test_truncated_image_is_rejected",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "backend.test_upload_validation.UploadValidationTests.test_valid_image_and_jfif_alias",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_classification_report.ClassificationReportTests.test_report_separates_sandiganbayan_and_rtc_without_field_claims",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_decision_ocr_reference.DecisionOcrReferenceTests.test_changed_image_rejected",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_decision_ocr_reference.DecisionOcrReferenceTests.test_ocr_draft_is_preserved_but_cannot_be_scored_as_reviewed",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_decision_ocr_reference.DecisionOcrReferenceTests.test_prepare_preserves_annotations_and_evaluates_only_complete_references",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_manuscript_benchmark.ManuscriptBenchmarkTests.test_duplicate_sample_ids_are_rejected",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_manuscript_benchmark.ManuscriptBenchmarkTests.test_nlp_uses_saved_text_and_only_declared_target_fields",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_manuscript_benchmark.ManuscriptBenchmarkTests.test_ocr_reports_metrics_and_saves_private_text_only_when_requested",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_manuscript_benchmark.ManuscriptBenchmarkTests.test_synthetic_manifest_is_not_thirty_real_samples",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_competing_court_headings_require_review",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_court_documents_map_only_explicit_criminal_case_number",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_direct_extraction_contracts",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_english_intake_and_schema",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_missing_ambiguous_and_conflicting_fields",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_repeated_document_heading_is_not_merged",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_rtc_decision_keeps_legal_inferences_unresolved",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_rtc_heading_precedes_historical_sandiganbayan_reference",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_sandiganbayan_routes_separately_and_cannot_use_rtc_extractor",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_structured_pao_sections_without_interview_heading",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_tagalog_intake_and_inline_labels",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_unapproved_demographic_mapping_and_lost_checkbox_layout",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_nlp.NLPTests.test_unknown_and_ambiguous",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_ocr.OCRTests.test_missing_paddle_models_fail_without_download",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_ocr.OCRTests.test_paddle_v3_result_preserves_lines_and_uses_local_models",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_ocr.OCRTests.test_tesseract_tsv_preserves_lines_and_boxes",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_ocr.OCRTests.test_three_synthetic_quote_variations_do_not_merge_tsv_rows",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_ocr_timing.OCRTimingTests.test_first_image_warmup_is_separate_and_text_is_not_scored",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_pipeline.PipelineTests.test_evaluation_distinguishes_error_categories",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_pipeline.PipelineTests.test_explicit_tesseract_comparison_candidate_on_synthetic_image",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_pipeline.PipelineTests.test_image_to_inventory_and_ground_truth_with_fake_ocr",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_pipeline.PipelineTests.test_invalid_ground_truth_is_rejected",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_real_document_evaluation.RealDocumentEvaluationTests.test_scores_fields_and_ocr_without_source_text_in_report",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_scan_unlabeled.ScanUnlabeledTests.test_ocr_and_reuse_preserve_review_without_accuracy_claim",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "lab.test_scan_unlabeled.ScanUnlabeledTests.test_reuse_requires_complete_transcripts",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_ambiguous_competing_signals",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_competing_court_headings_require_review",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_concatenated_same_type_skips_extraction",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_conflicting_values_remain_unresolved",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_court_documents_map_only_explicit_criminal_case_number",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_direct_extractors_return_exact_schema",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_empty_and_whitespace_input",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_english_intake",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_generic_terms_are_insufficient",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_missing_fields_and_ambiguous_date",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_multiple_intake_labels_on_one_ocr_line",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_ocr_noise_in_rtc_signals",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_rtc_decision_does_not_infer_representation_or_termination",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_rtc_heading_precedes_historical_sandiganbayan_reference",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_sandiganbayan_is_routed_separately_from_rtc",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_structured_pao_form_without_interview_heading",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_tagalog_intake_with_contextual_ocr_noise",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_document_router.DocumentRouterTests.test_thresholds_are_configurable",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_offline_pipeline.OfflinePipelineTests.test_reference_text_and_independent_ocr_then_pipeline",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_region_xi_demo.DemoDataTests.test_applicant_and_representative_are_separate",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_region_xi_demo.DemoDataTests.test_contacts_and_geography_have_explicit_provenance",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_region_xi_demo.DemoDataTests.test_dataset_distribution",
+    "status": "PASSED",
+    "note": ""
+   },
+   {
+    "id": "test_region_xi_demo.DemoDataTests.test_unique_people_and_consistent_dates",
+    "status": "PASSED",
+    "note": ""
+   }
+  ]
+ },
+ "node_tests": {
+  "run": 50,
+  "names": [
+   "CSV and Excel HTML exports neutralize spreadsheet formula prefixes",
+   "filterCriminalCaseRows compares MM/DD/YYYY backend dates accurately against ISO date filters",
+   "frontend security and reliability contracts remain enforced",
+   "camera permission that never settles reports a timeout",
+   "a stream granted after timeout is stopped",
+   "a successful camera stream stays active until the caller stops it",
+   "still capture resolves a valid JPEG blob",
+   "failed image encoding reports an error without waiting forever",
+   "full capture and perspective quadrilaterals map all four corners correctly",
+   "crossed, empty, tiny and out-of-bounds crops are rejected",
+   "unreviewed legacy values and absent evidence stay blank in inventory export",
+   "explicit reviewed yes and no retain their meaning",
+   "CSV retains its office headings while the Excel inventory uses the supplied Panabo heading",
+   "Excel inventory follows the attorney template and includes supplemental fields by default",
+   "excluding supplemental fields also removes the blank-header columns and age data",
+   "one case with three clients emits three grouped rows and counts one case",
+   "multiple cases keep participant groups and count unique cases",
+   "missing optional values keep the case row and exported text is HTML escaped",
+   "matches explicit city text; rejects missing and ambiguous municipality names",
+   "combines address groups by city and leaves unmapped clients out of city totals",
+   "province text never competes with an explicit city or creates a city selection",
+   "duplicate municipality names require the correct province, including renamed provinces",
+   "barangay names, conflicting localities and conflicting provinces stay unconfirmed",
+   "bundled parent index matches the exact offline boundary edition",
+   "structured group city is preserved for Panabo barangays and selected groups",
+   "all verified demo geography combinations resolve without modifying source addresses",
+   "dashboard activity formats ID-array audit events without exposing payloads",
+   "dashboard activity preserves useful scan description and hides unknown payloads",
+   "audit service resolves preset and explicit date ranges and scopes non-admin filters",
+   "unknown barangay does not become a Panabo City Hall coordinate",
+   "known barangay or explicit coordinates remain visible",
+   "a hung request rejects at deadline and aborts the upload",
+   "user cancellation rejects an upload that never resolves",
+   "a closed form cannot start another upload",
+   "success and backend rejection clear the deadline",
+   "buildQualityWarnings flags low resolution, blur, dark, and overexposed images",
+   "analyzeGrayscaleMetrics distinguishes uniform blurry image from crisp high-contrast edges",
+   "private messaging uses the authenticated typed API service",
+   "messages expose accessible reaction controls and six supported emoji",
+   "messaging renders useful empty, loading, error, offline, and retry states",
+   "message polling stays at five seconds and pauses while the page is hidden",
+   "read-state refresh callback stays stable and does not restart conversation polling",
+   "messages launcher sits beside notifications and opens the existing workspace",
+   "message dialog has an accessible name and bounded composer",
+   "HTTPS pages keep API requests on the same-origin TLS proxy",
+   "control number validates numeric input up to 11 digits and preserves leading zeros",
+   "criminal form normalizes raw representative ages and omits civil-only fields",
+   "civil form retains its required detail validation",
+   "OCR status totals survive analytics normalization",
+   "missing OCR analytics has an empty status breakdown"
+  ]
+ },
+ "live_api_smoke": {
+  "script": "tests/live_api_smoke.py",
+  "checks": [
+   {
+    "method": "GET",
+    "path": "/health",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/clients/",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/token",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/register",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/register",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/token",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "GET",
+    "path": "/api/admin/verification",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/admin/users/8/approval",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/admin/users/9/approval",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/token",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/token",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/admin/verification",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/admin/users/9/approval",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "GET",
+    "path": "/api/clients/",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "POST",
+    "path": "/api/clients/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/clients/4",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/clients/4",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "POST",
+    "path": "/api/audit-logs/",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "GET",
+    "path": "/api/clients/4",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/clients/4",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "GET",
+    "path": "/api/clients/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/cases/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/cases/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/cases/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/cases/4",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "GET",
+    "path": "/api/printable-intake/4",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/me/profile-image",
+    "actual": 400,
+    "expected": 400
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/me/profile-image",
+    "actual": 413,
+    "expected": 413
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/me/profile-image",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/profiles/profile-{id}.png",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/profiles/profile-{id}.png",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/profiles/profile-{id}.png",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/profiles/profile-{id}.png",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/me/profile-image",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/profiles/profile-{id}.png",
+    "actual": 404,
+    "expected": 404
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/profiles/profile-{id}.png",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/auth/me/profile-image",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/profiles/profile-{id}.png",
+    "actual": 404,
+    "expected": 404
+   },
+   {
+    "method": "POST",
+    "path": "/api/upload-document/",
+    "actual": 400,
+    "expected": 400
+   },
+   {
+    "method": "POST",
+    "path": "/api/upload-document/",
+    "actual": 413,
+    "expected": 413
+   },
+   {
+    "method": "POST",
+    "path": "/api/upload-document/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/preview",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/preview",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/case-submissions/2",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/case-submissions/2",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/case-submissions/2",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/submit",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/approve",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/approve",
+    "actual": 404,
+    "expected": 404
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/submit",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/review",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/request-correction",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/resubmit",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/2/approve",
+    "actual": 409,
+    "expected": 409
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-submissions/3/approve",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/case-submissions/2/history",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/upload-document/",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "GET",
+    "path": "/uploads/4",
+    "actual": 404,
+    "expected": 404
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "GET",
+    "path": "/api/clients/",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "actual": 200,
+    "expected": 200
+   }
+  ]
+ },
+ "system_walkthrough": {
+  "script": "docs/it411-final-project/tools/system_walkthrough.py",
+  "checks": [
+   {
+    "method": "POST",
+    "path": "/api/auth/token",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/auth/token",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/overview",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/monthly-trends",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/intake-load",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/barangay-stats",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/heatmap",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/terminated-cases",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/recent-activities",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/ocr-analytics",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/staff-workload",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/overview",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/dashboard/overview",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "POST",
+    "path": "/api/reminders",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/reminders",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/reminders/2",
+    "actual": 404,
+    "expected": 404
+   },
+   {
+    "method": "POST",
+    "path": "/api/reminders",
+    "actual": 403,
+    "expected": 403
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/reminders/2/complete",
+    "actual": 400,
+    "expected": 400
+   },
+   {
+    "method": "POST",
+    "path": "/api/reminders",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "PATCH",
+    "path": "/api/reminders/3/complete",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/reminders/3",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "DELETE",
+    "path": "/api/reminders/2",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/reminders/2",
+    "actual": 404,
+    "expected": 404
+   },
+   {
+    "method": "GET",
+    "path": "/api/holidays",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/messages/personnel",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/messages/1",
+    "actual": 422,
+    "expected": 422
+   },
+   {
+    "method": "POST",
+    "path": "/api/messages/1",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/messages/10",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/notifications",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/messages/10/read",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/messages/1",
+    "actual": 401,
+    "expected": 401
+   },
+   {
+    "method": "POST",
+    "path": "/api/clients/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/cases/",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/cases/11/terminate",
+    "actual": 422,
+    "expected": 422
+   },
+   {
+    "method": "POST",
+    "path": "/api/cases/11/terminate",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/cases/11/terminate",
+    "actual": 409,
+    "expected": 409
+   },
+   {
+    "method": "GET",
+    "path": "/api/cases/terminated",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-imports/preview",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-imports/preview",
+    "actual": 422,
+    "expected": 422
+   },
+   {
+    "method": "POST",
+    "path": "/api/case-imports/preview",
+    "actual": 422,
+    "expected": 422
+   },
+   {
+    "method": "GET",
+    "path": "/api/audit-logs/paged",
+    "actual": 200,
+    "expected": 200
+   },
+   {
+    "method": "GET",
+    "path": "/api/audit-logs/paged",
+    "actual": 401,
+    "expected": 401
+   }
+  ]
+ },
+ "database_checks": {
+  "audit_rows": 160,
+  "broken_hash_links": 0,
+  "update_blocked": true,
+  "delete_blocked": true,
+  "tables": 33,
+  "foreign_keys": 52
+ },
+ "build_checks": [
+  {
+   "check": "frontend typecheck (tsc -b)",
+   "exit": 0
+  },
+  {
+   "check": "frontend lint (eslint .)",
+   "exit": 0
+  },
+  {
+   "check": "frontend production build (vite build)",
+   "exit": 0,
+   "note": "large-chunk size warning only"
+  }
+ ],
+ "screenshots_blocked_external_requests": 0
+}

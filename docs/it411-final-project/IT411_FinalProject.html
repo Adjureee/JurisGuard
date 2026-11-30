@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JurisGuard - IT411 Capstone Integration Documentation</title>
+<style>
+  @page { size: A4; margin: 1in; }
+  @page logsheet { size: A4 landscape; margin: 1in; }
+  * { box-sizing: border-box; }
+  html { font-family: Arial, Helvetica, sans-serif; font-size: 12pt; color: #000; }
+  body { margin: 0; line-height: 1.5; }
+  h1, h2, h3 { font-family: Arial, Helvetica, sans-serif; line-height: 1.25; page-break-after: avoid; }
+  h1 { font-size: 16pt; margin: 0 0 12pt; text-transform: uppercase; }
+  h2 { font-size: 13pt; margin: 18pt 0 6pt; }
+  h3 { font-size: 12pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 8pt; text-align: justify; }
+  ul, ol { margin: 0 0 8pt; padding-left: 22pt; }
+  li { margin-bottom: 2pt; }
+  .part { page-break-before: always; }
+  .center { text-align: center; }
+  .fill { background: #fff3a3; }
+  .note { font-size: 10pt; line-height: 1.35; border-left: 3pt solid #555; padding: 2pt 8pt; margin: 6pt 0 10pt; }
+  /* tables */
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 9.5pt; line-height: 1.25; }
+  th, td { border: 0.75pt solid #000; padding: 3pt 4pt; vertical-align: top; text-align: left; overflow-wrap: break-word; }
+  th { background: #e6e6e6; }
+  table { page-break-inside: avoid; }
+  table.long { page-break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  caption { caption-side: top; text-align: left; font-weight: bold; font-size: 10pt; padding-bottom: 3pt; }
+  /* figures */
+  figure { margin: 8pt 0 12pt; page-break-inside: avoid; text-align: center; }
+  figure svg { width: 100%; height: auto; }
+  figcaption { font-size: 10pt; line-height: 1.3; margin-top: 3pt; }
+  figure img { max-width: 100%; border: 0.75pt solid #777; }
+  .shot { page-break-inside: avoid; margin: 0 0 10pt; }
+  .shot img { width: 100%; }
+  /* title page */
+  .title { min-height: 9.4in; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .title h1 { font-size: 22pt; text-transform: none; margin-bottom: 6pt; }
+  .title p { text-align: center; }
+  .title .sub { font-size: 14pt; margin-bottom: 30pt; }
+  .title table { width: 70%; margin: 0 auto 16pt; font-size: 12pt; }
+  .title td { border: none; padding: 2pt 4pt; }
+  /* toc */
+  .toc-row { display: flex; font-size: 12pt; line-height: 1.6; }
+  .toc-row .t { flex: 0 1 auto; }
+  .toc-row .d { flex: 1 1 auto; border-bottom: 1pt dotted #555; margin: 0 4pt 5pt; }
+  .toc-row.l2 { padding-left: 18pt; font-size: 11pt; line-height: 1.45; }
+  /* test log */
+  section.logsheet { page: logsheet; page-break-before: always; }
+  .logsheet table { font-size: 7.5pt; line-height: 1.2; table-layout: fixed; }
+  .logsheet th, .logsheet td { padding: 2pt 3pt; }
+  .logsheet .st-pass { font-weight: bold; }
+  .logsheet .st-fail { font-weight: bold; }
+  .modrow td { background: #f2f2f2; font-weight: bold; }
+  .signoff { width: 100%; margin-top: 6pt; page-break-inside: avoid; }
+  .signoff td { border: none; text-align: center; padding-top: 14pt; font-size: 9pt; }
+  .signoff .line { border-top: 0.75pt solid #000; padding-top: 3pt; }
+  svg text { font-family: Arial, Helvetica, sans-serif; fill: #000; }
+  svg .box { fill: #fff; stroke: #000; stroke-width: 1; }
+  svg .grp { fill: #f2f2f2; stroke: #000; stroke-width: 1; }
+  svg .ext { fill: #fff; stroke: #000; stroke-width: 1; stroke-dasharray: 5 3; }
+  svg .arrow { stroke: #000; stroke-width: 1.2; fill: none; marker-end: url(#ah); }
+  svg .darrow { stroke: #000; stroke-width: 1.1; fill: none; stroke-dasharray: 5 3; marker-end: url(#ah); }
+  svg .t { font-size: 11px; }
+  svg .tb { font-size: 11px; font-weight: bold; }
+  svg .ts { font-size: 9.5px; }
+</style>
+</head>
+<body>
+
+<!-- ============================ TITLE PAGE ============================ -->
+<section class="title">
+  <p class="center" style="font-size:12pt">IT411 System Integration and Architecture<br>Final Project: Capstone Integration Documentation</p>
+  <h1>JurisGuard</h1>
+  <p class="sub">An Offline-First Legal Intake and Case Archiving System<br>for the Public Attorney's Office (PAO) Panabo</p>
+  <table>
+    <tr><td><b>Group members</b></td><td>Lozada, John Lyold<br><span class="fill">[Member 2: Surname, Given Name]</span><br><span class="fill">[Member 3: Surname, Given Name]</span></td></tr>
+    <tr><td><b>Section</b></td><td><span class="fill">[Section]</span></td></tr>
+    <tr><td><b>Instructor</b></td><td><span class="fill">[Instructor name]</span></td></tr>
+    <tr><td><b>Date</b></td><td>December 2026</td></tr>
+  </table>
+  <p class="center" style="font-size:10pt">Course Learning Outcome 3 (CLO 3)</p>
+</section>
+
+<!-- ============================ TOC ============================ -->
+<section class="part">
+  <h1>Table of Contents</h1>
+  <div class='toc-row'><span class='t'>Project Overview</span><span class='d'></span><span>3</span></div>
+<div class='toc-row'><span class='t'>Part I. Software Architecture</span><span class='d'></span><span>4</span></div>
+<div class='toc-row l2'><span class='t'>1.1 Architecture of the Whole System</span><span class='d'></span><span>4</span></div>
+<div class='toc-row l2'><span class='t'>1.2 Architectural Views (4+1 View Model)</span><span class='d'></span><span>4</span></div>
+<div class='toc-row l2'><span class='t'>1.3 Architectural Style and Why It Fits</span><span class='d'></span><span>7</span></div>
+<div class='toc-row l2'><span class='t'>1.4 Quality Attributes and Trade-offs</span><span class='d'></span><span>8</span></div>
+<div class='toc-row l2'><span class='t'>1.5 Table of Components</span><span class='d'></span><span>8</span></div>
+<div class='toc-row l2'><span class='t'>1.6 Design Decisions</span><span class='d'></span><span>10</span></div>
+<div class='toc-row l2'><span class='t'>1.7 Design Patterns in the Code</span><span class='d'></span><span>11</span></div>
+<div class='toc-row'><span class='t'>Part II. System Integration</span><span class='d'></span><span>12</span></div>
+<div class='toc-row l2'><span class='t'>2.1 Integration Approach</span><span class='d'></span><span>12</span></div>
+<div class='toc-row l2'><span class='t'>2.2 Integration Diagram</span><span class='d'></span><span>12</span></div>
+<div class='toc-row l2'><span class='t'>2.3 Integration Points</span><span class='d'></span><span>13</span></div>
+<div class='toc-row l2'><span class='t'>2.4 Service Contract and API Design</span><span class='d'></span><span>14</span></div>
+<div class='toc-row l2'><span class='t'>2.5 Middleware Patterns Present</span><span class='d'></span><span>14</span></div>
+<div class='toc-row l2'><span class='t'>2.6 Integration Challenges Addressed</span><span class='d'></span><span>15</span></div>
+<div class='toc-row l2'><span class='t'>2.7 Integration Problems Met and Solutions</span><span class='d'></span><span>15</span></div>
+<div class='toc-row'><span class='t'>Part III. System Testing</span><span class='d'></span><span>17</span></div>
+<div class='toc-row l2'><span class='t'>3.1 Test Plan</span><span class='d'></span><span>17</span></div>
+<div class='toc-row l2'><span class='t'>3.2 Integration Point Coverage</span><span class='d'></span><span>17</span></div>
+<div class='toc-row l2'><span class='t'>3.3 System Test Log Sheet</span><span class='d'></span><span>19</span></div>
+<div class='toc-row l2'><span class='t'>3.4 Test Summary</span><span class='d'></span><span>26</span></div>
+<div class='toc-row'><span class='t'>Part IV. Deployment</span><span class='d'></span><span>29</span></div>
+<div class='toc-row l2'><span class='t'>4.1 Deployment Status</span><span class='d'></span><span>29</span></div>
+<div class='toc-row l2'><span class='t'>4.2 Security Measures</span><span class='d'></span><span>30</span></div>
+<div class='toc-row l2'><span class='t'>4.3 Operational Readiness and Known Limits</span><span class='d'></span><span>30</span></div>
+<div class='toc-row'><span class='t'>Appendix A. Test Accounts</span><span class='d'></span><span>32</span></div>
+<div class='toc-row'><span class='t'>Appendix B. Screenshots of Key Screens</span><span class='d'></span><span>32</span></div>
+<div class='toc-row'><span class='t'>Appendix C. Test Evidence and How to Repeat It</span><span class='d'></span><span>40</span></div>
+<div class='toc-row'><span class='t'>Appendix D. Traceability to Course Modules</span><span class='d'></span><span>41</span></div>
+</section>
+
+<!-- ============================ OVERVIEW ============================ -->
+<section class="part">
+  <h1 data-toc="Project Overview">Project Overview</h1>
+  <p><b>JurisGuard</b> is a local web system that helps staff of the Public Attorney's Office (PAO) in Panabo record clients and cases from paper PAO interview sheets (form FOSS.F.003) and court decisions. Staff scan or upload a document, the system reads it with <b>local, offline OCR</b>, proposes values for the 21-field PAO case inventory, and a person reviews every value before it is saved. Saved records feed case lists, printable intake forms, Excel inventories, year-end report submissions for administrator review, case transfers between attorneys, reminders, private messages, and a dashboard with an offline map of client barangays.</p>
+  <p><b>Why integration matters here.</b> Following Module 1, the system is one unified whole built from separate parts: a browser application, an API server, a relational database, an OCR engine and language-processing rules, encrypted file storage, a camera, and Excel workbooks from older PAO records. Each part uses a different technology and data format, so the project is mainly an exercise in connecting them reliably and securely.</p>
+  <p><b>Stakeholders</b> (Module 2): the system owner is the PAO district office; end users are staff attorneys; managers are administrators who approve accounts and review reports; IT personnel run and back up the system; external stakeholders such as courts supply the documents the system reads.</p>
+  <p><b>Scope of this document.</b> It covers every module, the database, and every external service or interface the system uses, and it reports tests that were actually run. JurisGuard is <b>not hosted</b>; it was tested on a local setup (see Part IV). All explanations use only concepts from the course modules (M1 to M5) and the project's own source code. No outside sources are cited.</p>
+  <table>
+    <caption>Table 0. Facts at a glance (verified during testing)</caption>
+    <tr><th style="width:34%">Item</th><th>Value</th></tr>
+    <tr><td>Backend</td><td>FastAPI (Python 3.11) with 99 REST operations described by an OpenAPI 3.1 document</td></tr>
+    <tr><td>Frontend</td><td>React 19, TypeScript, Vite, Tailwind CSS</td></tr>
+    <tr><td>Database</td><td>PostgreSQL, 33 tables and 52 foreign keys</td></tr>
+    <tr><td>Document processing</td><td>PaddleOCR 3.7 models run locally; spaCy and rule-based extraction; no cloud calls</td></tr>
+    <tr><td>Automated tests run</td><td>254 Python tests, 50 Node tests, 110 live HTTP checks, typecheck, lint and build</td></tr>
+    <tr><td>Test log sheet</td><td>75 test cases: 69 passed first time, 6 failed then fixed, 75 passing at the end</td></tr>
+    <tr><td>Deployment</td><td>Local setup only; no live URL or hosting provider</td></tr>
+  </table>
+</section>
+
+<!-- ============================ PART I ============================ -->
+<section class="part">
+  <h1 data-toc="Part I. Software Architecture">Part I. Software Architecture</h1>
+
+  <h2 data-toc="1.1 Architecture of the Whole System">1.1 Architecture of the Whole System</h2>
+  <p>Figure 1 shows every part of JurisGuard, including the external services and interfaces. Solid arrows are data flows inside the system; dashed boxes and arrows are things outside the application's own code.</p>
+  <figure><svg viewBox="0 0 640 596" role="img" aria-label="System architecture diagram" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#000"/></marker></defs><rect class="box" x="200" y="6" width="240" height="30" rx="4"/><text class="t" x="320.0" y="25.0" text-anchor="middle">Staff (attorneys) and Administrators</text><path class="arrow" d="M320,36 L320,58"/><rect class="grp" x="20" y="58" width="600" height="132" rx="6"/><text class="tb" x="30" y="75">Presentation layer: web browser, React single-page app</text><rect class="box" x="32" y="84" width="134" height="34" rx="4"/><text class="t" x="99.0" y="105.0" text-anchor="middle">Pages and routing</text><rect class="box" x="174" y="84" width="134" height="34" rx="4"/><text class="t" x="241.0" y="105.0" text-anchor="middle">Forms and state</text><rect class="box" x="316" y="84" width="134" height="34" rx="4"/><text class="t" x="383.0" y="105.0" text-anchor="middle">API client (Axios)</text><rect class="box" x="458" y="84" width="150" height="34" rx="4"/><text class="t" x="533.0" y="105.0" text-anchor="middle">Camera capture and review</text><rect class="box" x="32" y="130" width="176" height="48" rx="4"/><text class="t" x="120.0" y="151.75" text-anchor="middle">Dashboard charts and</text><text class="t" x="120.0" y="164.25" text-anchor="middle">offline barangay map</text><rect class="box" x="216" y="130" width="190" height="48" rx="4"/><text class="t" x="311.0" y="151.75" text-anchor="middle">Excel and PDF export,</text><text class="t" x="311.0" y="164.25" text-anchor="middle">local MFA QR code</text><rect class="box" x="414" y="130" width="194" height="48" rx="4"/><text class="t" x="511.0" y="151.75" text-anchor="middle">Image quality checks,</text><text class="t" x="511.0" y="164.25" text-anchor="middle">original-vs-extracted view</text><path class="arrow" d="M230,190 L230,214"/><text class="ts" x="290" y="198.0" text-anchor="middle">HTTPS, JSON</text><rect class="box" x="120" y="214" width="300" height="28" rx="4"/><text class="t" x="270.0" y="232.0" text-anchor="middle">Caddy reverse proxy: TLS, headers (configured)</text><path class="arrow" d="M230,242 L230,270"/><text class="ts" x="275" y="252.0" text-anchor="middle">REST /api</text><rect class="grp" x="20" y="270" width="370" height="170" rx="6"/><text class="tb" x="30" y="287">Application layer: FastAPI (Uvicorn)</text><rect class="box" x="30" y="296" width="112" height="34" rx="4"/><text class="t" x="86.0" y="310.75" text-anchor="middle">Auth, roles,</text><text class="t" x="86.0" y="323.25" text-anchor="middle">MFA, limits</text><rect class="box" x="148" y="296" width="112" height="34" rx="4"/><text class="t" x="204.0" y="310.75" text-anchor="middle">Nine domain</text><text class="t" x="204.0" y="323.25" text-anchor="middle">routers</text><rect class="box" x="266" y="296" width="116" height="34" rx="4"/><text class="t" x="324.0" y="310.75" text-anchor="middle">Audit service</text><text class="t" x="324.0" y="323.25" text-anchor="middle">(hash chain)</text><rect class="box" x="30" y="338" width="170" height="34" rx="4"/><text class="t" x="115.0" y="352.75" text-anchor="middle">Upload validation and</text><text class="t" x="115.0" y="365.25" text-anchor="middle">encryption</text><rect class="box" x="206" y="338" width="176" height="34" rx="4"/><text class="t" x="294.0" y="352.75" text-anchor="middle">OCR worker client and</text><text class="t" x="294.0" y="365.25" text-anchor="middle">bulk scan queue</text><rect class="box" x="30" y="380" width="352" height="50" rx="4"/><text class="t" x="206.0" y="402.75" text-anchor="middle">Persistence: SQLAlchemy models,</text><text class="t" x="206.0" y="415.25" text-anchor="middle">schema bootstrap, indexes</text><rect class="grp" x="410" y="270" width="210" height="170" rx="6"/><text class="tb" x="420" y="287">OCR worker (own process)</text><rect class="box" x="420" y="296" width="190" height="23" rx="4"/><text class="ts" x="515.0" y="311.5" text-anchor="middle">1 Capture preparation (OpenCV)</text><rect class="box" x="420" y="324" width="190" height="23" rx="4"/><text class="ts" x="515.0" y="339.5" text-anchor="middle">2 PaddleOCR text and boxes</text><rect class="box" x="420" y="352" width="190" height="23" rx="4"/><text class="ts" x="515.0" y="367.5" text-anchor="middle">3 Layout and checkbox readers</text><rect class="box" x="420" y="380" width="190" height="23" rx="4"/><text class="ts" x="515.0" y="395.5" text-anchor="middle">4 Router, spaCy and rules</text><rect class="box" x="420" y="408" width="190" height="23" rx="4"/><text class="ts" x="515.0" y="423.5" text-anchor="middle">5 Mapping to 21-field inventory</text><path class="arrow" d="M382,355 L410,355"/><text class="ts" x="396" y="349" text-anchor="middle">pipe</text><path class="arrow" d="M115,440 L115,470"/><text class="ts" x="128" y="451.0" text-anchor="start">SQL</text><path class="arrow" d="M320,440 L320,470"/><text class="ts" x="333" y="451.0" text-anchor="start">files</text><path class="arrow" d="M515,440 L515,470"/><text class="ts" x="528" y="451.0" text-anchor="start">reads</text><rect class="box" x="20" y="470" width="190" height="54" rx="4"/><text class="t" x="115.0" y="494.75" text-anchor="middle">PostgreSQL: 33 tables,</text><text class="t" x="115.0" y="507.25" text-anchor="middle">append-only audit trigger</text><rect class="box" x="226" y="470" width="190" height="54" rx="4"/><text class="t" x="321.0" y="494.75" text-anchor="middle">Encrypted document files</text><text class="t" x="321.0" y="507.25" text-anchor="middle">(AES-256-GCM)</text><rect class="box" x="432" y="470" width="188" height="54" rx="4"/><text class="t" x="526.0" y="494.75" text-anchor="middle">Local OCR model folders</text><text class="t" x="526.0" y="507.25" text-anchor="middle">(no downloads at run time)</text><rect class="ext" x="20" y="548" width="140" height="40" rx="4"/><text class="ts" x="90.0" y="565.75" text-anchor="middle">Document camera</text><text class="ts" x="90.0" y="578.25" text-anchor="middle">(MediaDevices, browser)</text><rect class="ext" x="176" y="548" width="150" height="40" rx="4"/><text class="ts" x="251.0" y="565.75" text-anchor="middle">Authenticator app</text><text class="ts" x="251.0" y="578.25" text-anchor="middle">(code typed in browser)</text><rect class="ext" x="342" y="548" width="130" height="40" rx="4"/><text class="ts" x="407.0" y="565.75" text-anchor="middle">Excel workbooks</text><text class="ts" x="407.0" y="578.25" text-anchor="middle">(uploaded to API)</text><rect class="ext" x="488" y="548" width="132" height="40" rx="4"/><text class="ts" x="554.0" y="565.75" text-anchor="middle">Map tile server</text><text class="ts" x="554.0" y="578.25" text-anchor="middle">(optional, off)</text><text class="ts" x="20" y="540">External to the application code (dashed):</text></svg><figcaption><b>Figure 1.</b> System architecture with layers, the OCR worker process, data stores and external interfaces.</figcaption></figure>
+
+  <h2 data-toc="1.2 Architectural Views (4+1 View Model)">1.2 Architectural Views (4+1 View Model)</h2>
+  <p>Module 3 teaches that different stakeholders need different views of one architecture. Table 1 gives the five views for JurisGuard; Figures 2 to 4 draw the logical, process and development views.</p>
+  <table>
+    <caption>Table 1. The 4+1 views applied to JurisGuard</caption>
+    <tr><th style="width:16%">View</th><th>What it shows in JurisGuard</th></tr>
+    <tr><td>Logical</td><td>Users and roles; clients with details and classification; intake records; cases and participants; documents with extracted metadata and reviewed paper intakes; case submissions and transfers; messages, notifications, reminders; audit log (Figure 2)</td></tr>
+    <tr><td>Process</td><td>Runtime behavior of an upload: validation, a single warm OCR worker process, timeout and cancel handling, human review before saving (Figure 3)</td></tr>
+    <tr><td>Development</td><td>Source organization: <code>backend/</code> routers and processing modules, <code>frontend/src</code> pages, features and services, <code>tests/</code>, <code>jurisguard-extraction-lab/</code> (Figure 4)</td></tr>
+    <tr><td>Physical</td><td>One workstation running PostgreSQL, the API, the static frontend and optionally the Caddy proxy; the browser reaches it over loopback (Part IV, Figure 6)</td></tr>
+    <tr><td>Scenarios (+1)</td><td>Table 2: the main use cases that tie the four views together</td></tr>
+  </table>
+  <table>
+    <caption>Table 2. Use-case scenarios</caption>
+    <tr><th style="width:5%">#</th><th style="width:25%">Scenario</th><th>Flow</th></tr>
+    <tr><td>S1</td><td>Register and get approved</td><td>Staff registers (pending) &rarr; administrator reviews in Verification &rarr; approves &rarr; staff signs in, optionally with an authenticator code</td></tr>
+    <tr><td>S2</td><td>Scan a PAO interview sheet</td><td>Staff opens Upload/Scan &rarr; camera or file &rarr; API validates and stores the file &rarr; OCR worker extracts fields &rarr; staff compares each value with the scan &rarr; saves the reviewed record</td></tr>
+    <tr><td>S3</td><td>Manage a case</td><td>Create client and case &rarr; update status &rarr; print intake form &rarr; terminate with a reason</td></tr>
+    <tr><td>S4</td><td>Report to the administrator</td><td>Staff builds a report snapshot for a date range &rarr; submits &rarr; administrator reviews, requests correction or approves &rarr; staff resubmits a new version if needed</td></tr>
+    <tr><td>S5</td><td>Transfer cases</td><td>Draft a transfer report &rarr; assigned attorney submits &rarr; recipient confirms or returns it for correction</td></tr>
+    <tr><td>S6</td><td>Import legacy records</td><td>Choose an Excel inventory &rarr; preview grouped cases and conflicts &rarr; confirm import</td></tr>
+    <tr><td>S7</td><td>Coordinate</td><td>Private messages with notifications, personal and shared reminders, holiday calendar</td></tr>
+    <tr><td>S8</td><td>Monitor</td><td>Dashboard counts, trends, offline barangay map, OCR analytics, audit logs</td></tr>
+  </table>
+  <figure><svg viewBox="0 0 640 420" role="img" aria-label="Logical view diagram" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#000"/></marker></defs><rect class="grp" x="20" y="10" width="170" height="112" rx="6"/><text class="tb" x="30" y="27">Accounts</text><text class="ts" x="30" y="43.0">role, user</text><text class="ts" x="30" y="55.5">revoked_access_token</text><text class="ts" x="30" y="68.0">user_presence</text><rect class="grp" x="240" y="10" width="170" height="112" rx="6"/><text class="tb" x="250" y="27">Clients</text><text class="ts" x="250" y="43.0">client</text><text class="ts" x="250" y="55.5">client_details</text><text class="ts" x="250" y="68.0">client_classification</text><rect class="grp" x="460" y="10" width="170" height="140" rx="6"/><text class="tb" x="470" y="27">Cases</text><text class="ts" x="470" y="43.0">case_nature, court_branch</text><text class="ts" x="470" y="55.5">intake_record, case</text><text class="ts" x="470" y="68.0">case_client, case_history</text><text class="ts" x="470" y="80.5">representative, adverse_party</text><rect class="grp" x="460" y="190" width="170" height="140" rx="6"/><text class="tb" x="470" y="207">Documents and review</text><text class="ts" x="470" y="223.0">document, extracted_metadata</text><text class="ts" x="470" y="235.5">paper_extraction_draft</text><text class="ts" x="470" y="248.0">reviewed_paper_intake</text><text class="ts" x="470" y="260.5">bulk_scan_batch, bulk_scan_item</text><rect class="grp" x="240" y="190" width="170" height="140" rx="6"/><text class="tb" x="250" y="207">Reporting</text><text class="ts" x="250" y="223.0">case_submission (+ items)</text><text class="ts" x="250" y="235.5">submission_feedback</text><text class="ts" x="250" y="248.0">case_transfer_report</text><text class="ts" x="250" y="260.5">case_transfer_item</text><text class="ts" x="250" y="273.0">case_transfer_administrative_entry</text><rect class="grp" x="20" y="190" width="170" height="140" rx="6"/><text class="tb" x="30" y="207">Collaboration</text><text class="ts" x="30" y="223.0">private_message</text><text class="ts" x="30" y="235.5">private_message_reaction</text><text class="ts" x="30" y="248.0">notification</text><text class="ts" x="30" y="260.5">reminder</text><text class="ts" x="30" y="273.0">calendar_holiday</text><rect class="grp" x="240" y="360" width="170" height="50" rx="6"/><text class="tb" x="250" y="377">Audit</text><text class="ts" x="250" y="393.0">audit_log (append-only, hash chain)</text><path class="arrow" d="M190,50 L240,50"/><text class="ts" x="215" y="44" text-anchor="middle">creates</text><path class="arrow" d="M410,50 L460,50"/><text class="ts" x="435" y="44" text-anchor="middle">applicant</text><path class="arrow" d="M545,150 L545,190"/><text class="ts" x="553" y="166.0" text-anchor="start">attaches</text><path class="arrow" d="M470,150 L410,230"/><text class="ts" x="446" y="178" text-anchor="end">in reports</text><path class="arrow" d="M105,122 L105,190"/><text class="ts" x="113" y="160" text-anchor="start">send, receive</text><path class="arrow" d="M150,122 L290,190"/><text class="ts" x="196" y="178" text-anchor="end">submit, review</text><path class="arrow" d="M325,330 L325,360"/><text class="ts" x="333" y="341.0" text-anchor="start">every action</text></svg><figcaption><b>Figure 2.</b> Logical view: the 33 database tables grouped by responsibility, with the main relationships.</figcaption></figure>
+  <figure><svg viewBox="0 0 640 392" role="img" aria-label="Process view diagram" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#000"/></marker></defs><rect class="box" x="28" y="6" width="124" height="32" rx="4"/><text class="t" x="90.0" y="26.0" text-anchor="middle">Browser</text><path d="M90,38 L90,388" stroke="#000" stroke-width="0.8" stroke-dasharray="3 3" fill="none"/><rect class="box" x="188" y="6" width="124" height="32" rx="4"/><text class="t" x="250.0" y="26.0" text-anchor="middle">API</text><path d="M250,38 L250,388" stroke="#000" stroke-width="0.8" stroke-dasharray="3 3" fill="none"/><rect class="box" x="348" y="6" width="124" height="32" rx="4"/><text class="t" x="410.0" y="26.0" text-anchor="middle">OCR worker</text><path d="M410,38 L410,388" stroke="#000" stroke-width="0.8" stroke-dasharray="3 3" fill="none"/><rect class="box" x="498" y="6" width="124" height="32" rx="4"/><text class="t" x="560.0" y="19.75" text-anchor="middle">PostgreSQL</text><text class="t" x="560.0" y="32.25" text-anchor="middle">and files</text><path d="M560,38 L560,388" stroke="#000" stroke-width="0.8" stroke-dasharray="3 3" fill="none"/><path class="arrow" d="M90,66 L250,66"/><text class="ts" x="170.0" y="62" text-anchor="middle">1 POST /api/upload-document (file)</text><rect class="box" x="168" y="86" width="164" height="18" rx="3"/><text class="ts" x="250" y="99" text-anchor="middle">2 validate size, format, pixels</text><path class="arrow" d="M250,130 L560,130"/><text class="ts" x="405.0" y="126" text-anchor="middle">3 archive encrypted file</text><path class="arrow" d="M250,162 L410,162"/><text class="ts" x="330.0" y="158" text-anchor="middle">4 run job: path, mode</text><rect class="box" x="328" y="182" width="164" height="18" rx="3"/><text class="ts" x="410" y="195" text-anchor="middle">5 prepare, OCR, layout, route, map</text><path class="arrow" d="M410,226 L250,226"/><text class="ts" x="330.0" y="222" text-anchor="middle">6 result, or timeout: worker killed</text><path class="arrow" d="M250,258 L560,258"/><text class="ts" x="405.0" y="254" text-anchor="middle">7 record document and audit row</text><path class="arrow" d="M250,290 L90,290"/><text class="ts" x="170.0" y="286" text-anchor="middle">8 200 inventory + needs_review</text><rect class="box" x="8" y="310" width="164" height="18" rx="3"/><text class="ts" x="90" y="323" text-anchor="middle">9 person reviews every value</text><path class="arrow" d="M90,354 L250,354"/><text class="ts" x="170.0" y="350" text-anchor="middle">10 save reviewed record</text></svg><figcaption><b>Figure 3.</b> Process view: runtime behavior of a document upload. A timeout kills the worker; the next request starts a fresh one.</figcaption></figure>
+  <figure><svg viewBox="0 0 640 366" role="img" aria-label="Development view diagram" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#000"/></marker></defs><rect class="grp" x="20" y="10" width="290" height="190" rx="6"/><text class="tb" x="30" y="27">backend/</text><text class="ts" x="30" y="43.0">main.py (app, auth, shared helpers)</text><text class="ts" x="30" y="55.5">routers/ (nine domain routers)</text><text class="ts" x="30" y="68.0">models.py, schemas.py, bootstrap.py, database.py</text><text class="ts" x="30" y="80.5">ai_service.py, local_ocr.py</text><text class="ts" x="30" y="93.0">extraction_runtime.py, bulk_scan_queue.py</text><text class="ts" x="30" y="105.5">paper_*.py, intake_layout.py, camera_preparation.py</text><text class="ts" x="30" y="118.0">inventory_mvp/ (router, schema)</text><text class="ts" x="30" y="130.5">case_import.py, client_hotspots.py</text><text class="ts" x="30" y="143.0">auth_limits.py, *_permissions.py</text><text class="ts" x="30" y="155.5">upload_validation.py, document_storage.py</text><rect class="grp" x="330" y="10" width="290" height="190" rx="6"/><text class="tb" x="340" y="27">frontend/src/</text><text class="ts" x="340" y="43.0">pages/ (dashboards, cases, admin, auth)</text><text class="ts" x="340" y="55.5">features/ (documentExtraction, caseImport,</text><text class="ts" x="340" y="68.0">   messaging, notifications, settings)</text><text class="ts" x="340" y="80.5">components/ (layout, modals, dashboard)</text><text class="ts" x="340" y="93.0">services/ (typed API modules)</text><text class="ts" x="340" y="105.5">api/client.ts (Axios instance)</text><text class="ts" x="340" y="118.0">contexts/AuthContext.tsx</text><text class="ts" x="340" y="130.5">routes/AppRoutes.tsx</text><text class="ts" x="340" y="143.0">utils/ (map and coordinate data)</text><rect class="grp" x="20" y="215" width="290" height="140" rx="6"/><text class="tb" x="30" y="232">tests/</text><text class="ts" x="30" y="248.0">backend/ (unit and integration, unittest)</text><text class="ts" x="30" y="260.5">lab/ (OCR and NLP comparisons)</text><text class="ts" x="30" y="273.0">frontend/*.test.cjs (Node), browser checks</text><text class="ts" x="30" y="285.5">live_api_smoke.py (live HTTP)</text><text class="ts" x="30" y="298.0">test_*.py (routing and offline pipeline)</text><rect class="grp" x="330" y="215" width="290" height="140" rx="6"/><text class="tb" x="340" y="232">Other top-level items</text><text class="ts" x="340" y="248.0">jurisguard-extraction-lab/ (synthetic fixtures)</text><text class="ts" x="340" y="260.5">scripts/ (seed, map and demo tools)</text><text class="ts" x="340" y="273.0">docs/ (notes, ERD, this document)</text><text class="ts" x="340" y="285.5">Caddyfile, .env.example, setup.md, README.md</text><text class="ts" x="340" y="298.0">JurisGuard_ERD_schema.sql</text></svg><figcaption><b>Figure 4.</b> Development view: how the source code is organized.</figcaption></figure>
+
+  <h2 data-toc="1.3 Architectural Style and Why It Fits">1.3 Architectural Style and Why It Fits</h2>
+  <p><b>Style used: layered architecture inside a client-server system</b>, with a pipe-and-filter pipeline for document processing and a repository (shared PostgreSQL database) for data. This follows the four-step selection process from Module 3: analyze functional requirements, identify quality attributes, identify constraints, and compare alternatives.</p>
+  <ul>
+    <li><b>Functional requirements:</b> record and review clients and cases, read paper documents, run an approval and reporting workflow, and keep an audit trail.</li>
+    <li><b>Quality attributes ranked highest:</b> security and privacy of legal records, reliability of document reading, maintainability by a small student team, and correctness (no invented values).</li>
+    <li><b>Constraints:</b> an office that must keep documents on its own computers, limited hardware without a GPU, no budget for paid cloud services, and a small team.</li>
+  </ul>
+  <table>
+    <caption>Table 3. Styles compared (Module 3 styles)</caption>
+    <tr><th style="width:17%">Style</th><th style="width:15%">Used?</th><th>Reason</th></tr>
+    <tr><td>Layered</td><td>Yes</td><td>Presentation (React), application logic (FastAPI routers and helpers), data access (SQLAlchemy), storage (PostgreSQL and files). Clear separation of concerns; easy to test each layer. Cost: some indirection.</td></tr>
+    <tr><td>Client-server</td><td>Yes</td><td>Many browsers, one central server and database; centralized data management. Risk: the single server is a bottleneck and single point of failure, accepted for one office.</td></tr>
+    <tr><td>Pipe-and-filter</td><td>Yes (inside OCR)</td><td>Capture preparation &rarr; OCR &rarr; layout and checkbox reading &rarr; routing and NLP &rarr; mapping. Each filter can be developed and tested alone (see the lab tests).</td></tr>
+    <tr><td>Repository</td><td>Yes</td><td>Routers share one PostgreSQL database for consistent data. The database is a bottleneck by design, which is acceptable at this scale.</td></tr>
+    <tr><td>MVC</td><td>Partly</td><td>The React app separates views (components), state (stores) and services; the API itself follows the layered style instead.</td></tr>
+    <tr><td>Microservices</td><td>No</td><td>Brings network latency, distributed data and high operational complexity (Module 3). An office with one machine and a small team gains nothing from it.</td></tr>
+    <tr><td>Event-driven</td><td>No</td><td>No need for asynchronous event buses; notifications are stored rows that the browser polls every few seconds.</td></tr>
+  </table>
+
+  <h2 data-toc="1.4 Quality Attributes and Trade-offs">1.4 Quality Attributes and Trade-offs</h2>
+  <p>Module 3 states that improving one quality attribute costs another. Table 4 lists the trade-offs JurisGuard accepted.</p>
+  <table>
+    <caption>Table 4. Trade-offs</caption>
+    <tr><th style="width:24%">Trade-off</th><th>Decision and cost</th></tr>
+    <tr><td>Security vs. performance</td><td>Argon2id password hashing (time cost 3, 64 MB memory), AES-256-GCM file encryption and per-request checks add latency. Accepted: records are confidential.</td></tr>
+    <tr><td>Performance vs. cost</td><td>OCR runs on the CPU with compact "mobile" models by default. A first request is slow (model loading, about half a minute on the test machine); a GPU or larger models would cost more hardware.</td></tr>
+    <tr><td>Scalability vs. complexity</td><td>One API process and one OCR worker. Simple to run and secure, but the in-memory login rate limiter does not coordinate across several processes.</td></tr>
+    <tr><td>Privacy vs. accuracy</td><td>No cloud OCR. Local models misread some handwriting, so every extracted value is a candidate that needs human review.</td></tr>
+  </table>
+
+  <h2 data-toc="1.5 Table of Components">1.5 Table of Components</h2>
+  <table class="long">
+    <caption>Table 5. Components</caption>
+    <tr><th style="width:21%">Component</th><th style="width:44%">Purpose</th><th>Technology</th></tr>
+    <tr><td>Web application</td><td>Pages for login, dashboards, cases, review of scanned documents, submissions, transfers, verification, audit logs, profile</td><td>React 19, TypeScript, Vite, Tailwind CSS, React Router</td></tr>
+    <tr><td>API client and services</td><td>One place for HTTP calls, token header and 401 handling; typed service modules per domain</td><td>Axios (<code>apiClient</code>), <code>services/*.ts</code></td></tr>
+    <tr><td>State and forms</td><td>Client state, form validation</td><td>Zustand, React Hook Form, Zod</td></tr>
+    <tr><td>Document capture UI</td><td>Camera selection, still capture, image quality warnings, original-versus-extracted review</td><td>MediaDevices API, canvas, React components</td></tr>
+    <tr><td>Dashboard and map</td><td>Counts, trends, barangay hotspot map without internet</td><td>Recharts, MapLibre GL, Leaflet, bundled map data</td></tr>
+    <tr><td>Export</td><td>Excel inventory, report files, MFA QR code made in the browser</td><td>ExcelJS, jsPDF, html2canvas, qrcode</td></tr>
+    <tr><td>Reverse proxy</td><td>HTTPS, request size limit, security headers, serves the built frontend and forwards <code>/api</code></td><td>Caddy (<code>Caddyfile</code>)</td></tr>
+    <tr><td>API application</td><td>REST endpoints, validation, CORS, app wiring</td><td>FastAPI, Uvicorn, Pydantic</td></tr>
+    <tr><td>Authentication and access control</td><td>Registration with approval, sign-in, token purpose and revocation, TOTP MFA, rate limits, role and ownership scoping</td><td>python-jose, argon2-cffi, <code>auth_limits.py</code>, permission modules</td></tr>
+    <tr><td>Domain routers (9)</td><td>admin, cases and clients, dashboard, imports, intakes, messaging, reminders, submissions, transfers</td><td>FastAPI route registration functions in <code>backend/routers/</code></td></tr>
+    <tr><td>Persistence</td><td>ORM models, schema bootstrap and compatibility migration, indexes</td><td>SQLAlchemy 2.1, psycopg2, <code>bootstrap.py</code></td></tr>
+    <tr><td>Database</td><td>All records: users, roles, clients, cases, documents, submissions, transfers, messages, reminders, audit log</td><td>PostgreSQL (33 tables)</td></tr>
+    <tr><td>Audit service</td><td>Hash-chained, append-only record of reads, changes and security events</td><td><code>write_audit</code>, PostgreSQL trigger and advisory lock</td></tr>
+    <tr><td>Document storage</td><td>Validated uploads archived on disk, encrypted, never served publicly</td><td>Pillow, pypdfium2, AES-256-GCM (cryptography)</td></tr>
+    <tr><td>Extraction runtime</td><td>One warm, killable worker process; timeouts and cancellation</td><td>Python multiprocessing ("spawn")</td></tr>
+    <tr><td>Bulk scan queue</td><td>Runs up to 20 uploaded sheets one at a time through the worker</td><td><code>bulk_scan_queue.py</code></td></tr>
+    <tr><td>Capture preparation</td><td>Conservative crop, rectify, orientation and quality warnings</td><td>OpenCV, NumPy</td></tr>
+    <tr><td>OCR engine</td><td>Reads text and boxes from images and PDF pages</td><td>PaddleOCR 3.7 / PaddlePaddle, local model folders</td></tr>
+    <tr><td>Layout and checkbox readers</td><td>Split the PAO sheet into applicant and representative blocks; read checkbox states as yes, no or unknown</td><td><code>intake_layout.py</code>, <code>paper_checkboxes.py</code>, <code>paper_intake.py</code></td></tr>
+    <tr><td>Document router and NLP</td><td>Decide document type (intake, RTC decision, Sandiganbayan) and extract only explicit fields</td><td><code>inventory_mvp/router.py</code>, spaCy, regular expressions</td></tr>
+    <tr><td>Mapping</td><td>Convert engine output into the exact 21-field inventory and review flags</td><td><code>extraction_mapping.py</code></td></tr>
+    <tr><td>Case import</td><td>Read legacy PAO workbooks and group rows by case</td><td>openpyxl, xlrd, pandas</td></tr>
+    <tr><td>Hotspot matching</td><td>Match client addresses to local barangay references without guessing</td><td><code>client_hotspots.py</code></td></tr>
+    <tr><td>Extraction lab</td><td>Isolated OCR and NLP comparisons on synthetic data</td><td><code>jurisguard-extraction-lab/</code></td></tr>
+  </table>
+
+  <h2 data-toc="1.6 Design Decisions">1.6 Design Decisions</h2>
+  <p>Each decision follows Module 3's guidance: what drove it (requirements, quality attributes, constraints) and what it costs.</p>
+  <table class="long">
+    <caption>Table 6. Design decisions and reasons</caption>
+    <tr><th style="width:5%">#</th><th style="width:21%">Decision</th><th style="width:40%">Reason</th><th>Trade-off or alternative rejected</th></tr>
+    <tr><td>D1</td><td>Process every document <b>offline</b> with local OCR; the cloud OCR module was removed</td><td>Legal documents are confidential and the office may have no reliable internet. Module 4 (technology acquisition) asks for evaluation of security, cost, data ownership and vendor dependency; building on local open-source engines keeps data on site and avoids subscription cost.</td><td>Alternative: subscribe to a cloud OCR service (faster setup, better handwriting, but data leaves the office). Cost: slower CPU OCR and lower handwriting accuracy, mitigated by human review. A test confirms cloud mode is rejected and no sockets open.</td></tr>
+    <tr><td>D2</td><td>Layered client-server design with <b>nine domain routers</b> registered by functions that receive their dependencies (<code>current_user</code>, <code>get_db</code>, <code>write_audit</code>)</td><td>Separation of concerns and loose coupling (Module 1): a router does not need to know how authentication or auditing is implemented. A small team can work on different domains.</td><td>Alternative: microservices, rejected for operational complexity. Cost: <code>main.py</code> still holds shared helpers and is large.</td></tr>
+    <tr><td>D3</td><td>Run OCR in <b>one separate, killable worker process</b> that keeps models warm</td><td>Native OCR code cannot be stopped by cancelling a thread. A timeout or browser disconnect kills the worker and the next request starts a fresh one; the API stays responsive.</td><td>Cost: the first request pays model loading time and only one document is processed at a time, so a busy worker returns HTTP 503 instead of queueing. The bulk scan queue feeds it sequentially.</td></tr>
+    <tr><td>D4</td><td><b>Human review before saving</b>: OCR values are candidates, unknown is not "unchecked", flags are yes/no/unknown</td><td>A wrong legal record is worse than an empty field. Extraction never invents, repairs or infers values.</td><td>Cost: staff spend time reviewing. Benefit: accuracy and an evidence trail (original scan beside values).</td></tr>
+    <tr><td>D5</td><td>PostgreSQL with a <b>hash-chained, append-only audit log</b> (database trigger blocks UPDATE and DELETE)</td><td>Accountability for confidential records. Each row stores the previous row's hash, so tampering is detectable.</td><td>Cost: audit writes are serialized with an advisory lock, which limits write concurrency. Not protection against a database administrator; the README advises external retention.</td></tr>
+    <tr><td>D6</td><td><b>REST and JSON</b> with typed Pydantic payloads and an automatically generated OpenAPI contract</td><td>Module 5: REST with JSON is the default for web applications; the OpenAPI document is the service contract and powers the interactive <code>/docs</code> page.</td><td>Gap: URLs are not versioned (<code>/api/...</code>, not <code>/api/v1/...</code>); see Section 2.4.</td></tr>
+    <tr><td>D7</td><td><b>Account approval and role-scoped data</b>: new users are pending until an administrator approves; staff only see their own clients, cases and submissions</td><td>Confidentiality and least privilege. Tests show another staff member gets HTTP 403 for a client, case, upload or report they do not own.</td><td>Cost: legacy records without an owner need an administrator ownership-resolution step.</td></tr>
+  </table>
+
+  <h2 data-toc="1.7 Design Patterns in the Code">1.7 Design Patterns in the Code</h2>
+  <p>Module 3 classifies design patterns as creational, structural and behavioral, and says a pattern should simplify a design, not add complexity. These patterns appear in JurisGuard:</p>
+  <table>
+    <caption>Table 7. Patterns used</caption>
+    <tr><th style="width:15%">Category</th><th style="width:15%">Pattern</th><th>Where and why</th></tr>
+    <tr><td>Structural</td><td>Facade</td><td><code>process_document()</code> in <code>ai_service.py</code> gives callers one call that hides preparation, OCR, layout, routing and mapping.</td></tr>
+    <tr><td>Structural</td><td>Adapter</td><td><code>extraction_mapping.py</code> converts engine output into the API/JSONB payload the frontend expects, so the engine can change without changing the API.</td></tr>
+    <tr><td>Structural</td><td>Proxy</td><td>The Caddy reverse proxy sits in front of the API and static files and adds HTTPS and headers.</td></tr>
+    <tr><td>Creational</td><td>Singleton</td><td>One <code>ExtractionWorker</code> instance per API process owns the warm OCR worker.</td></tr>
+    <tr><td>Behavioral</td><td>Strategy</td><td>The extraction mode and OCR model profile (mobile, medium, handwriting) select behavior at run time through configuration.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ PART II ============================ -->
+<section class="part">
+  <h1 data-toc="Part II. System Integration">Part II. System Integration</h1>
+
+  <h2 data-toc="2.1 Integration Approach">2.1 Integration Approach</h2>
+  <p>Module 1 lists four approaches: point-to-point, middleware-based, API-based and event-driven. JurisGuard uses <b>API-based integration</b> between the browser and server (REST and JSON), <b>shared-database integration</b> between routers, and a few direct, in-process or pipe connections for the OCR pipeline. A message broker or enterprise service bus (Module 4) was not adopted: with one browser client and one server there are no many-to-many connections for it to simplify.</p>
+  <p>The integration lifecycle of Module 1 (identify systems, analyze business processes, design, develop interfaces, test, deploy, monitor) was followed: the systems are listed in Table 8, the business processes are the scenarios in Table 2, interfaces are in Section 2.4, testing is Part III, and monitoring is done through the audit log and the dashboard's OCR analytics.</p>
+
+  <h2 data-toc="2.2 Integration Diagram">2.2 Integration Diagram</h2>
+  <figure><svg viewBox="0 0 640 440" role="img" aria-label="Integration diagram" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#000"/></marker></defs><rect class="ext" x="10" y="22" width="120" height="30" rx="4"/><text class="t" x="70.0" y="41.0" text-anchor="middle">Document camera</text><rect class="ext" x="10" y="62" width="120" height="30" rx="4"/><text class="t" x="70.0" y="81.0" text-anchor="middle">Authenticator app</text><rect class="ext" x="10" y="102" width="120" height="30" rx="4"/><text class="t" x="70.0" y="121.0" text-anchor="middle">Excel workbook</text><rect class="ext" x="500" y="22" width="130" height="30" rx="4"/><text class="t" x="565.0" y="41.0" text-anchor="middle">Offline map data</text><rect class="box" x="230" y="20" width="180" height="110" rx="4"/><text class="t" x="320.0" y="72.75" text-anchor="middle">Browser: React SPA</text><text class="t" x="320.0" y="85.25" text-anchor="middle">(Axios apiClient)</text><path class="darrow" d="M130,37 L230,37"/><text class="ts" x="180" y="31" text-anchor="middle">video, JPEG still</text><path class="darrow" d="M130,77 L230,77"/><text class="ts" x="180" y="71" text-anchor="middle">6-digit code</text><path class="darrow" d="M130,117 L230,117"/><text class="ts" x="180" y="111" text-anchor="middle">file chosen</text><path class="darrow" d="M500,37 L410,37"/><text class="ts" x="455" y="31" text-anchor="middle">GeoJSON, style</text><path class="arrow" d="M320,130 L320,152"/><text class="ts" x="330" y="145" text-anchor="start">HTTPS</text><rect class="box" x="230" y="152" width="180" height="28" rx="4"/><text class="t" x="320.0" y="170.0" text-anchor="middle">Caddy proxy (TLS) [configured]</text><path class="arrow" d="M320,180 L320,208"/><text class="ts" x="330" y="198" text-anchor="start">REST /api: JSON, multipart</text><rect class="box" x="230" y="208" width="180" height="60" rx="4"/><text class="t" x="320.0" y="235.75" text-anchor="middle">FastAPI application</text><text class="t" x="320.0" y="248.25" text-anchor="middle">(routers, auth, audit)</text><rect class="box" x="470" y="208" width="150" height="70" rx="4"/><text class="t" x="545.0" y="234.5" text-anchor="middle">OCR worker</text><text class="t" x="545.0" y="247.0" text-anchor="middle">PaddleOCR, layout,</text><text class="t" x="545.0" y="259.5" text-anchor="middle">router, spaCy, mapping</text><path class="arrow" d="M410,226 L470,226"/><text class="ts" x="440" y="220" text-anchor="middle">path, mode</text><path class="arrow" d="M470,258 L410,258"/><text class="ts" x="440" y="272" text-anchor="middle">result JSON</text><rect class="box" x="20" y="340" width="150" height="60" rx="4"/><text class="t" x="95.0" y="367.75" text-anchor="middle">PostgreSQL</text><text class="t" x="95.0" y="380.25" text-anchor="middle">33 tables</text><rect class="box" x="245" y="340" width="150" height="60" rx="4"/><text class="t" x="320.0" y="367.75" text-anchor="middle">Encrypted document</text><text class="t" x="320.0" y="380.25" text-anchor="middle">files (.enc)</text><path class="arrow" d="M255,268 L110,340"/><text class="ts" x="170" y="300" text-anchor="end">SQL rows</text><path class="arrow" d="M320,268 L320,340"/><text class="ts" x="330" y="310" text-anchor="start">encrypted bytes</text><text class="ts" x="20" y="428">Dashed boxes and arrows are external to the application code. The result JSON holds the 21-field inventory, diagnostics and the needs_review flag.</text></svg><figcaption><b>Figure 5.</b> Integration diagram: how modules and external interfaces exchange data, with the data format on each arrow.</figcaption></figure>
+
+  <h2 data-toc="2.3 Integration Points">2.3 Integration Points</h2>
+  <table>
+    <caption>Table 8. Integration points</caption>
+    <tr><th style="width:7%">ID</th><th style="width:27%">What is connected</th><th style="width:21%">Method</th><th style="width:20%">Data format</th><th>Purpose</th></tr>
+    <tr><td>IP-01</td><td>Browser single-page app and FastAPI</td><td>REST API over HTTP(S); Bearer token in the <code>Authorization</code> header; Axios</td><td>JSON; multipart form for uploads</td><td>All application features</td></tr>
+    <tr><td>IP-02</td><td>Caddy proxy with the API and static frontend</td><td>Reverse proxy and file server</td><td>HTTP/TLS</td><td>HTTPS, size limit, security headers, one origin for <code>/api</code> (configured; not run in this test session)</td></tr>
+    <tr><td>IP-03</td><td>FastAPI and PostgreSQL</td><td>SQLAlchemy ORM with psycopg2 driver</td><td>SQL rows</td><td>Persist records, audit log, token revocations, drafts</td></tr>
+    <tr><td>IP-04</td><td>FastAPI and the OCR worker</td><td>Local process pipe (multiprocessing "spawn")</td><td>Python objects: file path, mode, target in; result dictionary out</td><td>Run OCR without blocking or crashing the API</td></tr>
+    <tr><td>IP-05</td><td>OCR worker and PaddleOCR with OpenCV</td><td>In-process library calls; local model folders</td><td>Image arrays; text lines with boxes and scores</td><td>Read text from scans and PDF pages</td></tr>
+    <tr><td>IP-06</td><td>OCR worker and the document router with spaCy and rules</td><td>In-process function calls</td><td>Text lines; inventory dictionary</td><td>Decide document type and extract explicit fields</td></tr>
+    <tr><td>IP-07</td><td>FastAPI and encrypted document storage</td><td>Filesystem read and write; AES-256-GCM</td><td>Encrypted <code>.enc</code> files; metadata rows</td><td>Archive originals as evidence</td></tr>
+    <tr><td>IP-08</td><td>Browser and the document camera</td><td>MediaDevices API (<code>getUserMedia</code>)</td><td>Video stream; still image (JPEG)</td><td>Scan paper sheets</td></tr>
+    <tr><td>IP-09</td><td>Browser and offline map data</td><td>Static files served by the frontend; MapLibre and Leaflet</td><td>GeoJSON and map style files</td><td>Barangay hotspot map without internet; an optional local tile server URL is supported</td></tr>
+    <tr><td>IP-10</td><td>Authenticator app and API</td><td>Time-based one-time password; user types a 6-digit code</td><td><code>otpauth://</code> URI shown as a QR code; 6-digit text</td><td>Multi-factor sign-in</td></tr>
+    <tr><td>IP-11</td><td>Excel workbooks with the API and browser</td><td>File upload (<code>/api/case-imports/preview</code>); client-side export</td><td>.xlsx, .xls, HTML-style exports; JSON preview</td><td>Bring in legacy inventories; export reports</td></tr>
+    <tr><td>IP-12</td><td>Browser and notification and message tables</td><td>Polling of REST endpoints (5 seconds, paused when the page is hidden)</td><td>JSON</td><td>Notify staff and administrators of messages and workflow events</td></tr>
+  </table>
+
+  <h2 data-toc="2.4 Service Contract and API Design">2.4 Service Contract and API Design</h2>
+  <p>Module 5 defines an API as a contract-based doorway and REST as resources plus HTTP methods plus JSON. JurisGuard follows this:</p>
+  <ul>
+    <li><b>Contract:</b> FastAPI generates an <b>OpenAPI 3.1</b> document at <code>/openapi.json</code> (86 paths, 99 operations: 46 GET, 41 POST, 7 PATCH, 4 DELETE, 1 PUT) and interactive documentation at <code>/docs</code>; both responded with HTTP 200 during testing.</li>
+    <li><b>Resources and verbs:</b> for example <code>GET /api/clients/{id}</code>, <code>POST /api/cases/</code>, <code>PATCH /api/cases/{id}</code>, <code>POST /api/case-submissions/{id}/approve</code>. Statuses used: 200 success; 400 and 422 bad input; 401 not signed in; 403 not allowed; 404 not found or hidden; 409 conflict (for example terminating twice); 413 too large; 429 too many attempts; 503 extraction busy.</li>
+    <li><b>Stateless requests:</b> each request carries its own bearer token; the server stores only a revocation list.</li>
+    <li><b>Data format:</b> JSON everywhere, with multipart form data for file uploads. SOAP and XML are not used, which matches the Module 5 rule of thumb to choose REST for new systems.</li>
+    <li><b>Versioning:</b> not implemented. A breaking change would affect every client at once. Because the only API consumer is the bundled frontend, the risk is low today; adding a <code>/api/v1</code> prefix before any other consumer is added is the recommended next step.</li>
+  </ul>
+
+  <h2 data-toc="2.5 Middleware Patterns Present">2.5 Middleware Patterns Present</h2>
+  <p>JurisGuard has no separate middleware product, but several Module 4 integration patterns appear inside it:</p>
+  <table>
+    <caption>Table 9. Module 4 patterns in JurisGuard</caption>
+    <tr><th style="width:24%">Pattern (Module 4)</th><th>Where it appears</th></tr>
+    <tr><td>Content-based router</td><td>The document router reads OCR text and sends the document to the intake, RTC decision or Sandiganbayan extractor, or marks it unknown for review.</td></tr>
+    <tr><td>Message translator</td><td><code>extraction_mapping.py</code> converts engine output into the exact 21-field inventory dictionary; <code>case_import.py</code> converts workbook column names into case fields.</td></tr>
+    <tr><td>Point-to-point channel</td><td>The bulk scan queue delivers each queued file to exactly one consumer, the OCR worker.</td></tr>
+    <tr><td>Message endpoint</td><td>The Axios <code>apiClient</code> and the service modules are the application's only door to the API; the OCR worker's pipe is the API's door to OCR.</td></tr>
+  </table>
+
+  <h2 data-toc="2.6 Integration Challenges Addressed">2.6 Integration Challenges Addressed</h2>
+  <table>
+    <caption>Table 10. Module 1 challenges and how JurisGuard handles them</caption>
+    <tr><th style="width:20%">Challenge</th><th>Handling</th></tr>
+    <tr><td>Data inconsistency</td><td>Workbook rows are grouped by control number and conflicts are shown in the import preview instead of being merged silently; classification flags keep a third state (unknown) instead of defaulting to false.</td></tr>
+    <tr><td>Legacy systems</td><td>Older PAO records exist as Excel files, so the import reads .xlsx, .xls and HTML-style exports and rejects files whose contents are not a workbook.</td></tr>
+    <tr><td>Security</td><td>Authentication, authorization, encryption and a secure API (Part IV, Table 13).</td></tr>
+    <tr><td>Performance</td><td>Warm OCR worker, bounded image sizes, a configurable extraction deadline, paged audit logs with database indexes.</td></tr>
+    <tr><td>Scalability</td><td>Limited by design to one office; the rate limiter and worker are per process (Section 1.4).</td></tr>
+    <tr><td>Organizational issues</td><td>Two user types (staff and administrator) with different needs are served by role-based screens and an approval workflow.</td></tr>
+  </table>
+
+  <h2 data-toc="2.7 Integration Problems Met and Solutions">2.7 Integration Problems Met and Solutions</h2>
+  <p>These problems were found while running the tests in Part III. Each one appears as a FAILED then retested row in the log sheet.</p>
+  <table>
+    <caption>Table 11. Problems and solutions</caption>
+    <tr><th style="width:5%">#</th><th style="width:25%">Problem</th><th style="width:35%">Cause</th><th>Solution</th></tr>
+    <tr><td>1</td><td>The API would not start with <code>DATABASE_URL=postgresql://...</code> (ModuleNotFoundError: psycopg)</td><td>SQLAlchemy 2.1 maps the plain prefix to the psycopg 3 driver, but the project installs psycopg2-binary. The repository <code>.env</code> already used <code>postgresql+psycopg2://</code>; the README example does not.</td><td>Use the <code>postgresql+psycopg2://</code> prefix. A launcher script rewrites it for the test harness. Recommended: update the README example.</td></tr>
+    <tr><td>2</td><td>Document upload through the live API returned HTTP 503 "The extraction worker stopped"</td><td>The OCR worker is started with "spawn", which re-imports the main module. The test harness has no <code>__main__</code> guard, so the child process tried to start a second API server and died.</td><td><code>tools/isolated_api_launcher.py</code> is a guarded main module that runs the harness under another module name. The same defect had also made a custom test runner of ours report 5 false worker timeouts until it was guarded.</td></tr>
+    <tr><td>3</td><td>The live smoke test expected HTTP 400 when an administrator approves a Draft report, but got 404</td><td>The API deliberately hides staff Drafts from administrators; the test expectation was out of date.</td><td>Expectation changed to 404 in <code>tests/live_api_smoke.py</code>.</td></tr>
+    <tr><td>4</td><td>The messaging API integration test failed on fixture data (value too long for varchar(30), then HTTP 404 instead of 422)</td><td>A fixture username had 31 characters for a 30-character column; fixture user ids were negative but the route treats ids of 0 or less as "no conversation".</td><td>Shorter fixture usernames and positive fixture ids. The test now passes against the disposable database.</td></tr>
+    <tr><td>5</td><td>Online map tiles conflict with the offline-first rule</td><td>Maps normally load tiles from the internet.</td><td>Offline boundary data is bundled; an online tile URL is optional and unset by default. A browser run with all non-loopback requests blocked recorded none.</td></tr>
+    <tr><td>6</td><td>Documentation drift</td><td><code>docs/database_erd.md</code> says 31 tables and 49 foreign keys; the live database has 33 tables and 52 (bulk scan tables were added later).</td><td>Counts in this document come from the running database. Updating the ERD note is recommended.</td></tr>
+  </table>
+</section>
+
+<!-- ============================ PART III ============================ -->
+<section class="part">
+  <h1 data-toc="Part III. System Testing">Part III. System Testing</h1>
+
+  <h2 data-toc="3.1 Test Plan">3.1 Test Plan</h2>
+  <p><b>What was tested.</b> Every module in Table 5 and every integration point in Table 8, using only synthetic data. No real legal document, client record or credential was used.</p>
+  <table>
+    <caption>Table 12. Test plan</caption>
+    <tr><th style="width:20%">Element</th><th>Description</th></tr>
+    <tr><td>Unit tests</td><td>One function or class with stubs, for example hashing, tokens, routing, checkbox reading, permission rules. Run with Python <code>unittest</code> and the Node test runner.</td></tr>
+    <tr><td>Integration tests</td><td>Two or more components together, for example API with PostgreSQL (rolled-back transactions), the API with the OCR worker, upload with validation.</td></tr>
+    <tr><td>System tests</td><td>Whole-system behavior over real HTTP against a running API and database: <code>tests/live_api_smoke.py</code> (66 checks) and <code>tools/system_walkthrough.py</code> (44 checks), plus screenshots of the real screens, typecheck, lint and production build.</td></tr>
+    <tr><td>Environment</td><td>Microsoft Windows 10 Pro (build 19045), 14 GB RAM, 1 CPU; Python 3.11.9; Node 24.22.1; PostgreSQL 17.11 (portable build, disposable cluster on 127.0.0.1:55439); SQLAlchemy 2.1.6; PaddleOCR 3.7.0; Microsoft Edge driven by Playwright. Details in Appendix C</td></tr>
+    <tr><td>Isolation</td><td>System tests ran against a disposable PostgreSQL cluster (port 55439) and a loopback-only API (port 58086) whose Python process refuses non-loopback sockets. The configured development database was not used for system tests.</td></tr>
+    <tr><td>Pass criteria</td><td>Every expected HTTP status and output matches; a failed row is fixed and retested until it passes.</td></tr>
+    <tr><td>Not covered</td><td>Caddy HTTPS (Caddy is not installed on the test machine); a physical document camera; whole-device offline operation with the network disconnected; OCR accuracy on real documents (README states no real-document score exists); behavior with several backend processes; load and performance testing.</td></tr>
+  </table>
+
+  <h2 data-toc="3.2 Integration Point Coverage">3.2 Integration Point Coverage</h2>
+  <table class='long'><caption>Table 12a. Coverage of each integration point by test case ID</caption>
+<tr><th style='width:8%'>ID</th><th style='width:32%'>Integration point</th><th style='width:22%'>Test case IDs</th><th>Note</th></tr>
+<tr><td>IP-01</td><td>Browser SPA to FastAPI (REST, JSON, Bearer token)</td><td>5, 8 to 9, 11 to 15, 17, 19, 22 to 23, 28 to 29, 32, 40, 43, 47, 49 to 51, 53, 56 to 57, 60, 62, 65 to 66, 71 to 73</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-02</td><td>Caddy TLS proxy to FastAPI and static SPA</td><td>-</td><td>Not tested: Caddy is not installed on the test machine. The Caddyfile was reviewed only.</td></tr>
+<tr><td>IP-03</td><td>FastAPI to PostgreSQL (SQLAlchemy, psycopg2)</td><td>1 to 2, 11 to 12, 14, 17 to 20, 22 to 25, 43, 49, 53, 55 to 57, 60 to 62, 66 to 70</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-04</td><td>FastAPI to OCR extraction worker (process pipe)</td><td>32, 39 to 40, 42, 74 to 75</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-05</td><td>OCR worker to PaddleOCR models and OpenCV (local)</td><td>32 to 34, 38, 41, 45</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-06</td><td>OCR worker to document router and spaCy/regex NLP</td><td>32, 34 to 37, 45</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-07</td><td>FastAPI to encrypted document storage (filesystem)</td><td>15, 26 to 28, 30 to 32, 43</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-08</td><td>Browser to document camera (MediaDevices)</td><td>44, 71</td><td>Software level only (stream handling, still capture, image preparation). No physical document camera was tested.</td></tr>
+<tr><td>IP-09</td><td>SPA to offline map data (MapLibre/Leaflet)</td><td>21, 64 to 65</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-10</td><td>Authenticator app to API (TOTP)</td><td>4, 6, 9 to 10</td><td>Server side tested with a reference code vector; the 6-digit code was not generated by a phone app.</td></tr>
+<tr><td>IP-11</td><td>Excel workbooks to import and export (openpyxl, ExcelJS)</td><td>46 to 48</td><td>Covered by the cases listed.</td></tr>
+<tr><td>IP-12</td><td>In-app notifications and message polling</td><td>49, 53, 56 to 58</td><td>Covered by the cases listed.</td></tr>
+</table>
+</section>
+
+<section class="logsheet">
+  <h2 data-toc="3.3 System Test Log Sheet" style="margin-top:0">3.3 System Test Log Sheet</h2>
+  <p style="font-size:9pt;line-height:1.3;margin-bottom:4pt">Test Type: Unit, Integration or System. Status is PASSED, or FAILED with the actual result; a failed row shows the solution and the retest result. "Evidence" in Remarks names the automated test, live HTTP check or database check behind the row (details in <code>evidence/test_results.json</code>).</p>
+  <table class='long'>
+<thead><tr><th style='width:5%'>Test Case ID</th><th style='width:7.5%'>Module</th><th style='width:7%'>Test Type</th><th style='width:8.5%'>Test Scenario</th><th style='width:11%'>Test Case</th><th style='width:10.5%'>Input</th><th style='width:14.5%'>Expected Output</th><th style='width:13.5%'>Status</th><th style='width:14%'>Solution</th><th style='width:8%'>Remarks</th></tr></thead>
+<tr><td>1</td><td>User Accounts and Authentication</td><td>Unit</td><td>Store a password</td><td>Hash a password</td><td>A password string</td><td>Hash starts with $argon2id$; the right password verifies, a wrong one does not</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>2</td><td>User Accounts and Authentication</td><td>Unit</td><td>Upgrade an old hash</td><td>Sign in with a legacy PBKDF2 hash</td><td>Valid password, PBKDF2 hash</td><td>Login succeeds and the stored hash becomes Argon2id</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>3</td><td>User Accounts and Authentication</td><td>Unit</td><td>Reject bad hashes</td><td>Verify against a malformed or plaintext stored value</td><td>Password, malformed hash</td><td>Verification returns false without an exception</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>4</td><td>User Accounts and Authentication</td><td>Unit</td><td>Authenticator codes</td><td>Check a TOTP reference vector and bad input</td><td>Known secret and time; non-digit and short codes</td><td>Reference code accepted; malformed codes rejected</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>5</td><td>User Accounts and Authentication</td><td>Unit</td><td>Token integrity</td><td>Present tampered, expired and wrong-user tokens</td><td>Altered, expired and mismatched tokens</td><td>Every token is rejected (HTTP 401)</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>6</td><td>User Accounts and Authentication</td><td>Unit</td><td>Token purpose</td><td>Use a remembered-device token as a bearer token</td><td>MFA trusted-device token</td><td>Rejected; it cannot authenticate API requests</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>7</td><td>User Accounts and Authentication</td><td>Unit</td><td>Brute-force limit</td><td>Exceed the attempt limit, wait for expiry, fill capacity</td><td>More than 10 attempts per window</td><td>Excess attempts rejected with Retry-After; window expiry resets the count</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>8</td><td>User Accounts and Authentication</td><td>Integration</td><td>Brute-force limit on endpoints</td><td>Repeated login and MFA requests</td><td>11 login/MFA calls inside a minute</td><td>HTTP 429 with Retry-After</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>9</td><td>User Accounts and Authentication</td><td>Integration</td><td>Multi-factor sign-in</td><td>Set up, enable, sign in with, and disable an authenticator</td><td>Generated secret and current 6-digit code</td><td>Code required after enabling; trusted token works only for MFA; disable needs a code</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>10</td><td>User Accounts and Authentication</td><td>Integration</td><td>Mandatory MFA mode</td><td>Open protected records with REQUIRE_MFA on</td><td>Old session and enrollment-only session</td><td>Both are blocked from protected records</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>11</td><td>User Accounts and Authentication</td><td>Integration</td><td>Account state checks</td><td>Use revoked, disabled, pending and non-admin accounts</td><td>Tokens for each account state</td><td>Access denied (401/403) in every state</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>12</td><td>User Accounts and Authentication</td><td>System</td><td>Register and approve an account</td><td>Register staff, try to sign in, then admin approves</td><td>Staff registration; admin approval; sign-in</td><td>Registration 200; sign-in 401 while pending; approval 200; sign-in 200</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 4 live HTTP</td></tr>
+<tr><td>13</td><td>User Accounts and Authentication</td><td>System</td><td>Protected routes</td><td>Call protected routes without or with an invalid token</td><td>No token; token 'invalid-token'</td><td>HTTP 401</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 live HTTP</td></tr>
+<tr><td>14</td><td>User Accounts and Authentication</td><td>System</td><td>Sign out</td><td>Log out, reuse the token, log out again</td><td>Valid token</td><td>Logout 200; same token then 401; second logout 401; other users' sessions stay valid</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 live HTTP</td></tr>
+<tr><td>15</td><td>User Accounts and Authentication</td><td>System</td><td>Profile picture</td><td>Upload bad, oversize and valid images; read with different users</td><td>SVG text as PNG; 5 MB+1; valid PNG</td><td>400; 413; 200. Owner and admin read 200, other staff 403, no token 401; replaced/deleted image 404</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 5 live HTTP</td></tr>
+<tr><td>16</td><td>User Accounts and Authentication</td><td>Unit</td><td>Registration file field</td><td>Submit external URL or SVG as the ID path</td><td>http URL; SVG data</td><td>Rejected by validation</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>17</td><td>Admin Verification</td><td>System</td><td>Approve or reject staff</td><td>Admin lists pending users and approves; staff tries the same</td><td>Admin and staff tokens</td><td>Admin 200; staff 403 on both the list and the approval</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 live HTTP</td></tr>
+<tr><td>18</td><td>Admin Verification</td><td>Unit</td><td>Seed demo accounts safely</td><td>Create demo users only in a separate local database</td><td>Remote and non-PostgreSQL targets</td><td>Remote targets refused; fixtures are synthetic; passwords match the app hash format</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>19</td><td>Client Records</td><td>System</td><td>Create and read a client</td><td>Staff A creates a client; Staff B reads, edits and lists</td><td>Client with name, age, sex, address</td><td>Create 200; Staff A reads 200; Staff B read/patch 403 and the client is absent from B's list</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 live HTTP</td></tr>
+<tr><td>20</td><td>Client Records</td><td>Unit</td><td>Classification flags</td><td>Save and read Female, Senior, CICL flags</td><td>Unreviewed, reviewed yes/no, invalid strings</td><td>Unreviewed stays unknown; age/sex never set flags; invalid values rejected</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>21</td><td>Client Records</td><td>Unit</td><td>Address matching</td><td>Match client addresses to local barangay references</td><td>Panabo and outside-Panabo addresses</td><td>Conservative matches; unknown places keep no guessed coordinates</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest, 1 Node test</td></tr>
+<tr><td>22</td><td>Case Records</td><td>System</td><td>Create a case</td><td>Staff A creates a criminal case; Staff B tries to read, edit or print it</td><td>Case payload with intake and facts</td><td>Create 200; A lists it; B cannot list it; B patch and printable intake 403</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 live HTTP</td></tr>
+<tr><td>23</td><td>Case Records</td><td>System</td><td>Terminate a case</td><td>Terminate with blank reason, a reason, then again</td><td>Reason text</td><td>422; 200 and listed under terminated cases; 409 on repeat</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 4 walkthrough HTTP</td></tr>
+<tr><td>24</td><td>Case Records</td><td>Unit</td><td>No invented location</td><td>Create a case with a blank incident city</td><td>Blank incident city</td><td>Stays blank; no default city is applied</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>25</td><td>Case Records</td><td>Unit</td><td>Synthetic demo data</td><td>Check the fictional Region XI dataset</td><td>100 synthetic client/case records</td><td>Unique people, consistent dates, separate applicant and representative details</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>26</td><td>Document Upload and Validation</td><td>Unit</td><td>Bounded uploads</td><td>Upload empty, oversize and interrupted streams</td><td>0 bytes; over the limit; broken stream</td><td>Rejected and no partial file is left on disk</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>27</td><td>Document Upload and Validation</td><td>Unit</td><td>Image validation</td><td>Upload spoofed, corrupt and truncated images</td><td>Wrong extension; garbage bytes; cut-off PNG</td><td>Rejected; a valid image and the .jfif alias are accepted</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 unittest</td></tr>
+<tr><td>28</td><td>Document Upload and Validation</td><td>System</td><td>Upload limits over HTTP</td><td>Upload fake PNG and a 25 MB+1 file</td><td>Text named bad.png; oversized body</td><td>HTTP 400; HTTP 413</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 live HTTP</td></tr>
+<tr><td>29</td><td>Document Upload and Validation</td><td>System</td><td>Upload ownership</td><td>Staff B uploads to Staff A's case</td><td>Valid image, case owned by A</td><td>HTTP 403</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 live HTTP</td></tr>
+<tr><td>30</td><td>Document Upload and Validation</td><td>System</td><td>Documents are not public</td><td>Request an archived document through /uploads</td><td>GET /uploads/{document_id}</td><td>HTTP 404</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 live HTTP</td></tr>
+<tr><td>31</td><td>Document Upload and Validation</td><td>Unit</td><td>Encryption at rest</td><td>Archive a document with the AES-256-GCM key; run with encryption required but no key</td><td>32-byte key; missing key</td><td>Encrypted file round-trips; required mode fails closed when the key is absent</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>32</td><td>Offline OCR and Extraction</td><td>Integration</td><td>Upload to inventory</td><td>Upload the synthetic PAO sheet through the API</td><td>synthetic_intake.png, case_id, extraction_mode=offline</td><td>HTTP 200; document_type intake_form; 21-field inventory; needs_review true</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 live HTTP</td></tr>
+<tr><td>33</td><td>Offline OCR and Extraction</td><td>Integration</td><td>Local PaddleOCR handling</td><td>Blank, corrupt, low-contrast, PDF and missing-model inputs</td><td>Synthetic images/PDF; missing model folder</td><td>Reviewable results or clear errors; models are never downloaded</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>34</td><td>Offline OCR and Extraction</td><td>Integration</td><td>OCR to JSON mapping</td><td>Route RTC, Sandiganbayan and structured PAO output</td><td>Synthetic OCR text</td><td>Exact inventory dictionary; review flag preserved; wrong-court mapping blocked</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>35</td><td>Offline OCR and Extraction</td><td>Unit</td><td>Document routing</td><td>Route intake, RTC, Sandiganbayan, ambiguous and noisy text</td><td>Synthetic OCR text</td><td>Correct route or an unknown/review result; nothing inferred</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>36</td><td>Offline OCR and Extraction</td><td>Unit</td><td>NLP field extraction</td><td>Extract fields from English and Tagalog sheets</td><td>Synthetic OCR text, blank templates</td><td>Only explicit values filled; missing and conflicting values stay unresolved</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>37</td><td>Offline OCR and Extraction</td><td>Unit</td><td>PAO form FOSS.F.003</td><td>Read both sections, representatives and detention fields</td><td>Synthetic filled and blank sheets</td><td>Applicant and representative stay separate; blanks stay empty; low scores flagged</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 4 unittest</td></tr>
+<tr><td>38</td><td>Offline OCR and Extraction</td><td>Unit</td><td>Checkbox reading</td><td>Read marked, empty, faint, conflicting and occluded boxes</td><td>Synthetic checkbox images</td><td>Three states (yes/no/unknown); nothing guessed from nearby text</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>39</td><td>Offline OCR and Extraction</td><td>Integration</td><td>Worker lifecycle</td><td>Reuse, time out, cancel and crash the OCR worker</td><td>Stub jobs with a 10 s deadline</td><td>One warm worker; timeout kills it; next request succeeds; no queueing when busy</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>40</td><td>Offline OCR and Extraction</td><td>Integration</td><td>Upload extraction contract</td><td>Succeed, return empty OCR, fail the worker, cancel the request</td><td>Stub OCR results</td><td>Inventory contract kept; empty/failed OCR reported FAILED and reviewable; state cleared</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>41</td><td>Offline OCR and Extraction</td><td>System</td><td>No cloud egress</td><td>Run auto and offline modes while sockets are blocked; request cloud mode</td><td>extraction_mode=auto/offline/cloud</td><td>Zero outbound connections; cloud mode rejected for every target</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest, 1 screenshots</td></tr>
+<tr><td>42</td><td>Offline OCR and Extraction</td><td>Integration</td><td>Bulk scanning queue</td><td>Upload a batch with valid, invalid and failing files; cancel</td><td>Up to 20 files</td><td>Batch limit enforced; bad items isolated; cancel stops queued items</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>43</td><td>Offline OCR and Extraction</td><td>Integration</td><td>Review and save</td><td>Get schema, upload, review, save and reopen a paper intake</td><td>Synthetic sheet, stubbed OCR</td><td>Reviewed record saved and reopened with evidence; test rows rolled back</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>44</td><td>Offline OCR and Extraction</td><td>Unit</td><td>Camera capture preparation</td><td>Rectify, orient and warn about dark or glared captures</td><td>Synthetic camera frames</td><td>Content never synthesised; confident edges only; actionable warnings</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest, 2 Node test</td></tr>
+<tr><td>45</td><td>Offline OCR and Extraction</td><td>Unit</td><td>Extraction lab evaluation</td><td>Score OCR and NLP candidates on synthetic data</td><td>Synthetic manifest and ground truth</td><td>Metrics reported without accuracy claims on unreviewed text</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 4 unittest</td></tr>
+<tr><td>46</td><td>Case Import (Excel)</td><td>Unit</td><td>Read PAO workbooks</td><td>Parse XLSX and exported HTML workbooks</td><td>Header below title; merged rows; zero-padded contact</td><td>Rows grouped by case; missing names stay blank; corrupt file rejected by content</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>47</td><td>Case Import (Excel)</td><td>System</td><td>Import preview</td><td>Preview a valid workbook, a .txt file and a corrupt .xlsx</td><td>Synthetic inventory.xlsx</td><td>200 with summary; 422; 422</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 walkthrough HTTP</td></tr>
+<tr><td>48</td><td>Case Import (Excel)</td><td>Unit</td><td>Inventory export</td><td>Export cases to the attorney template</td><td>One case with three clients; unreviewed flags</td><td>Grouped rows; unreviewed flags blank; HTML escaped</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 Node test</td></tr>
+<tr><td>49</td><td>Case Submissions</td><td>System</td><td>Report review workflow</td><td>Draft, submit, review, request correction, resubmit and approve</td><td>Year-end coverage dates</td><td>Draft, Submitted, Under Review, Correction Required, Resubmitted (version 2), Approved; 2 history entries</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 6 live HTTP</td></tr>
+<tr><td>50</td><td>Case Submissions</td><td>System</td><td>Submission access rules</td><td>Other staff and wrong roles act on a submission</td><td>Staff B; staff approving; admin previewing</td><td>Staff B 403; staff approve 403; admin preview 403; approving an old version 409</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 4 live HTTP</td></tr>
+<tr><td>51</td><td>Case Submissions</td><td>System</td><td>Admin cannot see staff Drafts</td><td>Admin approves a Draft submission</td><td>Draft submission id</td><td>Not found (HTTP 404): drafts stay private to the staff member</td><td><span class='st-fail'>FAILED</span> Test expected HTTP 400 but the API returned 404 "Submission not found"</td><td>Updated the stale expectation in tests/live_api_smoke.py to 404; the API rule that hides drafts from admins is intentional</td><td>Retested - PASSED<br>Evidence: 1 live HTTP</td></tr>
+<tr><td>52</td><td>Case Transfers</td><td>Unit</td><td>Who may edit or submit</td><td>Check edit and submit rights</td><td>Admin creator, assigned attorney, recipient, unrelated attorney</td><td>Only the assigned from-attorney submits; recipient and unrelated cannot edit drafts</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>53</td><td>Case Transfers</td><td>Integration</td><td>Draft to receipt</td><td>Create, submit, return and confirm a transfer with synthetic rows</td><td>Source, recipient and unrelated attorney</td><td>Routes and permissions behave; test rows rolled back</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>54</td><td>Messaging and Notifications</td><td>Unit</td><td>Who can message whom</td><td>Check designations and message text</td><td>Attorney/Administrator pairs; blank and long text</td><td>Attorneys message attorneys and administrators; text trimmed and bounded to 2000</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest</td></tr>
+<tr><td>55</td><td>Messaging and Notifications</td><td>Integration</td><td>Messaging API with usernames</td><td>Create the five synthetic users used by the messaging API test</td><td>Username synthetic-message-administrator (31 characters)</td><td>Fixture rows inserted into the user table</td><td><span class='st-fail'>FAILED</span> DataError: value too long for type character varying(30) (user.username)</td><td>Shortened the fixture username prefix to syn-msg-</td><td>Retested - reached the next defect<br>Evidence: 1 unittest</td></tr>
+<tr><td>56</td><td>Messaging and Notifications</td><td>Integration</td><td>Messaging API with user ids</td><td>Send a message between synthetic users</td><td>Fixture user ids -918101 to -918105</td><td>Blank/oversize/NUL text 422; valid send 200; notification created without message body</td><td><span class='st-fail'>FAILED</span> HTTP 404 instead of 422: the route treats peer ids &lt;= 0 as no conversation</td><td>Changed the fixture user ids to positive values (918101 to 918105)</td><td>Retested - PASSED<br>Evidence: 1 unittest</td></tr>
+<tr><td>57</td><td>Messaging and Notifications</td><td>System</td><td>Staff to administrator message</td><td>Send, read and mark read over HTTP</td><td>Staff message to the admin</td><td>Blank 422; send 200; admin sees it; notification listed; unauthenticated 401</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 4 walkthrough HTTP</td></tr>
+<tr><td>58</td><td>Messaging and Notifications</td><td>Unit</td><td>Presence and UI contracts</td><td>Online/away/offline status; message UI states and polling</td><td>Heartbeat times; hidden page</td><td>Correct status; polling every 5 s and paused when hidden</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest, 2 Node test</td></tr>
+<tr><td>59</td><td>Reminders and Calendar</td><td>Unit</td><td>Reminder status rules</td><td>Move reminders between upcoming, overdue and completed</td><td>Timed and all-day reminders in Philippine time</td><td>Overdue at the right instant; early completion refused</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>60</td><td>Reminders and Calendar</td><td>System</td><td>Reminder lifecycle</td><td>Create, list, read as another user, complete early, complete today, delete</td><td>Personal court-hearing reminder</td><td>200; admin cannot read it (404); shared needs permission (403); early complete 400; today 200; delete 200</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 5 walkthrough HTTP</td></tr>
+<tr><td>61</td><td>Reminders and Calendar</td><td>System</td><td>Holiday calendar</td><td>Read 2026 holidays</td><td>GET /api/holidays?year=2026</td><td>HTTP 200 with seeded Philippine holidays</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 walkthrough HTTP</td></tr>
+<tr><td>62</td><td>Dashboard and Analytics</td><td>System</td><td>Dashboard data</td><td>Open nine dashboard endpoints as admin, one as staff, one without token</td><td>Bearer tokens</td><td>HTTP 200 for admin and staff; 401 without a token</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 4 walkthrough HTTP</td></tr>
+<tr><td>63</td><td>Dashboard and Analytics</td><td>Unit</td><td>Analytics filters</td><td>Filter by date range and category</td><td>Inclusive end date; staff scope</td><td>No double counting; permission scope respected; huge dates do not overflow</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 unittest</td></tr>
+<tr><td>64</td><td>Dashboard and Analytics</td><td>Unit</td><td>Offline map data</td><td>Resolve cities, barangays and coordinates from bundled data</td><td>Verified Region XI address combinations</td><td>Matches only when explicit; unknown barangay is not plotted at a default point</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 2 Node test</td></tr>
+<tr><td>65</td><td>Dashboard and Analytics</td><td>System</td><td>Screens render offline</td><td>Open the admin and staff screens in a browser with external requests blocked</td><td>Playwright on Edge</td><td>Pages render; zero external requests</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 screenshots</td></tr>
+<tr><td>66</td><td>Audit Logs</td><td>Integration</td><td>Paged and filtered logs</td><td>Page, scope and filter audit rows</td><td>Admin and staff tokens, filters</td><td>Pagination, per-role scope and filters correct; indexes declared</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 unittest, 2 walkthrough HTTP</td></tr>
+<tr><td>67</td><td>Audit Logs</td><td>Integration</td><td>Tamper evidence</td><td>Verify the hash chain and try to edit or delete a row</td><td>160 audit rows; UPDATE and DELETE statements</td><td>No broken links; PostgreSQL raises "Audit log is append-only"</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 database check</td></tr>
+<tr><td>68</td><td>Database</td><td>Integration</td><td>Start the API against PostgreSQL</td><td>Start the isolated API with DATABASE_URL=postgresql://...</td><td>Plain postgresql:// URL, psycopg2-binary installed</td><td>API starts and /health returns ok</td><td><span class='st-fail'>FAILED</span> ModuleNotFoundError: No module named 'psycopg' (SQLAlchemy 2.1 maps postgresql:// to psycopg v3)</td><td>Use the postgresql+psycopg2:// prefix (the repo .env already does); launcher rewrites it for the harness</td><td>Retested - PASSED. README example still shows the plain prefix<br>Evidence: 1 live HTTP</td></tr>
+<tr><td>69</td><td>Database</td><td>Integration</td><td>Schema bootstrap</td><td>Create the schema on an empty database</td><td>Empty disposable cluster</td><td>33 tables and 52 foreign keys created from the models</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 database check</td></tr>
+<tr><td>70</td><td>Database</td><td>Unit</td><td>Reliability fixes</td><td>Run the security and reliability audit regressions</td><td>Large images, huge colspans, bad dates, errors</td><td>No crash; health check hides user count and error text; schema bounds enforced</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 unittest</td></tr>
+<tr><td>71</td><td>Frontend (React SPA)</td><td>Unit</td><td>Client-side contracts</td><td>Run the Node test suite</td><td>50 frontend tests</td><td>Camera, upload deadline, export, form validation, messaging and security contracts hold</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 Node test</td></tr>
+<tr><td>72</td><td>Frontend (React SPA)</td><td>System</td><td>Static checks and build</td><td>Typecheck, lint and build the production bundle</td><td>npm run typecheck, lint, build</td><td>All exit 0</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 3 build check</td></tr>
+<tr><td>73</td><td>Frontend (React SPA)</td><td>System</td><td>Key screens</td><td>Sign in as admin and staff and open each main page</td><td>Synthetic accounts</td><td>Login, dashboards, cases, submissions, transfers, verification, audit logs and profile render</td><td><span class='st-pass'>PASSED</span></td><td>-</td><td>Evidence: 1 screenshots</td></tr>
+<tr><td>74</td><td>Offline OCR and Extraction</td><td>System</td><td>Upload with a live worker</td><td>Upload the synthetic sheet to a freshly started isolated API</td><td>synthetic_intake.png</td><td>HTTP 200 with extracted inventory</td><td><span class='st-fail'>FAILED</span> HTTP 503 "The extraction worker stopped. Retry the document."</td><td>The OCR worker is spawned and re-imports the main module; the harness has no __main__ guard so the child started a second API. Used a guarded launcher (tools/isolated_api_launcher.py)</td><td>Retested - PASSED<br>Evidence: 1 live HTTP</td></tr>
+<tr><td>75</td><td>Offline OCR and Extraction</td><td>Integration</td><td>Worker tests under a custom runner</td><td>Run the worker lifecycle tests from a collector script</td><td>Collector without a __main__ guard</td><td>Same results as unittest discover</td><td><span class='st-fail'>FAILED</span> 5 worker tests errored: Extraction exceeded 10 seconds and was stopped</td><td>No application defect: the spawned worker re-ran the collector. Added a __main__ guard to the collector</td><td>Retested - PASSED (254 run, 0 errors)<br>Evidence: 1 unittest</td></tr>
+</table>
+  <table class="signoff">
+    <tr><td style="width:33%"><div class="line">Prepared by<br><b>System Analyst</b></div></td><td style="width:33%"><div class="line">Conducted by<br><b>Programmer/QA Tester</b></div></td><td><div class="line">Validated by<br><b>IT411 Instructor</b></div></td></tr>
+  </table>
+</section>
+
+<section class="part">
+  <h2 data-toc="3.4 Test Summary" style="margin-top:0">3.4 Test Summary</h2>
+  <table><caption>Table 14. Test log summary</caption>
+<tr><th>Measure</th><th>Count</th></tr>
+<tr><td>Total test cases in the log sheet</td><td>75</td></tr>
+<tr><td>Passed on the first run</td><td>69</td></tr>
+<tr><td>Failed on the first run</td><td>6</td></tr>
+<tr><td>Fixed and retested to PASSED</td><td>6</td></tr>
+<tr><td>Still failing</td><td>0</td></tr>
+<tr><td>Passing at the end</td><td>75</td></tr></table>
+<table><caption>Table 15. Test cases by type</caption><tr><th>Type</th><th>Test cases</th><th>Failed then fixed</th></tr>
+<tr><td>Unit</td><td>32</td><td>0</td></tr>
+<tr><td>Integration</td><td>19</td><td>4</td></tr>
+<tr><td>System</td><td>24</td><td>2</td></tr>
+</table>
+<table><caption>Table 16. Test cases by module</caption><tr><th>Module</th><th>Test cases</th></tr>
+<tr><td>User Accounts and Authentication</td><td>16</td></tr>
+<tr><td>Admin Verification</td><td>2</td></tr>
+<tr><td>Client Records</td><td>3</td></tr>
+<tr><td>Case Records</td><td>4</td></tr>
+<tr><td>Document Upload and Validation</td><td>6</td></tr>
+<tr><td>Offline OCR and Extraction</td><td>16</td></tr>
+<tr><td>Case Import (Excel)</td><td>3</td></tr>
+<tr><td>Case Submissions</td><td>3</td></tr>
+<tr><td>Case Transfers</td><td>2</td></tr>
+<tr><td>Messaging and Notifications</td><td>5</td></tr>
+<tr><td>Reminders and Calendar</td><td>3</td></tr>
+<tr><td>Dashboard and Analytics</td><td>4</td></tr>
+<tr><td>Audit Logs</td><td>2</td></tr>
+<tr><td>Database</td><td>3</td></tr>
+<tr><td>Frontend (React SPA)</td><td>3</td></tr>
+</table>
+<table><caption>Table 17. Automated checks behind the log sheet</caption><tr><th>Source</th><th>Checks</th><th>Result</th></tr><tr><td>Python unittest (backend, lab, root)</td><td>254</td><td>All passed; 3 of them are opt-in database tests that were run against the disposable database</td></tr><tr><td>Node tests (frontend)</td><td>50</td><td>All passed</td></tr><tr><td>Live API smoke (<code>tests/live_api_smoke.py</code>)</td><td>66</td><td>All matched the expected status</td></tr><tr><td>System walkthrough (<code>tools/system_walkthrough.py</code>)</td><td>44</td><td>All matched the expected status</td></tr><tr><td>Database checks</td><td>3</td><td>Audit chain intact, UPDATE and DELETE refused, schema created</td></tr><tr><td>Typecheck, lint, production build</td><td>3</td><td>All exit 0 (build warns about a large chunk)</td></tr></table>
+<h3>Defects found and fixed while testing</h3><ol>
+<li><b>Row 51 (Case Submissions):</b> Test expected HTTP 400 but the API returned 404 "Submission not found". Fix: Updated the stale expectation in tests/live_api_smoke.py to 404; the API rule that hides drafts from admins is intentional.</li>
+<li><b>Row 55 (Messaging and Notifications):</b> DataError: value too long for type character varying(30) (user.username). Fix: Shortened the fixture username prefix to syn-msg-.</li>
+<li><b>Row 56 (Messaging and Notifications):</b> HTTP 404 instead of 422: the route treats peer ids &lt;= 0 as no conversation. Fix: Changed the fixture user ids to positive values (918101 to 918105).</li>
+<li><b>Row 68 (Database):</b> ModuleNotFoundError: No module named 'psycopg' (SQLAlchemy 2.1 maps postgresql:// to psycopg v3). Fix: Use the postgresql+psycopg2:// prefix (the repo .env already does); launcher rewrites it for the harness.</li>
+<li><b>Row 74 (Offline OCR and Extraction):</b> HTTP 503 "The extraction worker stopped. Retry the document.". Fix: The OCR worker is spawned and re-imports the main module; the harness has no __main__ guard so the child started a second API. Used a guarded launcher (tools/isolated_api_launcher.py).</li>
+<li><b>Row 75 (Offline OCR and Extraction):</b> 5 worker tests errored: Extraction exceeded 10 seconds and was stopped. Fix: No application defect: the spawned worker re-ran the collector. Added a __main__ guard to the collector.</li>
+</ol>
+<h3>Not tested</h3><ul><li>HTTPS through Caddy (not installed on the test machine).</li><li>A physical document camera and whole-device offline operation with the network cut.</li><li>OCR accuracy on real documents; only synthetic documents were used, so no accuracy percentage is claimed.</li><li>Several backend processes, load and performance.</li><li>The transfer, paper-intake and messaging database integration tests ran against a disposable database; the development database was not used for system tests.</li></ul>
+</section>
+
+<!-- ============================ PART IV ============================ -->
+<section class="part">
+  <h1 data-toc="Part IV. Deployment">Part IV. Deployment</h1>
+
+  <h2 data-toc="4.1 Deployment Status">4.1 Deployment Status</h2>
+  <table><tr><th style='width:26%'>Item</th><th>Status</th></tr><tr><td>Live URL</td><td>None. JurisGuard is not hosted.</td></tr><tr><td>Hosting provider</td><td>None. Current setup is a local Windows workstation.</td></tr><tr><td>Current local setup</td><td>PostgreSQL on <code>127.0.0.1:5432</code>; API run with <code>uvicorn main:app</code> on <code>127.0.0.1:8000</code>; frontend served by Vite on <code>localhost:5173</code> (development) or as static files behind Caddy at <code>https://localhost:8443</code> (configured in <code>Caddyfile</code>, not run in this session).</td></tr><tr><td>What was run for testing</td><td>Disposable PostgreSQL 17 on port 55439, isolated API on 58086, Vite on 5173; all loopback only.</td></tr><tr><td>Rubric note</td><td>Per the project specification, a system shown running locally with screenshots can earn up to Developing (2) on criterion 5.</td></tr></table>
+  <figure><svg viewBox="0 0 640 268" role="img" aria-label="Physical view diagram" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#000"/></marker></defs><rect class="grp" x="10" y="8" width="620" height="250" rx="6"/><text class="tb" x="20" y="25">Local workstation (Windows), all connections on loopback</text><rect class="box" x="24" y="42" width="160" height="54" rx="4"/><text class="t" x="104.0" y="66.75" text-anchor="middle">Web browser</text><text class="t" x="104.0" y="79.25" text-anchor="middle">Edge or Chrome</text><rect class="box" x="24" y="118" width="160" height="54" rx="4"/><text class="t" x="104.0" y="142.75" text-anchor="middle">Vite dev server :5173</text><text class="t" x="104.0" y="155.25" text-anchor="middle">or Caddy :8443 + static dist</text><rect class="box" x="230" y="42" width="170" height="54" rx="4"/><text class="t" x="315.0" y="66.75" text-anchor="middle">FastAPI / Uvicorn</text><text class="t" x="315.0" y="79.25" text-anchor="middle">127.0.0.1:8000</text><rect class="box" x="230" y="118" width="170" height="54" rx="4"/><text class="t" x="315.0" y="142.75" text-anchor="middle">OCR worker process</text><text class="t" x="315.0" y="155.25" text-anchor="middle">(spawned by the API)</text><rect class="box" x="446" y="42" width="170" height="54" rx="4"/><text class="t" x="531.0" y="66.75" text-anchor="middle">PostgreSQL</text><text class="t" x="531.0" y="79.25" text-anchor="middle">127.0.0.1:5432</text><rect class="box" x="446" y="118" width="170" height="54" rx="4"/><text class="t" x="531.0" y="142.75" text-anchor="middle">uploads/ folder</text><text class="t" x="531.0" y="155.25" text-anchor="middle">(encrypted files)</text><rect class="box" x="230" y="194" width="170" height="46" rx="4"/><text class="t" x="315.0" y="214.75" text-anchor="middle">OCR model cache</text><text class="t" x="315.0" y="227.25" text-anchor="middle">(local folders)</text><rect class="box" x="24" y="194" width="160" height="46" rx="4"/><text class="t" x="104.0" y="221.0" text-anchor="middle">Camera (USB / webcam)</text><path class="arrow" d="M184,69 L230,69"/><text class="ts" x="207" y="62" text-anchor="middle">HTTP(S)</text><path class="arrow" d="M400,69 L446,69"/><text class="ts" x="423" y="62" text-anchor="middle">SQL</text><path class="arrow" d="M315,96 L315,118"/><text class="ts" x="325" y="111" text-anchor="start">pipe</text><path class="arrow" d="M400,145 L446,145"/><text class="ts" x="423" y="138" text-anchor="middle">files</text><path class="arrow" d="M315,172 L315,194"/><text class="ts" x="325" y="187" text-anchor="start">reads</text><path class="darrow" d="M104,194 L104,172"/></svg><figcaption><b>Figure 6.</b> Physical view: the current local deployment. Nothing is exposed beyond the workstation.</figcaption></figure>
+  
+  <h3>Run instructions for the local setup (PowerShell, from the repository root)</h3>
+  <ol>
+    <li>Install Python and Node dependencies: <code>pip install -r backend/requirements.txt</code>; <code>npm ci</code> in <code>frontend/</code>.</li>
+    <li>Copy <code>.env.example</code> to <code>.env</code>; set <code>DATABASE_URL</code> (use the <code>postgresql+psycopg2://</code> prefix), a private <code>SECRET_KEY</code> of at least 32 characters, <code>DOCUMENT_ENCRYPTION_KEY</code>, and <code>FRONTEND_ORIGIN</code>.</li>
+    <li>Start PostgreSQL, then the API: <code>python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000</code>. The first start creates the schema.</li>
+    <li>Start the frontend: <code>npm run dev</code> in <code>frontend/</code>. Create the first administrator through the registration flow with the one-time bootstrap key; later users register and wait for approval.</li>
+    <li>Optional test accounts: <code>backend/seed_demo_users.py --fresh-local --apply</code> creates a separate <code>jurisguard_fresh</code> database with <code>admin@local.test</code> and <code>staff@local.test</code>.</li>
+  </ol>
+
+  <h2 data-toc="4.2 Security Measures">4.2 Security Measures</h2>
+  <table>
+    <caption>Table 13. Security measures in place (with the test that shows it)</caption>
+    <tr><th style="width:4%">#</th><th style="width:24%">Measure</th><th style="width:44%">How it works</th><th>Evidence</th></tr>
+    <tr><td>1</td><td>Password hashing</td><td>Argon2id with per-password salt; older PBKDF2 hashes are upgraded at login; malformed or plaintext values are refused.</td><td>Rows 1 to 3</td></tr>
+    <tr><td>2</td><td>Token-based sessions</td><td>Signed tokens with a purpose and an expiry; logout stores a digest of the token so it is rejected until expiry.</td><td>Rows 5 to 6, 14</td></tr>
+    <tr><td>3</td><td>Multi-factor authentication</td><td>Optional TOTP authenticator codes; <code>REQUIRE_MFA=true</code> blocks sessions without authenticator proof.</td><td>Rows 4, 9 to 10</td></tr>
+    <tr><td>4</td><td>Brute-force limits</td><td>Attempt limits on login, registration and MFA management; HTTP 429 with Retry-After.</td><td>Rows 7 to 8</td></tr>
+    <tr><td>5</td><td>Account approval and role-based access</td><td>Pending accounts cannot sign in; admin routes need an admin; staff see only their own clients, cases, uploads and reports.</td><td>Rows 12, 17, 19, 22, 29, 50</td></tr>
+    <tr><td>6</td><td>Input validation</td><td>Pydantic schemas with length bounds; uploads checked for size, real image format, pixel count, and PDF page count; partial files removed.</td><td>Rows 26 to 28</td></tr>
+    <tr><td>7</td><td>Encryption at rest</td><td>New archived uploads use AES-256-GCM; documents are never served from a public path (HTTP 404).</td><td>Rows 30 to 31</td></tr>
+    <tr><td>8</td><td>Tamper-evident audit log</td><td>Hash-chained rows; a PostgreSQL trigger rejects UPDATE and DELETE; 160 rows, 0 broken links in the test database.</td><td>Row 67</td></tr>
+    <tr><td>9</td><td>Offline processing</td><td>No cloud OCR; automated test blocks outbound sockets; the screenshot run recorded no external requests.</td><td>Row 41</td></tr>
+    <tr><td>10</td><td>HTTPS and headers (configured)</td><td>Caddy with TLS, 30 MB request limit, <code>nosniff</code>, <code>X-Frame-Options: DENY</code>, <code>Referrer-Policy: no-referrer</code>; the API allows only listed CORS origins; the API refuses to start without a long <code>SECRET_KEY</code>.</td><td>Configuration only; not run here</td></tr>
+  </table>
+
+  <h2 data-toc="4.3 Operational Readiness and Known Limits">4.3 Operational Readiness and Known Limits</h2>
+  <ul>
+    <li><b>Backups:</b> back up PostgreSQL and keep the encryption key separate from document and database backups (README). The synthetic-record seeding script creates a <code>pg_dump</code> backup before changing a database.</li>
+    <li><b>Monitoring:</b> the audit log page and the OCR analytics on the dashboard.</li>
+    <li><b>Limits:</b> the login rate limiter is in memory and per process; TOTP codes can be reused inside the accepted time window; MFA recovery codes do not exist; document encryption and mandatory MFA are off unless configured; the main JavaScript bundle is large (build warns above 500 kB). The first four come from the project's own 31 October system review and the last from the build output.</li>
+    <li><b>Scripting and automation (Module 5):</b> the seed, backup, verification and screenshot scripts are in Git, use environment variables for secrets, default to a dry run where they change data, and refuse non-loopback databases.</li>
+  </ul>
+</section>
+
+<!-- ============================ APPENDICES ============================ -->
+<section class="part">
+  <h1 data-toc="Appendix A. Test Accounts">Appendix A. Test Accounts</h1>
+  <p>All accounts are synthetic. Passwords are not stored in this document or in Git. The disposable test accounts use the test-only values in the test scripts, and accounts created with the seeder get random passwords that are printed once to the terminal.</p>
+  <table>
+    <caption>Table A1. Accounts</caption>
+    <tr><th>Environment</th><th>Role</th><th>Username</th><th>How the password is provided</th></tr>
+    <tr><td>Disposable test stack (127.0.0.1:58086)</td><td>Administrator</td><td>admin@synthetic.invalid</td><td>Test-only value in <code>tests/live_api_smoke.py</code></td></tr>
+    <tr><td>Disposable test stack</td><td>Staff (attorney)</td><td>staff.demo@synthetic.invalid</td><td>Created for the screenshots; test-only value supplied through an environment variable</td></tr>
+    
+    <tr><td>Local fresh database (<code>jurisguard_fresh</code>)</td><td>Administrator</td><td>admin@local.test</td><td class="fill">[Write the password printed by the seeder on the printed copy only]</td></tr>
+    <tr><td>Local fresh database</td><td>Staff (attorney)</td><td>staff@local.test</td><td class="fill">[Write the password printed by the seeder on the printed copy only]</td></tr>
+  </table>
+
+  <h1 data-toc="Appendix B. Screenshots of Key Screens" style="margin-top:20pt">Appendix B. Screenshots of Key Screens</h1>
+  <p>Captured from the running system with synthetic data. The capture run blocked every non-loopback request and recorded none.</p>
+  <div class='shot'><img src='screenshots/01_login.png' alt='Sign-in page (public).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B1.</b> Sign-in page (public).</div></div>
+<div class='shot'><img src='screenshots/01b_register.png' alt='Registration page. New accounts stay pending until an administrator approves them (scenario S1).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B2.</b> Registration page. New accounts stay pending until an administrator approves them (scenario S1).</div></div>
+<div class='shot'><img src='screenshots/02_admin_dashboard.png' alt='Administrator dashboard: totals, reminders and calendar (S7, S8).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B3.</b> Administrator dashboard: totals, reminders and calendar (S7, S8).</div></div>
+<div class='shot'><img src='screenshots/03_admin_verification.png' alt='Administrator account verification (S1).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B4.</b> Administrator account verification (S1).</div></div>
+<div class='shot'><img src='screenshots/05_admin_analytics.png' alt='Analytics and reports (S8).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B5.</b> Analytics and reports (S8).</div></div>
+<div class='shot'><img src='screenshots/06_admin_case_review_center.png' alt='Administrator case review center for submitted reports (S4).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B6.</b> Administrator case review center for submitted reports (S4).</div></div>
+<div class='shot'><img src='screenshots/04_admin_audit_logs.png' alt='Audit logs with filters and paging (S8).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B7.</b> Audit logs with filters and paging (S8).</div></div>
+<div class='shot'><img src='screenshots/07_staff_dashboard.png' alt='Staff dashboard (S8).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B8.</b> Staff dashboard (S8).</div></div>
+<div class='shot'><img src='screenshots/08_staff_criminal_cases.png' alt='Criminal case records with search, filters, Upload/Scan, Manual Input and Excel import (S2, S3, S6).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B9.</b> Criminal case records with search, filters, Upload/Scan, Manual Input and Excel import (S2, S3, S6).</div></div>
+<div class='shot'><img src='screenshots/09_staff_civil_cases.png' alt='Civil case records (S3).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B10.</b> Civil case records (S3).</div></div>
+<div class='shot'><img src='screenshots/13_intake_upload.png' alt='Upload PAO sheet step: choose a single sheet or a bulk scan of up to 20 (S2).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B11.</b> Upload PAO sheet step: choose a single sheet or a bulk scan of up to 20 (S2).</div></div>
+<div class='shot'><img src='screenshots/14_intake_ocr_review.png' alt='Review step after local OCR on the synthetic sheet. The original scan sits beside the extracted fields; values with no reliable reading are left empty and flagged instead of guessed (S2).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B12.</b> Review step after local OCR on the synthetic sheet. The original scan sits beside the extracted fields; values with no reliable reading are left empty and flagged instead of guessed (S2).</div></div>
+<div class='shot'><img src='screenshots/10_staff_case_submissions.png' alt='Report management for staff: snapshots, correction tracking, versions (S4).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B13.</b> Report management for staff: snapshots, correction tracking, versions (S4).</div></div>
+<div class='shot'><img src='screenshots/11_staff_case_transfers.png' alt='Case transfer reports (S5).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B14.</b> Case transfer reports (S5).</div></div>
+<div class='shot'><img src='screenshots/12_staff_profile_mfa.png' alt='Profile page where authenticator (MFA) setup starts (S1).'><div style='font-size:10pt;line-height:1.3'><b>Screenshot B15.</b> Profile page where authenticator (MFA) setup starts (S1).</div></div>
+
+  <h1 data-toc="Appendix C. Test Evidence and How to Repeat It" style="margin-top:20pt">Appendix C. Test Evidence and How to Repeat It</h1>
+  <table><caption>Table C1. Test environment</caption><tr><th style='width:30%'>Item</th><th>Version</th></tr>
+<tr><td>os</td><td>Microsoft Windows 10 Pro (build 19045), 14 GB RAM, 1 CPU</td></tr>
+<tr><td>python</td><td>3.11.9</td></tr>
+<tr><td>node</td><td>24.22.1</td></tr>
+<tr><td>postgresql</td><td>17.11 (portable build, disposable cluster on 127.0.0.1:55439)</td></tr>
+<tr><td>sqlalchemy</td><td>2.1.6</td></tr>
+<tr><td>fastapi</td><td>0.162.0</td></tr>
+<tr><td>paddleocr</td><td>3.7.0</td></tr>
+<tr><td>paddlepaddle</td><td>3.3.1</td></tr>
+<tr><td>spacy</td><td>3.8.18</td></tr>
+<tr><td>opencv-python</td><td>4.11.0.86</td></tr>
+<tr><td>argon2-cffi</td><td>25.1.0</td></tr>
+<tr><td>cryptography</td><td>50.0.2</td></tr>
+<tr><td>react</td><td>19.x</td></tr>
+<tr><td>vite</td><td>8.x</td></tr>
+<tr><td>typescript</td><td>6.x</td></tr>
+<tr><td>browser</td><td>Microsoft Edge (Playwright 1.64.1, channel msedge)</td></tr>
+</table>
+  <p>Commands (PowerShell, repository root, backend environment active):</p>
+  <ul>
+    <li><code>python -m unittest discover -s tests -t . -p "test_*.py" -v</code> (254 tests; three database-gated tests are skipped unless <code>JURISGUARD_LOCAL_INTEGRATION=1</code> and a disposable database are configured)</li>
+    <li><code>node --test tests/frontend/*.test.cjs</code> (50 tests)</li>
+    <li><code>npm run typecheck</code>, <code>npm run lint</code>, <code>npm run build</code> in <code>frontend/</code></li>
+    <li><code>python docs/it411-final-project/tools/isolated_api_launcher.py</code> with the isolated database settings, then <code>tests/live_api_smoke.py</code> and <code>docs/it411-final-project/tools/system_walkthrough.py</code></li>
+    <li><code>python docs/it411-final-project/tools/capture_screenshots.py</code> (screens) and <code>python docs/it411-final-project/build_document.py</code> (this document)</li>
+  </ul>
+
+  <h1 data-toc="Appendix D. Traceability to Course Modules" style="margin-top:20pt">Appendix D. Traceability to Course Modules</h1>
+  <table>
+    <caption>Table D1. Where each module's content is used</caption>
+    <tr><th style="width:30%">Module</th><th>Used in this document</th></tr>
+    <tr><td>M1 Introduction to System Integration and Architecture</td><td>Integration approaches, lifecycle, challenges (Sections 2.1, 2.6); roles of architect and integration engineer (sign-off block)</td></tr>
+    <tr><td>M2 Organizational Context and Requirements</td><td>Overview, stakeholders, scenarios (Table 2), quality attributes (Section 1.3)</td></tr>
+    <tr><td>M3 Software Architecture and Design</td><td>4+1 views, style selection, trade-offs, design decisions, design patterns (Part I)</td></tr>
+    <tr><td>M4 Integration, Middleware and Technology Acquisition</td><td>Middleware patterns (Table 9), build versus subscribe evaluation (Decision D1), integration approach</td></tr>
+    <tr><td>M5 API Design, Scripting and Automation</td><td>REST, JSON, OpenAPI contract, status codes, versioning gap (Section 2.4); script practices (Section 4.3)</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

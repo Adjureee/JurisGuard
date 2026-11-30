@@ -1,0 +1,30 @@
+# Production Caddy site for a public host. setup_debian.sh replaces __DOMAIN__.
+# Caddy obtains and renews the HTTPS certificate by itself; ports 80 and 443 must
+# be reachable and the domain's DNS A record must point at this server.
+__DOMAIN__ {
+    encode gzip
+
+    request_body {
+        max_size 30MB
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+
+    # Only the API, authenticated profile pictures and the health check reach the
+    # backend. /docs and /openapi.json are not proxied, and /uploads has no static route.
+    @backend path /api/* /uploads/profiles/* /health
+    handle @backend {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle {
+        root * /opt/jurisguard/frontend/dist
+        try_files {path} /index.html
+        file_server
+    }
+}
