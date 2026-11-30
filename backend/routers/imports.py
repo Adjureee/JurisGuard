@@ -199,7 +199,9 @@ def register_import_routes(
                 row.get("_urban_column_present") or row.get("_rural_column_present")
             )
             client_values["source_row"] = row["_row_number"]
-            client_values["flags_reviewed"] = True
+            client_values["flags_reviewed"] = not any(
+                client_values[flag] not in (None, "") for flag in ("female", "senior", "cicl")
+            )
             client_values["possible_matches"] = []
             grouped[group_key]["clients"].append(client_values)
 
@@ -501,8 +503,7 @@ def register_import_routes(
                 )
                 continue
             if (
-                db.query(models.Case.case_id)
-                .join(models.IntakeRecord, models.Case.intake_id == models.IntakeRecord.intake_id)
+                db.query(models.IntakeRecord.intake_id)
                 .filter(models.IntakeRecord.control_no == control_no)
                 .first()
             ):
@@ -515,6 +516,7 @@ def register_import_routes(
             case_created_clients = case_linked_clients = 0
             try:
                 resolved_clients = []
+                seen_existing_client_ids: set[int] = set()
                 for client_data in clients:
                     if len(str(client_data.get("party_represented") or "")) > 100:
                         raise ValueError("Party Represented exceeds the 100-character limit.")
@@ -526,9 +528,13 @@ def register_import_routes(
                         raise ValueError("Review the Female, Senior, and CICL indicators before import.")
                     client_id = client_data.get("existing_client_id")
                     if client_id:
+                        existing_id = int(client_id)
+                        if existing_id in seen_existing_client_ids:
+                            raise ValueError("Duplicate existing client selected for the same case.")
+                        seen_existing_client_ids.add(existing_id)
                         existing_client = (
                             scoped_client_query(db, user)
-                            .filter(models.Client.client_id == int(client_id))
+                            .filter(models.Client.client_id == existing_id)
                             .first()
                         )
                         if not existing_client:
@@ -617,13 +623,14 @@ def register_import_routes(
                     case_created_clients += 1
                 primary_client = resolved_clients[0][0]
                 party = limit_text(resolved_clients[0][1].get("party_represented"), 100)
+                intake_party = limit_text(party, 50)
                 form_date = parse_date(received_raw)
                 intake = models.IntakeRecord(
                     client_id=primary_client.client_id,
                     interviewer_id=user.user_id,
                     control_no=control_no,
                     form_date=form_date,
-                    party_represented=party,
+                    party_represented=intake_party,
                     applicant_role=party,
                     nature_of_case=limit_text(entry.get("nature_of_case"), 50) if payload.case_type == "Civil" else None,
                 )
@@ -637,6 +644,15 @@ def register_import_routes(
                     )
                 )
                 normalized_status = normalize_case_status(status_raw)
+
+                def _clean_optional_text(raw_val: Any, max_len: int | None = None) -> str | None:
+                    text_val = str(raw_val or "").strip()
+                    if not text_val or text_val.upper() in {"NA", "N/A", "NONE"}:
+                        return None
+                    return limit_text(text_val, max_len) if max_len else text_val
+
+                confinement_date = parse_date(entry.get("date_of_confinement"))
+                detention_place = _clean_optional_text(entry.get("place_of_detention"), 255)
                 record = models.Case(
                     intake_id=intake.intake_id,
                     client_id=primary_client.client_id,
@@ -647,15 +663,15 @@ def register_import_routes(
                     cause_of_action=entry.get("cause_of_action"),
                     status_of_case=normalized_status,
                     case_status=normalized_status,
-                    last_action_taken=entry.get("last_action"),
-                    cause_of_termination=entry.get("cause_of_termination"),
+                    last_action_taken=_clean_optional_text(entry.get("last_action")),
+                    cause_of_termination=_clean_optional_text(entry.get("cause_of_termination")),
                     date_of_termination=parse_date(entry.get("date_of_termination")),
-                    date_of_confinement=parse_date(entry.get("date_of_confinement")),
-                    place_of_detention=limit_text(entry.get("place_of_detention"), 255),
+                    date_of_confinement=confinement_date,
+                    place_of_detention=detention_place,
                     incident_barangay=incident_barangay or None,
                     incident_city="Panabo City" if location_type or incident_barangay else None,
                     location_type=location_type or None,
-                    detained=bool(entry.get("date_of_confinement") or entry.get("place_of_detention")),
+                    detained=bool(confinement_date or detention_place),
                     pending_in_court=normalized_status == "Pending",
                     is_terminated=normalized_status == "Terminated",
                 )
@@ -693,11 +709,12 @@ def register_import_routes(
                 savepoint.rollback()
                 held += 1
                 failed += 1
-                reason = (
-                    str(exc)
-                    if isinstance(exc, ValueError)
-                    else "Database error; the case and its new clients were rolled back."
-                )
+                if isinstance(exc, HTTPException):
+                    reason = str(exc.detail)
+                elif isinstance(exc, ValueError):
+                    reason = str(exc)
+                else:
+                    reason = "Database error; the case and its new clients were rolled back."
                 failures.append({"control_no": control_no or "(missing)", "reason": reason[:240]})
 
         source_filename = Path(payload.source_filename or "").name[:255]

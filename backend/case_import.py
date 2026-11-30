@@ -4,11 +4,19 @@ from __future__ import annotations
 
 import io
 import re
+import zipfile
 from html.parser import HTMLParser
 from typing import Any
 
 
 MAX_WORKBOOK_BYTES = 15 * 1024 * 1024
+MAX_UNCOMPRESSED_XLSX_BYTES = 100 * 1024 * 1024
+MAX_ZIP_ENTRIES = 200
+MAX_WORKBOOK_SHEETS = 20
+MAX_WORKBOOK_ROWS = 20_000
+MAX_WORKBOOK_COLS = 100
+MAX_HTML_SPAN = 64
+MAX_HTML_CELLS = 500_000
 VALID_CIVIL_NATURES = frozenset({"Criminal", "Administrative", "Civil", "Labor", "Appeal"})
 
 
@@ -192,21 +200,40 @@ class _ExcelHtmlParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.tables: list[list[list[dict[str, Any]]]] = []
         self.table: list[list[dict[str, Any]]] | None = None
+        self.table_stack: list[list[list[dict[str, Any]]]] = []
         self.row: list[dict[str, Any]] | None = None
         self.cell: dict[str, Any] | None = None
+
+    @staticmethod
+    def _safe_span(raw: str | None) -> int:
+        if not raw:
+            return 1
+        try:
+            value = int(str(raw).strip())
+        except (TypeError, ValueError):
+            return 1
+        return max(1, min(MAX_HTML_SPAN, value))
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_map = dict(attrs)
         if tag == "table":
-            self.table = []
-        elif tag == "tr" and self.table is not None:
-            self.row = []
+            self.table_stack.append([])
+            self.row = None
+            self.cell = None
+        elif tag == "tr" and self.table_stack:
+            if len(self.table_stack[-1]) < MAX_WORKBOOK_ROWS:
+                self.row = []
+            else:
+                self.row = None
         elif tag in {"td", "th"} and self.row is not None:
-            self.cell = {
-                "text": [],
-                "rowspan": max(1, int(attrs_map.get("rowspan") or 1)),
-                "colspan": max(1, int(attrs_map.get("colspan") or 1)),
-            }
+            if len(self.row) < MAX_WORKBOOK_COLS:
+                self.cell = {
+                    "text": [],
+                    "rowspan": self._safe_span(attrs_map.get("rowspan")),
+                    "colspan": self._safe_span(attrs_map.get("colspan")),
+                }
+            else:
+                self.cell = None
 
     def handle_data(self, data: str) -> None:
         if self.cell is not None:
@@ -217,19 +244,24 @@ class _ExcelHtmlParser(HTMLParser):
             self.cell["value"] = " ".join("".join(self.cell["text"]).split()) or None
             self.row.append(self.cell)
             self.cell = None
-        elif tag == "tr" and self.table is not None and self.row is not None:
-            self.table.append(self.row)
+        elif tag == "tr" and self.table_stack and self.row is not None:
+            self.table_stack[-1].append(self.row)
             self.row = None
-        elif tag == "table" and self.table is not None:
-            if self.table:
-                self.tables.append(self.table)
-            self.table = None
+        elif tag == "table" and self.table_stack:
+            completed = self.table_stack.pop()
+            if completed:
+                self.tables.append(completed)
+            self.row = None
+            self.cell = None
 
 
 def _expand_html_table(table: list[list[dict[str, Any]]]) -> list[list[Any]]:
     grid: list[list[Any]] = []
     carry_spans: dict[int, tuple[Any, int]] = {}
+    total_cells = 0
     for row_index, cells in enumerate(table):
+        if row_index >= MAX_WORKBOOK_ROWS:
+            raise ValueError(f"Workbook exceeds the {MAX_WORKBOOK_ROWS:,}-row limit.")
         expanded: list[Any] = []
         column = 0
         pending_spans = carry_spans
@@ -237,7 +269,7 @@ def _expand_html_table(table: list[list[dict[str, Any]]]) -> list[list[Any]]:
 
         def fill_spans() -> None:
             nonlocal column
-            while column in pending_spans:
+            while column in pending_spans and column < MAX_WORKBOOK_COLS:
                 value, remaining = pending_spans.pop(column)
                 expanded.append(value)
                 if remaining > 1:
@@ -247,25 +279,37 @@ def _expand_html_table(table: list[list[dict[str, Any]]]) -> list[list[Any]]:
         fill_spans()
         for cell in cells:
             fill_spans()
+            if column >= MAX_WORKBOOK_COLS:
+                break
             value = cell["value"]
-            colspan, rowspan = cell["colspan"], cell["rowspan"]
+            colspan = min(cell["colspan"], MAX_WORKBOOK_COLS - column)
+            rowspan = cell["rowspan"]
             for _ in range(colspan):
+                if column >= MAX_WORKBOOK_COLS:
+                    break
                 if column in pending_spans:
                     fill_spans()
+                    if column >= MAX_WORKBOOK_COLS:
+                        break
                 expanded.append(value)
                 if rowspan > 1:
                     carry_spans[column] = (value, rowspan - 1)
                 column += 1
-        while pending_spans:
+        while pending_spans and column < MAX_WORKBOOK_COLS:
             next_column = min(pending_spans)
-            while column < next_column:
+            if next_column >= MAX_WORKBOOK_COLS:
+                break
+            while column < next_column and column < MAX_WORKBOOK_COLS:
                 expanded.append(None)
                 column += 1
             if column in pending_spans:
                 fill_spans()
-            else:
+            elif column < MAX_WORKBOOK_COLS:
                 expanded.append(None)
                 column += 1
+        total_cells += len(expanded)
+        if total_cells > MAX_HTML_CELLS:
+            raise ValueError("HTML workbook exceeds the maximum supported cell limit.")
         grid.append(expanded)
     return grid
 
@@ -282,32 +326,49 @@ def _zero_padded_contact(value: Any, number_format: str) -> Any:
     return value
 
 
+def _validate_xlsx_archive(content: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            infos = archive.infolist()
+            if len(infos) > MAX_ZIP_ENTRIES:
+                raise ValueError("The XLSX workbook contains too many archive entries.")
+            total_uncompressed = 0
+            for info in infos:
+                total_uncompressed += max(0, info.file_size)
+                if total_uncompressed > MAX_UNCOMPRESSED_XLSX_BYTES:
+                    raise ValueError("The XLSX workbook exceeds the uncompressed size limit.")
+    except zipfile.BadZipFile as exc:
+        raise ValueError("The XLSX workbook is corrupted or unsupported.") from exc
+
+
+def _decode_html_bytes(content: bytes) -> str:
+    try:
+        return content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return content.decode("cp1252", errors="replace")
+
+
 def read_workbook(content: bytes, filename: str) -> tuple[list[dict[str, Any]], int, str]:
     if not content:
         raise ValueError("The selected file is empty.")
     if len(content) > MAX_WORKBOOK_BYTES:
         raise ValueError("The file is larger than the 15 MB limit.")
-    prefix = content[:4096].lstrip(b"\xef\xbb\xbf\x00\t\r\n ").lower()
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    if prefix.startswith((b"<!doctype html", b"<html", b"<table")) or b"<table" in prefix[:1000]:
-        parser = _ExcelHtmlParser()
-        parser.feed(content.decode("utf-8-sig", errors="replace"))
-        candidate_rows = max(
-            (_expand_html_table(table) for table in parser.tables),
-            key=_header_score,
-            default=[],
-        )
-        rows, processed = _rows_to_records(candidate_rows)
-        return rows, processed, "HTML table"
 
     if content.startswith(b"PK\x03\x04"):
+        _validate_xlsx_archive(content)
+        workbook = None
         try:
             from openpyxl import load_workbook
 
             workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
             best_rows: list[list[Any]] = []
-            for sheet in workbook.worksheets:
-                raw_rows = list(sheet.iter_rows())
+            for sheet in workbook.worksheets[:MAX_WORKBOOK_SHEETS]:
+                raw_rows: list[tuple[Any, ...]] = []
+                for row_index, row in enumerate(sheet.iter_rows(max_col=MAX_WORKBOOK_COLS)):
+                    if row_index >= MAX_WORKBOOK_ROWS:
+                        raise ValueError(f"Workbook exceeds the {MAX_WORKBOOK_ROWS:,}-row limit.")
+                    raw_rows.append(row)
                 contact_column = next(
                     (
                         mapped["contact_no"]
@@ -335,29 +396,38 @@ def read_workbook(content: bytes, filename: str) -> tuple[list[dict[str, Any]], 
             raise ValueError("XLSX reading is unavailable. Install the backend requirements and retry.") from exc
         except Exception as exc:
             raise ValueError("The XLSX workbook is corrupted or unsupported.") from exc
+        finally:
+            if workbook is not None:
+                workbook.close()
 
     if content.startswith(bytes.fromhex("D0CF11E0A1B11AE1")):
+        workbook = None
         try:
             import xlrd
 
             workbook = xlrd.open_workbook(file_contents=content, on_demand=True)
             best_rows: list[list[Any]] = []
-            for sheet in workbook.sheets():
+            for sheet in workbook.sheets()[:MAX_WORKBOOK_SHEETS]:
+                if sheet.nrows > MAX_WORKBOOK_ROWS:
+                    raise ValueError(f"Workbook exceeds the {MAX_WORKBOOK_ROWS:,}-row limit.")
                 contact_column = next(
                     (
                         mapped["contact_no"]
                         for row_index in range(min(sheet.nrows, 40))
-                        if (mapped := _mapped_header([cell.value for cell in sheet.row(row_index)])).get("contact_no") is not None
+                        if (mapped := _mapped_header([cell.value for cell in sheet.row(row_index)[:MAX_WORKBOOK_COLS]])).get("contact_no") is not None
                     ),
                     None,
                 )
                 candidate = []
                 for row_index in range(sheet.nrows):
                     values = []
-                    row_cells = sheet.row(row_index)
+                    row_cells = sheet.row(row_index)[:MAX_WORKBOOK_COLS]
                     for column_index, cell in enumerate(row_cells):
                         if cell.ctype == xlrd.XL_CELL_DATE:
-                            values.append(xlrd.xldate.xldate_as_datetime(cell.value, workbook.datemode))
+                            try:
+                                values.append(xlrd.xldate.xldate_as_datetime(cell.value, workbook.datemode))
+                            except (ValueError, OverflowError, xlrd.xldate.XLDateError):
+                                values.append(None)
                         elif column_index == contact_column and cell.ctype == xlrd.XL_CELL_NUMBER:
                             try:
                                 xf = workbook.xf_list[cell.xf_index]
@@ -378,5 +448,20 @@ def read_workbook(content: bytes, filename: str) -> tuple[list[dict[str, Any]], 
             raise
         except Exception as exc:
             raise ValueError("The legacy XLS workbook is corrupted or unsupported.") from exc
+        finally:
+            if workbook is not None:
+                workbook.release_resources()
+
+    prefix = content[:4096].lstrip(b"\xef\xbb\xbf\x00\t\r\n ").lower()
+    if prefix.startswith((b"<!doctype html", b"<html", b"<table")) or b"<table" in prefix[:1000]:
+        parser = _ExcelHtmlParser()
+        parser.feed(_decode_html_bytes(content))
+        candidate_rows = max(
+            (_expand_html_table(table) for table in parser.tables),
+            key=_header_score,
+            default=[],
+        )
+        rows, processed = _rows_to_records(candidate_rows)
+        return rows, processed, "HTML table"
 
     raise ValueError(f"The file contents are not a supported Excel workbook (.{extension or 'unknown'}).")

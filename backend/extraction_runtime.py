@@ -70,16 +70,19 @@ class ExtractionWorker:
     def _stop(self):
         process, connection = self._process, self._connection
         self._process = self._connection = None
-        if process is not None:
-            if process.is_alive():
-                process.terminate()
-            process.join(timeout=2)
-            if process.is_alive():
-                process.kill()
+        try:
+            if process is not None:
+                if process.is_alive():
+                    process.terminate()
                 process.join(timeout=2)
-            process.close()
-        if connection is not None:
-            connection.close()
+                if process.is_alive():
+                    process.kill()
+                    process.join(timeout=2)
+                if not process.is_alive():
+                    process.close()
+        finally:
+            if connection is not None:
+                connection.close()
 
     def _start(self):
         if self._process is not None and self._process.is_alive():
@@ -165,7 +168,11 @@ async def extract_document(path, mode="auto", target="full", is_disconnected=Non
         return await pending
     except BaseException:
         cancel.set()
-        # The supervisor will stop the child. Consume its eventual exception if
-        # the ASGI request itself was cancelled before the supervisor returned.
+        # Give the supervisor a brief moment to stop the child so open handles
+        # on temporary decrypted scans close cleanly before temp-dir cleanup.
+        try:
+            await asyncio.wait({pending}, timeout=2.5)
+        except BaseException:
+            pass
         pending.add_done_callback(lambda future: None if future.cancelled() else future.exception())
         raise

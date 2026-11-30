@@ -41,3 +41,44 @@ def verify_image(path: Path, extension: str) -> None:
             image.load()
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:
         raise HTTPException(status_code=400, detail="Invalid or corrupt image.") from exc
+
+
+def verify_pdf(path: Path, max_pages: int = 8, max_pixels: int = 40_000_000) -> int:
+    """Reject non-PDFs, corrupt/encrypted PDFs, and PDFs exceeding page or pixel limits."""
+    try:
+        with path.open("rb") as handle:
+            header = handle.read(1024)
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail="Invalid or unreadable PDF.") from exc
+    if b"%PDF-" not in header:
+        raise HTTPException(status_code=400, detail="File is not a valid PDF document.")
+    try:
+        import pypdfium2 as pdfium
+    except ImportError as exc:
+        raise HTTPException(status_code=503, detail="Local PDF validation is unavailable.") from exc
+    try:
+        pdf = pdfium.PdfDocument(str(path))
+        try:
+            page_count = len(pdf)
+            if page_count < 1 or page_count > max_pages:
+                raise HTTPException(
+                    status_code=400 if page_count < 1 else 413,
+                    detail=f"PDF must contain 1 to {max_pages} pages.",
+                )
+            for index in range(page_count):
+                page = pdf[index]
+                try:
+                    width, height = page.get_size()
+                    if width <= 0 or height <= 0:
+                        raise HTTPException(status_code=400, detail="Invalid or corrupt PDF.")
+                    if width * height * 4 > max_pixels:
+                        raise HTTPException(status_code=413, detail="PDF page exceeds the pixel limit.")
+                finally:
+                    page.close()
+            return page_count
+        finally:
+            pdf.close()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid, encrypted, or corrupt PDF.") from exc

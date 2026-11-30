@@ -217,7 +217,7 @@ def register_case_and_client_routes(
             raise
         except Exception as exc:
             db.rollback()
-            raise HTTPException(status_code=422, detail=f"Invalid client payload: {exc}") from exc
+            raise HTTPException(status_code=422, detail="Invalid client payload.") from exc
         commit_or_client_error(db, "create")
         db.refresh(client)
         return get_client_payload(client)
@@ -237,7 +237,7 @@ def register_case_and_client_routes(
             raise
         except Exception as exc:
             db.rollback()
-            raise HTTPException(status_code=422, detail=f"Invalid client update payload: {exc}") from exc
+            raise HTTPException(status_code=422, detail="Invalid client update payload.") from exc
         write_audit(
             db,
             user.user_id,
@@ -258,7 +258,18 @@ def register_case_and_client_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        query = scoped_case_query(db, user)
+        query = scoped_case_query(db, user).options(
+            joinedload(models.Case.intake).selectinload(models.IntakeRecord.representatives),
+            joinedload(models.Case.intake).selectinload(models.IntakeRecord.adverse_parties),
+            joinedload(models.Case.client).selectinload(models.Client.details),
+            joinedload(models.Case.client).selectinload(models.Client.classification),
+            selectinload(models.Case.participants)
+            .joinedload(models.CaseClient.client)
+            .selectinload(models.Client.details),
+            selectinload(models.Case.participants)
+            .joinedload(models.CaseClient.client)
+            .selectinload(models.Client.classification),
+        )
         if case_type != "All":
             query = query.filter(models.Case.case_type == case_type)
         records = query.order_by(models.Case.last_updated.desc()).all()
@@ -324,7 +335,7 @@ def register_case_and_client_routes(
         date_column = func.coalesce(models.IntakeRecord.form_date, models.Case.last_updated)
         if date_from:
             query = query.filter(date_column >= datetime.combine(date_from, time.min))
-        if date_to:
+        if date_to and date_to < date.max:
             query = query.filter(date_column < datetime.combine(date_to + timedelta(days=1), time.min))
 
         total = query.order_by(None).count()
@@ -409,7 +420,18 @@ def register_case_and_client_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        query = scoped_case_query(db, user).filter(
+        query = scoped_case_query(db, user).options(
+            joinedload(models.Case.intake).selectinload(models.IntakeRecord.representatives),
+            joinedload(models.Case.intake).selectinload(models.IntakeRecord.adverse_parties),
+            joinedload(models.Case.client).selectinload(models.Client.details),
+            joinedload(models.Case.client).selectinload(models.Client.classification),
+            selectinload(models.Case.participants)
+            .joinedload(models.CaseClient.client)
+            .selectinload(models.Client.details),
+            selectinload(models.Case.participants)
+            .joinedload(models.CaseClient.client)
+            .selectinload(models.Client.classification),
+        ).filter(
             (models.Case.is_terminated.is_(True)) | (models.Case.status_of_case == "Terminated")
         )
         if case_type != "All":
@@ -531,6 +553,8 @@ def register_case_and_client_routes(
 
             client_representatives: dict[str, dict[str, Any]] = {}
             for entry in payload.client_representatives or []:
+                if not isinstance(entry, dict):
+                    raise HTTPException(status_code=422, detail="Representative entry must be an object.")
                 participant_id = str(entry.get("client_id") or "")
                 if participant_id not in {str(value) for value in participant_ids}:
                     raise HTTPException(
@@ -727,7 +751,7 @@ def register_case_and_client_routes(
             raise
         except ValueError as exc:
             db.rollback()
-            raise HTTPException(status_code=422, detail=f"Invalid case payload: {exc}") from exc
+            raise HTTPException(status_code=422, detail="Invalid case payload.") from exc
         except SQLAlchemyError as exc:
             db.rollback()
             raise HTTPException(
@@ -753,9 +777,11 @@ def register_case_and_client_routes(
         try:
             apply_case_payload(record, payload)
         except HTTPException:
+            db.rollback()
             raise
         except Exception as exc:
-            raise HTTPException(status_code=422, detail=f"Invalid case update payload: {exc}") from exc
+            db.rollback()
+            raise HTTPException(status_code=422, detail="Invalid case update payload.") from exc
         actor_name = user.full_name or user.email or user.username
         case_type = normalize_case_type(getattr(record, "case_type", "Criminal"))
         if created_by_user_id and created_by_user_id != user.user_id:
@@ -857,22 +883,36 @@ def register_case_and_client_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        record = ensure_case_access(db.get(models.Case, case_id), user)
+        locked_record = (
+            db.query(models.Case)
+            .filter(models.Case.case_id == case_id)
+            .with_for_update()
+            .first()
+        )
+        record = ensure_case_access(locked_record, user)
+        if record.is_terminated or (record.status_of_case or "").lower() == "terminated":
+            raise HTTPException(status_code=409, detail="Case is already terminated")
+        reason = payload.termination_reason.strip()
+        if not reason:
+            raise HTTPException(status_code=422, detail="Termination reason is required")
+        previous_status = record.status_of_case
         created_by_user_id = record.intake.interviewer_id if record.intake else None
         terminated_at = parse_date(payload.date_terminated, datetime.now()) or datetime.now()
         record.status_of_case = "Terminated"
         record.case_status = "Terminated"
         record.is_terminated = True
+        record.pending_in_court = False
         record.terminated_at = terminated_at
         record.date_of_termination = terminated_at
-        record.termination_reason = payload.termination_reason
-        record.cause_of_termination = payload.termination_reason
-        record.termination_remarks = payload.final_remarks
-        record.remarks = payload.final_remarks
-        record.resolution_type = payload.resolution_type
+        record.termination_reason = reason
+        record.cause_of_termination = reason
+        if payload.final_remarks is not None:
+            record.termination_remarks = payload.final_remarks
+            record.remarks = payload.final_remarks
+        record.resolution_type = limit_text(payload.resolution_type, 100)
         record.terminated_by = user.user_id
-        record.handled_by = payload.handled_by or user.full_name or user.email or user.username
-        record.supporting_document_path = payload.supporting_document_path
+        record.handled_by = limit_text(payload.handled_by or user.full_name or user.email or user.username, 255)
+        record.supporting_document_path = limit_text(payload.supporting_document_path, 500)
         record.last_updated = datetime.now()
         actor_name = user.full_name or user.email or user.username
         case_type = normalize_case_type(getattr(record, "case_type", "Criminal"))
@@ -883,7 +923,17 @@ def register_case_and_client_routes(
             )
         else:
             description = f"{actor_name} terminated {case_type} Case #{record.case_id}"
+        db.add(
+            models.CaseHistory(
+                case_id=record.case_id,
+                updated_by=user.user_id,
+                previous_status=previous_status,
+                new_status="Terminated",
+                action_taken="Case terminated",
+                remarks=reason,
+            )
+        )
         write_audit(db, user.user_id, "Terminate Case", "case", description, str(record.case_id), request)
-        db.commit()
+        commit_or_case_error(db, "terminate")
         db.refresh(record)
         return get_case_payload(record)

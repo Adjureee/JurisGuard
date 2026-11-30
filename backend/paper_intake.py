@@ -143,9 +143,9 @@ def trim_neighbor_label(value, key):
     and bounding boxes remain unchanged for attorney review.
     """
     next_labels = {
-        'name': r'(?:Edad|Age)\s*:?',
-        'age': r'Sex\s*:?',
-        'sex': r'C(?:iv[iIl]{1,2}|iil)\s+S[tl]a[tl]us\s*:?',
+        'name': r'\b(?:Edad|Age)\s*:?',
+        'age': r'\bSex\s*:?',
+        'sex': r'\bC(?:iv[iIl]{1,2}|iil)\s+S[tl]a[tl]us\s*:?',
     }
     pattern = next_labels.get(key)
     if not pattern or not value:
@@ -200,11 +200,11 @@ def extract_page_two_fields(text: str) -> dict:
             kept.append(line)
         return '\n'.join(kept).strip()
 
-    def between(start_pat: str, end_pat: str | None) -> str:
-        start = re.search(start_pat, text, re.I)
+    def between(start_pat: str, end_pat: str | None, source: str = text) -> str:
+        start = re.search(start_pat, source, re.I)
         if not start:
             return ''
-        rest = text[start.end():]
+        rest = source[start.end():]
         if end_pat:
             end = re.search(end_pat, rest, re.I)
             if end:
@@ -232,7 +232,7 @@ def extract_page_two_fields(text: str) -> dict:
 
     sec_d = between(r'\bVIII\s*[-.]\s*D[.\s]+PENDING\s+IN\s+COURT[^\n]*', r'\bFOSS\.F\.003\b')
     if sec_d:
-        title_block = between(r'Title\s+of\s+the\s+Case\s+and\s+Docket\s+No\.?\s*:?', r'Court\s*/\s*Body\s*/\s*Tribunal')
+        title_block = between(r'Title\s+of\s+the\s+Case\s+and\s+Docket\s+No\.?\s*:?', r'Court\s*/\s*Body\s*/\s*Tribunal', sec_d)
         if title_block:
             draft['title_and_docket_no'] = clean_lines(title_block, (r'FOSS\.F\.003',))
         court_m = re.search(r'Court\s*/\s*Body\s*/\s*Tribunal\s+where\s+pending\s*:?(.*)', sec_d, re.I | re.S)

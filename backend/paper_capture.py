@@ -47,8 +47,15 @@ def load_capture(path: str | Path) -> np.ndarray:
         except Exception as exc:
             raise PaperCropError('Could not render the PDF for crop review. Choose Process the whole page or upload an image.') from exc
     else:
-        with Image.open(path) as source:
-            image = ImageOps.exif_transpose(source).convert('RGB')
+        try:
+            with Image.open(path) as source:
+                if source.width * source.height > 40_000_000:
+                    raise PaperCropError('The scan exceeds the crop review pixel limit.')
+                image = ImageOps.exif_transpose(source).convert('RGB')
+        except PaperCropError:
+            raise
+        except Exception as exc:
+            raise PaperCropError('Could not read the uploaded image for crop review.') from exc
     if image.width * image.height > 40_000_000:
         raise PaperCropError('The scan exceeds the crop review pixel limit.')
     return cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
@@ -66,8 +73,11 @@ def detect_document(image: np.ndarray) -> dict:
     """Suggest a page only when all four edges are inside the camera frame."""
     height, width = image.shape[:2]
     default = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]
+    if height < 2 or width < 2:
+        return {'corners': default, 'confidence': 'uncertain',
+                'warning': 'All four paper edges were not found inside the frame. Check the corners, or reposition and retake the sheet.'}
     scale = min(1.0, 1400 / max(width, height))
-    small = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    small = cv2.resize(image, (max(1, round(width * scale)), max(1, round(height * scale))), interpolation=cv2.INTER_AREA)
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
     edges = cv2.Canny(blurred, 45, 135)
@@ -168,7 +178,7 @@ def rectify(image: np.ndarray, corners: list[list[float]], rotation: int = 0) ->
 def preview_data_url(page: np.ndarray) -> str:
     height, width = page.shape[:2]
     scale = min(1.0, 1400 / max(width, height))
-    preview = cv2.resize(page, (round(width*scale), round(height*scale)), interpolation=cv2.INTER_AREA) if scale < 1 else page
+    preview = cv2.resize(page, (max(1, round(width*scale)), max(1, round(height*scale))), interpolation=cv2.INTER_AREA) if scale < 1 else page
     success, encoded = cv2.imencode('.jpg', preview, [cv2.IMWRITE_JPEG_QUALITY, 83])
     if not success:
         raise PaperCropError('Could not create the crop preview.')
@@ -306,6 +316,8 @@ def build_ocr_image(source_path: str | Path, plan: dict, output_path: str | Path
         regions.append((key, title, y1, y2, page[y1:y2]))
     band_height = max(70, round(page_width * .022))
     total_height = sum(region[4].shape[0] for region in regions) + band_height*3
+    if page_width * total_height > 40_000_000:
+        raise PaperCropError('Selected sections exceed the OCR pixel limit.')
     canvas = np.full((total_height, page_width, 3), 255, dtype=np.uint8)
     segments = []
     cursor = 0

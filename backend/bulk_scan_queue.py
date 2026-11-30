@@ -135,8 +135,16 @@ def process_bulk_batch(
             document = db.get(models.Document, item.document_id) if item and item.document_id else None
             if batch is None or item is None:
                 break
+            if batch.status == "cancelled":
+                item.status = "cancelled"
+                item.updated_at = datetime.now()
+                if document is not None and document.ocr_status == "PROCESSING":
+                    document.ocr_status = "FAILED"
+                _refresh_batch_counters(db, batch)
+                db.commit()
+                continue
 
-            if error_msg is not None or extracted is None:
+            if error_msg is not None or extracted is None or document is None:
                 item.status = "failed"
                 item.error_message = error_msg or "Local OCR extraction failed."
                 item.updated_at = datetime.now()
@@ -146,41 +154,57 @@ def process_bulk_batch(
                 db.commit()
                 continue
 
-            public_extracted = public_extraction_payload(extracted)
-            public_extracted.setdefault("diagnostics", {})["image_preparation"] = {
-                "original_retained": True,
-                "selected_copy": False,
-            }
-            existing_meta = (
-                db.query(models.ExtractedMetadata)
-                .filter_by(document_id=document.document_id)
-                .first()
-            )
-            if existing_meta is None:
-                db.add(
-                    models.ExtractedMetadata(
-                        document_id=document.document_id,
-                        extracted_json=public_extracted,
-                        verification_status="PENDING",
-                    )
+            try:
+                public_extracted = public_extraction_payload(extracted)
+                public_extracted.setdefault("diagnostics", {})["image_preparation"] = {
+                    "original_retained": True,
+                    "selected_copy": False,
+                }
+                existing_meta = (
+                    db.query(models.ExtractedMetadata)
+                    .filter_by(document_id=document.document_id)
+                    .first()
                 )
-            else:
-                existing_meta.extracted_json = public_extracted
-                existing_meta.verification_status = "PENDING"
+                if existing_meta is None:
+                    db.add(
+                        models.ExtractedMetadata(
+                            document_id=document.document_id,
+                            extracted_json=public_extracted,
+                            verification_status="PENDING",
+                        )
+                    )
+                else:
+                    existing_meta.extracted_json = public_extracted
+                    existing_meta.verification_status = "PENDING"
 
-            draft_id = store_draft_fn(db, document.document_id, public_extracted)
-            ocr_status = ocr_status_for_result(public_extracted)
-            document.ocr_status = ocr_status
-            item.draft_id = draft_id
-            if ocr_status == "FAILED":
-                item.status = "failed"
-                item.error_message = "No readable text could be extracted locally. Review or retake the scan."
-            else:
-                item.status = "completed"
-                item.error_message = None
-            item.updated_at = datetime.now()
-            _refresh_batch_counters(db, batch)
-            db.commit()
+                draft_id = store_draft_fn(db, document.document_id, public_extracted)
+                ocr_status = ocr_status_for_result(public_extracted)
+                document.ocr_status = ocr_status
+                item.draft_id = draft_id
+                if ocr_status == "FAILED":
+                    item.status = "failed"
+                    item.error_message = "No readable text could be extracted locally. Review or retake the scan."
+                else:
+                    item.status = "completed"
+                    item.error_message = None
+                item.updated_at = datetime.now()
+                _refresh_batch_counters(db, batch)
+                db.commit()
+            except Exception:
+                db.rollback()
+                batch = db.get(models.BulkScanBatch, batch_id)
+                item = db.get(models.BulkScanItem, item_id)
+                document = db.get(models.Document, item.document_id) if item and item.document_id else None
+                if item is not None:
+                    item.status = "failed"
+                    item.error_message = "Could not persist local extraction draft. Retry or review manually."
+                    item.updated_at = datetime.now()
+                if document is not None:
+                    document.ocr_status = "FAILED"
+                if batch is not None:
+                    _refresh_batch_counters(db, batch)
+                db.commit()
+                continue
 
         db.expire_all()
         batch = db.get(models.BulkScanBatch, batch_id)
@@ -210,6 +234,23 @@ def process_bulk_batch(
                     None,
                 )
             db.commit()
+    except Exception:
+        try:
+            db.rollback()
+            batch = db.get(models.BulkScanBatch, batch_id)
+            if batch is not None and batch.status in {"queued", "processing"}:
+                now = datetime.now()
+                for row in db.query(models.BulkScanItem).filter_by(batch_id=batch_id, status="processing").all():
+                    row.status = "failed"
+                    row.error_message = "Bulk scan processing interrupted unexpectedly. Retry this sheet."
+                    row.updated_at = now
+                _refresh_batch_counters(db, batch)
+                batch.status = "completed_with_errors" if batch.completed_files > 0 else "failed"
+                batch.updated_at = now
+                db.commit()
+        except Exception:
+            db.rollback()
+        raise
     finally:
         db.close()
 
@@ -229,11 +270,14 @@ class BulkScanCoordinator:
         self._lock = threading.Lock()
         self._condition = threading.Condition(self._lock)
         self._queue: deque[tuple[str, dict]] = deque()
+        self._queued_ids: set[str] = set()
         self._thread: threading.Thread | None = None
 
     def enqueue(self, batch_id: str, **kwargs) -> None:
         with self._condition:
-            self._queue.append((batch_id, kwargs))
+            if batch_id not in self._queued_ids:
+                self._queue.append((batch_id, kwargs))
+                self._queued_ids.add(batch_id)
             if self._thread is None or not self._thread.is_alive():
                 self._thread = threading.Thread(target=self._run_loop, name="jurisguard-bulk-ocr", daemon=True)
                 self._thread.start()
@@ -245,8 +289,10 @@ class BulkScanCoordinator:
                 while not self._queue:
                     self._condition.wait(timeout=30.0)
                     if not self._queue:
+                        self._thread = None
                         return
                 batch_id, kwargs = self._queue.popleft()
+                self._queued_ids.discard(batch_id)
             try:
                 process_bulk_batch(batch_id, **kwargs)
             except Exception:

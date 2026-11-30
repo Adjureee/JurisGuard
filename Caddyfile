@@ -6,6 +6,16 @@ https://localhost:8443 {
     bind 127.0.0.1
     tls internal
 
+    request_body {
+        max_size 30MB
+    }
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+
     @backend path /api/* /uploads/profiles/*
     handle @backend {
         reverse_proxy 127.0.0.1:8000

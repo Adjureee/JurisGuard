@@ -1,7 +1,7 @@
 import json
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 import models
 from schemas import ApprovalUpdatePayload, ResolveClientOwnerPayload
@@ -134,7 +134,7 @@ def register_admin_routes(
         _: models.User = Depends(admin_user),
         db: Session = Depends(get_db),
     ):
-        query = db.query(models.User).order_by(models.User.created_at.desc())
+        query = db.query(models.User).options(joinedload(models.User.role)).order_by(models.User.created_at.desc())
         if approval_status:
             query = query.filter(models.User.approval_status == approval_status)
         return [user_to_admin(user) for user in query.all()]
@@ -157,6 +157,8 @@ def register_admin_routes(
         user = db.get(models.User, user_id)
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
+        if user.user_id == current.user_id and payload.approval_status != "approved":
+            raise HTTPException(status_code=400, detail="Administrators cannot revoke their own account approval")
         user.approval_status = payload.approval_status
         action = "Update Approval"
         if payload.approval_status == "approved":

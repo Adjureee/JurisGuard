@@ -180,7 +180,10 @@ def detect_page_boxes(image, entries, page=1, diagnostics=None):
     if not (0<=x1<x2<=image.width and 0<=y1<y2<=image.height) or row.get('engine_score',1)<.85:
         return unknown('checkbox_row_unreliable')
     row_entries=[e for e in entries if abs((e['bbox'][1]+e['bbox'][3]-y1-y2)/2)<height*.8]
-    row_text=' '.join(e['text'] for e in sorted(row_entries,key=lambda e:e['bbox'][0]))
+    contacts=[e['bbox'][0] for e in row_entries if re.search(r'Contact',e['text'],re.I) and e['bbox'][0]>x2]
+    contact_x=min(contacts) if contacts else None
+    left_row_entries=[e for e in row_entries if contact_x is None or e['bbox'][0]<contact_x]
+    row_text=' '.join(e['text'] for e in sorted(left_row_entries,key=lambda e:e['bbox'][0]))
     row_text=re.sub(r'\bOo(?=Hindi\b)','Oo ',row_text,flags=re.I)
     row_text=re.sub(r'\bYes(?=No\b)','Yes ',row_text,flags=re.I)
     oo=re.search(r'\b(?:Oo|Yes)\b',row_text,re.I)
@@ -189,8 +192,7 @@ def detect_page_boxes(image, entries, page=1, diagnostics=None):
         return unknown('printed_choices_unreliable')
     # The actual PAO form prints Oo/Yes then Hindi/No. One label may be absent from
     # OCR because a tick touches it; require both physical box frames instead.
-    contacts=[e['bbox'][0] for e in row_entries if re.search(r'Contact',e['text'],re.I) and e['bbox'][0]>x2]
-    right=min(image.width,int(x2+height*1.5),int(min(contacts)) if contacts else image.width)
+    right=min(image.width,int(x2+height*1.5),int(contact_x) if contact_x is not None else image.width)
     roi=(max(0,int(x1)),max(0,int(y1-height*.35)),right,min(image.height,int(y2+height*.35)))
     if roi[0]>=roi[2] or roi[1]>=roi[3]:return unknown('cropped_checkbox_row')
     candidates=_box_candidates(image,roi,height)

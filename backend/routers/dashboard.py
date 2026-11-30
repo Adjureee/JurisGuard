@@ -18,7 +18,7 @@ def apply_termination_date_filters(query, parse_date, date_from: str | None = No
     if from_date:
         query = query.filter(termination_date >= from_date)
     to_date = parse_date(date_to)
-    if to_date:
+    if to_date and (to_date.year, to_date.month, to_date.day) < (9999, 12, 31):
         query = query.filter(termination_date < to_date + timedelta(days=1))
     return query
 
@@ -77,7 +77,7 @@ def register_dashboard_routes(
         if client_from:
             client_range_query = client_range_query.filter(models.Client.created_at >= client_from)
         client_to = parse_date(date_to)
-        if client_to:
+        if client_to and (client_to.year, client_to.month, client_to.day) < (9999, 12, 31):
             client_range_query = client_range_query.filter(models.Client.created_at < client_to + timedelta(days=1))
         clients_in_range = client_range_query.count()
         range_query = apply_case_date_filters(scoped_case_query(db, user), date_from, date_to)
@@ -177,7 +177,10 @@ def register_dashboard_routes(
     ):
         from client_hotspots import client_hotspots
 
-        return client_hotspots(analytics_client_query(db, user, date_from, date_to).all(), barangay_centroids)[0]
+        return client_hotspots(
+            analytics_client_query(db, user, date_from, date_to).options(joinedload(models.Client.details)).all(),
+            barangay_centroids,
+        )[0]
 
     @app.get("/api/dashboard/heatmap")
     def dashboard_heatmap(
@@ -188,7 +191,10 @@ def register_dashboard_routes(
     ):
         from client_hotspots import client_hotspots
 
-        stats, points = client_hotspots(analytics_client_query(db, user, date_from, date_to).all(), barangay_centroids)
+        stats, points = client_hotspots(
+            analytics_client_query(db, user, date_from, date_to).options(joinedload(models.Client.details)).all(),
+            barangay_centroids,
+        )
         return {"center": panabo_center, "points": points, "barangays": stats}
 
     @app.get("/api/dashboard/terminated-cases")
@@ -256,7 +262,7 @@ def register_dashboard_routes(
         start, end = parse_date(date_from), parse_date(date_to)
         if start:
             query = query.filter(models.Document.uploaded_at >= start)
-        if end:
+        if end and (end.year, end.month, end.day) < (9999, 12, 31):
             query = query.filter(models.Document.uploaded_at < end + timedelta(days=1))
         rows = query.order_by(models.Document.uploaded_at.desc()).all()
         total = len(rows)
@@ -328,7 +334,13 @@ def register_dashboard_routes(
             elif record.client_id:
                 client_ids.append(record.client_id)
         client_ids = list(dict.fromkeys(client_ids))
-        clients = db.query(models.Client).filter(models.Client.client_id.in_(client_ids[:20])).all() if client_ids else []
+        clients = (
+            db.query(models.Client)
+            .filter(models.Client.deleted_at.is_(None), models.Client.client_id.in_(client_ids[:20]))
+            .all()
+            if client_ids
+            else []
+        )
         return {
             "assigned_cases": len(cases),
             "cases_created_today": len(created_today),

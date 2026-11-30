@@ -96,6 +96,7 @@ def register_intake_routes(
 
     @app.post("/api/pao-intakes/prepare-camera")
     async def prepare_camera_image(file: UploadFile = File(...), user: models.User = Depends(current_user)):
+        from tempfile import TemporaryDirectory
         from camera_preparation import prepare_capture
 
         extension = Path(file.filename or "").suffix.lower()
@@ -104,15 +105,14 @@ def register_intake_routes(
             or file.content_type not in document_content_types.get(extension, set())
         ):
             raise HTTPException(400, "Camera review requires a JPG, PNG or WEBP capture.")
-        source = upload_dir / f"{uuid.uuid4()}-camera{extension}"
-        try:
-            save_bounded_upload(file.file, source, max_document_bytes)
-            verify_image(source, extension)
-            return await asyncio.to_thread(prepare_capture, source)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        finally:
-            source.unlink(missing_ok=True)
+        with TemporaryDirectory(prefix="jurisguard-camera-") as directory:
+            source = Path(directory) / f"{uuid.uuid4()}-camera{extension}"
+            try:
+                save_bounded_upload(file.file, source, max_document_bytes)
+                verify_image(source, extension)
+                return await asyncio.to_thread(prepare_capture, source)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
 
     @app.get("/api/pao-intakes/documents/{document_id}")
     def paper_intake_scan(
@@ -122,7 +122,11 @@ def register_intake_routes(
         db: Session = Depends(get_db),
     ):
         location, media_type = authorized_paper_document(document_id, user, db)
-        headers = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+        headers = {
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox",
+        }
         response = (
             Response(read_archived_document(location), media_type=media_type, headers=headers)
             if location.suffix == ".enc"
@@ -150,23 +154,30 @@ def register_intake_routes(
         if media_type != "application/pdf":
             raise HTTPException(400, "Page preview requires a PDF")
         source = read_archived_document(location) if location.suffix == ".enc" else str(location)
-        with pdfium.PdfDocument(source) as document:
-            page_count = len(document)
-            if page_number > len(document):
-                raise HTTPException(404, "Page not found")
-            page = document[page_number - 1]
-            try:
-                if page.get_width() * page.get_height() * 4 > 40_000_000:
-                    raise HTTPException(413, "Page is too large to preview. Open the original scan.")
-                bitmap = page.render(scale=2)
+        try:
+            with pdfium.PdfDocument(source) as document:
+                page_count = len(document)
+                if page_count > 8:
+                    raise HTTPException(413, "PDF exceeds the maximum supported page count.")
+                if page_number > page_count:
+                    raise HTTPException(404, "Page not found")
+                page = document[page_number - 1]
                 try:
-                    image = bitmap.to_pil()
-                    output = io.BytesIO()
-                    image.save(output, format="PNG")
+                    if page.get_width() * page.get_height() * 4 > 40_000_000:
+                        raise HTTPException(413, "Page is too large to preview. Open the original scan.")
+                    bitmap = page.render(scale=2)
+                    try:
+                        image = bitmap.to_pil()
+                        output = io.BytesIO()
+                        image.save(output, format="PNG")
+                    finally:
+                        bitmap.close()
                 finally:
-                    bitmap.close()
-            finally:
-                page.close()
+                    page.close()
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(422, "PDF is corrupt or cannot be rendered.") from exc
         write_audit(
             db,
             user.user_id,
@@ -482,77 +493,81 @@ def register_intake_routes(
             raise HTTPException(400, "Crop review requires a JPG, PNG, WEBP, or single-page PDF scan.")
         if rotation not in (0, 90, 180, 270):
             raise HTTPException(422, "Choose a quarter-turn rotation.")
-        source = upload_dir / f"{uuid.uuid4()}{extension}"
-        page_file = upload_dir / f"{uuid.uuid4()}-crop-preview.jpg"
-        extract_fn = get_extract_document()
-        try:
-            save_bounded_upload(file.file, source, max_document_bytes)
-            if extension != ".pdf":
-                verify_image(source, extension)
-            image = await asyncio.to_thread(load_capture, source)
-            detected = await asyncio.to_thread(detect_document, image)
-            corners = detected["corners"]
-            if corners_json:
-                try:
-                    raw_corners = json.loads(corners_json)
-                    corners = validate_plan(
-                        {
-                            "corners": raw_corners,
-                            "rotation": rotation,
-                            "sections": {"part_ii": [0.2, 0.6], "part_iia": [0.6, 0.9]},
-                            "document_reviewed": True,
-                            "sections_reviewed": True,
-                        }
-                    )["corners"]
-                except (json.JSONDecodeError, PaperCropError) as exc:
-                    raise HTTPException(422, str(exc)) from exc
-            page, _ = await asyncio.to_thread(rectify, image, corners, rotation)
-            import cv2
+        from tempfile import TemporaryDirectory
 
-            if not cv2.imwrite(str(page_file), page, [cv2.IMWRITE_JPEG_QUALITY, 93]):
-                raise PaperCropError("Could not prepare the preview.")
-            warnings = []
+        extract_fn = get_extract_document()
+        with TemporaryDirectory(prefix="jurisguard-crop-") as directory:
+            source = Path(directory) / f"{uuid.uuid4()}{extension}"
+            page_file = Path(directory) / f"{uuid.uuid4()}-crop-preview.jpg"
             try:
-                headings = await extract_fn(
-                    str(page_file),
-                    "offline",
-                    "paper_boundaries",
-                    is_disconnected=request.is_disconnected,
-                )
-                positions = headings.get("headings", {})
-                warnings.extend(headings.get("warnings") or [])
-            except (ExtractionBusy, ExtractionTimeout, ExtractionWorkerError, ExtractionCancelled):
-                positions = {}
-                warnings.append("Automatic heading detection was unavailable. Set both section boundaries manually.")
-            sections = suggest_sections(positions, page.shape[0])
-            if detected["confidence"] == "uncertain" and not corners_json:
-                warnings.append(detected["warning"])
-            if sections["confidence"] == "uncertain":
-                warnings.append(sections["warning"])
-            return {
-                "document": {
-                    "corners": corners,
-                    "confidence": "manual" if corners_json else detected["confidence"],
-                    "warning": detected["warning"] if not corners_json else "Check the adjusted page before OCR.",
-                },
-                "rotation": rotation,
-                "original_size": [image.shape[1], image.shape[0]],
-                "page": {"width": page.shape[1], "height": page.shape[0], "preview": preview_data_url(page)},
-                "original_preview": preview_data_url(image) if extension == ".pdf" else None,
-                "sections": sections,
-                "headings_found": {
-                    key: key in positions
-                    for key in ("applicant_personal_circumstances", "representative_personal_circumstances", "end")
-                },
-                "warnings": warnings,
-            }
-        except HTTPException:
-            raise
-        except PaperCropError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        finally:
-            source.unlink(missing_ok=True)
-            page_file.unlink(missing_ok=True)
+                save_bounded_upload(file.file, source, max_document_bytes)
+                if extension == ".pdf":
+                    from upload_validation import verify_pdf
+
+                    verify_pdf(source, max_pages=1)
+                else:
+                    verify_image(source, extension)
+                image = await asyncio.to_thread(load_capture, source)
+                detected = await asyncio.to_thread(detect_document, image)
+                corners = detected["corners"]
+                if corners_json:
+                    try:
+                        raw_corners = json.loads(corners_json)
+                        corners = validate_plan(
+                            {
+                                "corners": raw_corners,
+                                "rotation": rotation,
+                                "sections": {"part_ii": [0.2, 0.6], "part_iia": [0.6, 0.9]},
+                                "document_reviewed": True,
+                                "sections_reviewed": True,
+                            }
+                        )["corners"]
+                    except (json.JSONDecodeError, PaperCropError) as exc:
+                        raise HTTPException(422, str(exc)) from exc
+                page, _ = await asyncio.to_thread(rectify, image, corners, rotation)
+                import cv2
+
+                if not cv2.imwrite(str(page_file), page, [cv2.IMWRITE_JPEG_QUALITY, 93]):
+                    raise PaperCropError("Could not prepare the preview.")
+                warnings = []
+                try:
+                    headings = await extract_fn(
+                        str(page_file),
+                        "offline",
+                        "paper_boundaries",
+                        is_disconnected=request.is_disconnected,
+                    )
+                    positions = headings.get("headings", {})
+                    warnings.extend(headings.get("warnings") or [])
+                except (ExtractionBusy, ExtractionTimeout, ExtractionWorkerError, ExtractionCancelled):
+                    positions = {}
+                    warnings.append("Automatic heading detection was unavailable. Set both section boundaries manually.")
+                sections = suggest_sections(positions, page.shape[0])
+                if detected["confidence"] == "uncertain" and not corners_json:
+                    warnings.append(detected["warning"])
+                if sections["confidence"] == "uncertain":
+                    warnings.append(sections["warning"])
+                return {
+                    "document": {
+                        "corners": corners,
+                        "confidence": "manual" if corners_json else detected["confidence"],
+                        "warning": detected["warning"] if not corners_json else "Check the adjusted page before OCR.",
+                    },
+                    "rotation": rotation,
+                    "original_size": [image.shape[1], image.shape[0]],
+                    "page": {"width": page.shape[1], "height": page.shape[0], "preview": preview_data_url(page)},
+                    "original_preview": preview_data_url(image) if extension == ".pdf" else None,
+                    "sections": sections,
+                    "headings_found": {
+                        key: key in positions
+                        for key in ("applicant_personal_circumstances", "representative_personal_circumstances", "end")
+                    },
+                    "warnings": warnings,
+                }
+            except HTTPException:
+                raise
+            except PaperCropError as exc:
+                raise HTTPException(422, str(exc)) from exc
 
     MAX_BULK_SCAN_FILES = 20
 
@@ -605,8 +620,17 @@ def register_intake_routes(
             ],
         }
 
-    def _authorized_bulk_batch(batch_id: str, user: models.User, db: Session) -> models.BulkScanBatch:
-        batch = db.get(models.BulkScanBatch, batch_id)
+    def _authorized_bulk_batch(
+        batch_id: str,
+        user: models.User,
+        db: Session,
+        *,
+        for_update: bool = False,
+    ) -> models.BulkScanBatch:
+        query = db.query(models.BulkScanBatch).filter(models.BulkScanBatch.batch_id == batch_id)
+        if for_update:
+            query = query.with_for_update()
+        batch = query.first()
         if batch is None:
             raise HTTPException(404, "Bulk scan batch not found")
         if not is_admin(user) and batch.created_by != user.user_id:
@@ -709,7 +733,11 @@ def register_intake_routes(
                 file_location = file_location.with_suffix(extension + ".enc")
             try:
                 save_bounded_upload(upload.file, original_location, max_document_bytes)
-                if extension != ".pdf":
+                if extension == ".pdf":
+                    from upload_validation import verify_pdf
+
+                    verify_pdf(original_location)
+                else:
                     verify_image(original_location, extension)
                 if cipher is not None:
                     encrypt_document(original_location, file_location, cipher)
@@ -788,7 +816,7 @@ def register_intake_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        batch = _authorized_bulk_batch(batch_id, user, db)
+        batch = _authorized_bulk_batch(batch_id, user, db, for_update=True)
         now = datetime.now()
         if batch.status in {"queued", "processing"}:
             batch.status = "cancelled"
@@ -815,7 +843,9 @@ def register_intake_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        batch = _authorized_bulk_batch(batch_id, user, db)
+        batch = _authorized_bulk_batch(batch_id, user, db, for_update=True)
+        if batch.status in {"queued", "processing"}:
+            raise HTTPException(409, "Wait for the current bulk scan batch to finish or cancel it before retrying.")
         now = datetime.now()
         requeued = 0
         for item in db.query(models.BulkScanItem).filter_by(batch_id=batch_id).all():

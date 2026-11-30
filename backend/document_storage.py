@@ -10,6 +10,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 def document_cipher() -> AESGCM | None:
     encoded_key = os.getenv("DOCUMENT_ENCRYPTION_KEY", "").strip()
     if not encoded_key:
+        if os.getenv("REQUIRE_DOCUMENT_ENCRYPTION", "false").strip().lower() in {"true", "1", "yes"}:
+            raise RuntimeError("DOCUMENT_ENCRYPTION_KEY is required when REQUIRE_DOCUMENT_ENCRYPTION is enabled")
         return None
     try:
         key = base64.b64decode(encoded_key, altchars=b"-_", validate=True)

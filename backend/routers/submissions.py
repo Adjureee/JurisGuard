@@ -119,11 +119,20 @@ def register_submission_routes(
         submission_id: int,
         user: models.User,
         db: Session,
+        *,
+        for_update: bool = False,
     ) -> models.CaseSubmission:
-        submission = db.get(models.CaseSubmission, submission_id)
+        query = db.query(models.CaseSubmission).filter(models.CaseSubmission.submission_id == submission_id)
+        if for_update:
+            query = query.with_for_update()
+        submission = query.first()
         if not submission:
             raise HTTPException(status_code=404, detail="Submission not found")
-        if is_admin(user) or submission.staff_id == user.user_id:
+        if is_admin(user):
+            if submission.status == "Draft":
+                raise HTTPException(status_code=404, detail="Submission not found")
+            return submission
+        if submission.staff_id == user.user_id:
             return submission
         raise HTTPException(status_code=403, detail="Submission access denied")
 
@@ -133,16 +142,10 @@ def register_submission_routes(
         date_from: datetime,
         date_to: datetime,
     ) -> list[models.Case]:
-        end = date_to + timedelta(days=1)
-        return (
-            scoped_case_query(db, user)
-            .filter(
-                models.IntakeRecord.form_date >= date_from,
-                models.IntakeRecord.form_date < end,
-            )
-            .order_by(models.IntakeRecord.form_date.asc(), models.Case.case_id.asc())
-            .all()
-        )
+        query = scoped_case_query(db, user).filter(models.IntakeRecord.form_date >= date_from)
+        if (date_to.year, date_to.month, date_to.day) < (9999, 12, 31):
+            query = query.filter(models.IntakeRecord.form_date < date_to + timedelta(days=1))
+        return query.order_by(models.IntakeRecord.form_date.asc(), models.Case.case_id.asc()).all()
 
     def populate_submission_items(
         db: Session,
@@ -289,7 +292,7 @@ def register_submission_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        submission = ensure_submission_access(submission_id, user, db)
+        submission = ensure_submission_access(submission_id, user, db, for_update=True)
         if is_admin(user) or submission.status != "Draft":
             raise HTTPException(status_code=403, detail="Only staff can edit draft submissions")
         date_from = parse_date(payload.date_from)
@@ -327,7 +330,7 @@ def register_submission_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        submission = ensure_submission_access(submission_id, user, db)
+        submission = ensure_submission_access(submission_id, user, db, for_update=True)
         if is_admin(user) or submission.status != "Draft":
             raise HTTPException(status_code=403, detail="Only draft submissions can be submitted by staff")
         submission.status = "Submitted"
@@ -353,7 +356,7 @@ def register_submission_routes(
         user: models.User = Depends(admin_user),
         db: Session = Depends(get_db),
     ):
-        submission = ensure_submission_access(submission_id, user, db)
+        submission = ensure_submission_access(submission_id, user, db, for_update=True)
         ensure_latest_submission_version(db, submission)
         status = normalize_submission_status(submission.status)
         if status in {"Submitted", "Resubmitted"}:
@@ -381,7 +384,10 @@ def register_submission_routes(
         user: models.User = Depends(admin_user),
         db: Session = Depends(get_db),
     ):
-        submission = ensure_submission_access(submission_id, user, db)
+        comments = payload.comments.strip()
+        if not comments:
+            raise HTTPException(status_code=422, detail="Correction comments are required")
+        submission = ensure_submission_access(submission_id, user, db, for_update=True)
         ensure_latest_submission_version(db, submission)
         status = normalize_submission_status(submission.status)
         if status not in {"Submitted", "Under Review", "Correction Required", "Resubmitted"}:
@@ -389,7 +395,7 @@ def register_submission_routes(
         submission.status = "Correction Required"
         submission.reviewed_by = user.user_id
         submission.updated_at = datetime.now()
-        db.add(models.SubmissionFeedback(submission_id=submission.submission_id, reviewer_id=user.user_id, comments=payload.comments))
+        db.add(models.SubmissionFeedback(submission_id=submission.submission_id, reviewer_id=user.user_id, comments=comments))
         write_audit(
             db,
             user.user_id,
@@ -410,7 +416,7 @@ def register_submission_routes(
         user: models.User = Depends(admin_user),
         db: Session = Depends(get_db),
     ):
-        submission = ensure_submission_access(submission_id, user, db)
+        submission = ensure_submission_access(submission_id, user, db, for_update=True)
         ensure_latest_submission_version(db, submission)
         status = normalize_submission_status(submission.status)
         if status not in {"Submitted", "Under Review", "Correction Required", "Resubmitted"}:
@@ -440,16 +446,24 @@ def register_submission_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        source = ensure_submission_access(submission_id, user, db)
+        source = ensure_submission_access(submission_id, user, db, for_update=True)
+        group_id = case_submission_group_id(source)
+        if group_id != source.submission_id:
+            db.query(models.CaseSubmission).filter(
+                models.CaseSubmission.submission_id == group_id
+            ).with_for_update().first()
         ensure_latest_submission_version(db, source)
         source_status = normalize_submission_status(source.status)
         if is_admin(user) or source.staff_id != user.user_id or source_status != "Correction Required":
             raise HTTPException(status_code=403, detail="Only corrected staff submissions can be resubmitted")
-        date_from = parse_date(payload.date_from) or source.date_from
-        date_to = parse_date(payload.date_to) or source.date_to
+        parsed_from = parse_date(payload.date_from)
+        parsed_to = parse_date(payload.date_to)
+        if (payload.date_from and parsed_from is None) or (payload.date_to and parsed_to is None):
+            raise HTTPException(status_code=422, detail="Valid coverage dates are required")
+        date_from = parsed_from or source.date_from
+        date_to = parsed_to or source.date_to
         if date_to < date_from:
             raise HTTPException(status_code=422, detail="End date cannot be before start date")
-        group_id = case_submission_group_id(source)
         latest_version = latest_submission_version(db, source)
         submission = models.CaseSubmission(
             staff_id=user.user_id,

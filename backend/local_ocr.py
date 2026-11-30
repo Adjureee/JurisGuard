@@ -7,6 +7,7 @@ download behavior. This module never calls a network service or production DB.
 from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
+import math
 import os
 import time
 from dataclasses import dataclass, field
@@ -211,6 +212,7 @@ class LocalOCR:
             paddle_version = version("paddlepaddle")
             if not paddleocr_version.startswith("3.") or not paddle_version.startswith("3."):
                 raise OfflineOCRError("PaddleOCR 3.x and PaddlePaddle 3.x are required for PP-OCRv6.")
+            os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
             import paddleocr
 
             if not str(paddleocr.__version__).startswith("3."):
@@ -312,10 +314,17 @@ class LocalOCR:
                         raise OfflineOCRError(f"PDF must contain 1 to {self.max_pages} pages.")
                     for index in range(count):
                         page = pdf[index]
-                        width, height = page.get_size()
-                        if width * height * 4 > self.max_pixels:
-                            raise OfflineOCRError("Rendered PDF page exceeds the pixel limit.")
-                        image = page.render(scale=2).to_pil().convert("RGB")
+                        try:
+                            width, height = page.get_size()
+                            if width * height * 4 > self.max_pixels:
+                                raise OfflineOCRError("Rendered PDF page exceeds the pixel limit.")
+                            bitmap = page.render(scale=2)
+                            try:
+                                image = bitmap.to_pil().convert("RGB")
+                            finally:
+                                bitmap.close()
+                        finally:
+                            page.close()
                         if image.width * image.height > self.max_pixels:
                             raise OfflineOCRError("Rendered PDF page exceeds the pixel limit.")
                         yield index + 1, image
@@ -330,10 +339,14 @@ class LocalOCR:
         else:
             try:
                 with Image.open(path) as source:
+                    if source.width * source.height > self.max_pixels:
+                        raise OfflineOCRError("Image exceeds the pixel limit.")
                     image = ImageOps.exif_transpose(source)
                     if image.width * image.height > self.max_pixels:
                         raise OfflineOCRError("Image exceeds the pixel limit.")
                     yield 1, image.convert("RGB")
+            except OfflineOCRError:
+                raise
             except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
                 raise OfflineOCRError("Image is corrupt or unsupported.") from exc
 
@@ -357,16 +370,17 @@ class LocalOCR:
             if target == "client" and source_height > source_width:
                 top = round(source_height * .29)
                 bottom = round(source_height * .45)
-                original = original.crop((0, top, source_width, bottom))
-                offset_y = top
-                region_name = "applicant_block"
+                if bottom > top:
+                    original = original.crop((0, top, source_width, bottom))
+                    offset_y = top
+                    region_name = "applicant_block"
             working = original
             if max(working.size) > self.max_dimension:
                 scale = self.max_dimension / max(working.size)
                 working = working.resize((max(1, round(working.width * scale)), max(1, round(working.height * scale))), Image.Resampling.LANCZOS)
             gray = np.asarray(working.convert("L"))
-            contrast = float(gray.std())
-            if contrast < 2.0:
+            contrast = float(gray.std()) if gray.size else 0.0
+            if math.isnan(contrast) or contrast < 2.0:
                 warnings.append(f"Page {page_number}: image appears blank or unreadable.")
                 continue
             if contrast < 12.0:
@@ -411,13 +425,15 @@ class LocalOCR:
                     # small checkbox marks. Re-read original RGB pixels.
                     crop = original.crop((x1, top, x2, bottom))
                     factor = min(2.0, self.max_dimension / max(crop.size))
-                    crop = crop.resize((round(crop.width*factor), round(crop.height*factor)), Image.Resampling.LANCZOS)
+                    crop = crop.resize((max(1, round(crop.width*factor)), max(1, round(crop.height*factor))), Image.Resampling.LANCZOS)
                     if _bool_env("LOCAL_OCR_SUPPRESS_RULES", True):
                         from paper_capture import suppress_horizontal_rules
                         crop = suppress_horizontal_rules(crop)
+                    previous_failure = self._paddle_failure
                     try:
                         refined = self._paddle_page(crop, page_number)
                     except OfflineOCRError:
+                        self._paddle_failure = previous_failure
                         warnings.append(f"Page {page_number}: intake refinement failed; first-pass OCR preserved.")
                         break
                     for item in refined:

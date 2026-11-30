@@ -7,7 +7,7 @@ import os
 import secrets
 import struct
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import quote
@@ -54,6 +54,7 @@ from schemas import (
     AuditLogPayload,
     CasePayload,
     ClientPayload,
+    PresenceHeartbeatPayload,
     RegisterPayload,
     RegisterResponse,
 )
@@ -61,6 +62,7 @@ from upload_validation import save_bounded_upload, verify_image
 
 
 models.Base.metadata.create_all(bind=engine)
+ensure_schema_compatibility()
 for _case_list_index in (
     models.IntakeRecord.__table__.indexes,
     models.Case.__table__.indexes,
@@ -138,7 +140,6 @@ class MfaVerifyPayload(BaseModel):
     code: str
 
 
-ensure_schema_compatibility()
 seed_roles()
 
 
@@ -377,13 +378,22 @@ def staff_client_ids(db: Session, user: models.User) -> set[int]:
         .all()
         if row[0] is not None
     }
+    participant_ids = {
+        row[0]
+        for row in db.query(models.CaseClient.client_id)
+        .join(models.Case, models.CaseClient.case_id == models.Case.case_id)
+        .join(models.IntakeRecord, models.Case.intake_id == models.IntakeRecord.intake_id)
+        .filter(models.IntakeRecord.interviewer_id == user.user_id)
+        .all()
+        if row[0] is not None
+    }
     owned_ids = {
         row[0]
         for row in db.query(models.Client.client_id)
         .filter(models.Client.created_by_user_id == user.user_id)
         .all()
     }
-    return intake_ids | owned_ids
+    return intake_ids | participant_ids | owned_ids
 
 
 def scoped_client_query(db: Session, user: models.User):
@@ -427,7 +437,9 @@ def parse_date(value: Any, fallback: datetime | None = None) -> datetime | None:
     if value in (None, ""):
         return fallback
     if isinstance(value, datetime):
-        return value
+        return value.replace(tzinfo=None) if value.tzinfo is not None else value
+    if isinstance(value, date):
+        return datetime(value.year, value.month, value.day)
     if isinstance(value, str):
         value = value.strip()
         try:
@@ -435,7 +447,7 @@ def parse_date(value: Any, fallback: datetime | None = None) -> datetime | None:
         except ValueError:
             pass
 
-        for date_format in ("%m/%d/%Y", "%m-%d-%Y", "%d/%m/%Y", "%d-%m-%Y"):
+        for date_format in ("%m/%d/%Y", "%m-%d-%Y", "%d/%m/%Y", "%d-%m-%Y", "%d-%b-%Y", "%b %d, %Y", "%B %d, %Y"):
             try:
                 return datetime.strptime(value, date_format)
             except ValueError:
@@ -1162,6 +1174,11 @@ def apply_case_payload(record: models.Case, payload: CasePayload) -> None:
     record.cause_of_action = case_data.get("cause_of_action")
     record.facts_of_case = case_data.get("facts_of_case")
     record.pending_in_court = normalized_status == "Pending"
+    record.is_terminated = normalized_status == "Terminated"
+    if record.is_terminated:
+        record.terminated_at = record.terminated_at or parse_date(case_data.get("date_of_termination")) or datetime.now()
+    else:
+        record.terminated_at = None
     record.cause_of_termination = case_data.get("cause_of_termination")
     record.date_of_termination = parse_date(case_data.get("date_of_termination"))
     record.assigned_pao = case_data.get("assigned_pao")
@@ -1192,12 +1209,14 @@ def write_audit(
         .scalar()
     )
     timestamp = datetime.now(timezone.utc)
+    safe_target_entity = target_entity[:50] if target_entity is not None else None
+    safe_entity_id = entity_id[:100] if entity_id is not None else None
     hash_payload = "|".join(
         [
             str(user_id or ""),
             action[:50],
-            target_entity or "",
-            entity_id or "",
+            safe_target_entity or "",
+            safe_entity_id or "",
             description or "",
             extraction_mode or "",
             fallback_reason or "",
@@ -1209,10 +1228,10 @@ def write_audit(
     row = models.AuditLog(
         user_id=user_id,
         action=action[:50],
-        target_entity=target_entity,
+        target_entity=safe_target_entity,
         timestamp=timestamp,
         description=description,
-        entity_id=entity_id,
+        entity_id=safe_entity_id,
         ip_address=request.client.host if request and request.client else None,
         extraction_mode=extraction_mode,
         fallback_reason=fallback_reason,
@@ -1232,7 +1251,7 @@ def analytics_client_query(db, user, date_from=None, date_to=None):
     start, end = parse_date(date_from), parse_date(date_to)
     if start:
         query = query.filter(models.Client.created_at >= start)
-    if end:
+    if end and (end.year, end.month, end.day) < (9999, 12, 31):
         query = query.filter(models.Client.created_at < end + timedelta(days=1))
     return query
 
@@ -1242,7 +1261,7 @@ def apply_case_date_filters(query, date_from: str | None = None, date_to: str | 
     if from_date:
         query = query.filter(case_date_column() >= from_date)
     to_date = parse_date(date_to)
-    if to_date:
+    if to_date and (to_date.year, to_date.month, to_date.day) < (9999, 12, 31):
         query = query.filter(case_date_column() < to_date + timedelta(days=1))
     return query
 
@@ -1255,10 +1274,10 @@ def read_root():
 @app.get("/health")
 def health_check(db: Session = Depends(get_db)):
     try:
-        user_count = db.query(models.User).count()
-        return {"status": "Database is connected!", "total users": user_count}
+        db.execute(text("SELECT 1"))
+        return {"status": "ok"}
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Database Connection failed: {str(exc)}") from exc
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
 
 
 @app.get("/api/dashboard/case-categories")
@@ -1292,9 +1311,46 @@ def dashboard_case_categories(
     return categories
 
 
+def _validate_employee_id_path(raw: str) -> str:
+    value = raw.strip()
+    lowered = value.lower()
+    if not value:
+        raise HTTPException(status_code=422, detail="Employee ID evidence is required")
+    if lowered.startswith(("http://", "https://", "javascript:", "vbscript:", "file:", "//")):
+        raise HTTPException(status_code=422, detail="External URLs are not allowed for employee ID evidence")
+    if lowered.startswith("data:"):
+        allowed_prefixes = (
+            "data:image/png;base64,",
+            "data:image/jpeg;base64,",
+            "data:image/jpg;base64,",
+            "data:image/webp;base64,",
+        )
+        if not lowered.startswith(allowed_prefixes):
+            raise HTTPException(status_code=422, detail="Employee ID image must be PNG, JPEG, or WEBP")
+        return value
+    if value.startswith("/uploads/profiles/") or value.startswith("local-employee-id://"):
+        if ".." in value or any(ch in value for ch in ("\r", "\n", "\x00")):
+            raise HTTPException(status_code=422, detail="Invalid employee ID reference")
+        return value
+    if "://" in value or any(ch in value for ch in ("<", ">", "\r", "\n", "\x00")):
+        raise HTTPException(status_code=422, detail="Invalid employee ID reference")
+    return value[:500]
+
+
 @app.post("/api/auth/register", response_model=RegisterResponse)
 def register(payload: RegisterPayload, request: Request, db: Session = Depends(get_db)):
     email = payload.email.lower().strip()
+    full_name = payload.full_name.strip()
+    if not full_name:
+        raise HTTPException(status_code=422, detail="Full name is required")
+    if "@" not in email or "." not in email.split("@", 1)[1] or any(ch.isspace() for ch in email):
+        raise HTTPException(status_code=422, detail="A valid email address is required")
+    if request is not None and request.client is not None:
+        source_attempts.consume(request.client.host)
+    auth_attempts.consume(f"register:{email}")
+    safe_employee_id_path = _validate_employee_id_path(payload.employee_id_path)
+
+    db.execute(text("SELECT pg_advisory_xact_lock(7264821)"))
     existing_user = (
         db.query(models.User)
         .filter((models.User.email == email) | (models.User.username == email))
@@ -1302,13 +1358,18 @@ def register(payload: RegisterPayload, request: Request, db: Session = Depends(g
     )
     if existing_user:
         if existing_user.approval_status == "rejected":
-            existing_user.role_id = role_id(db, "user")
-            existing_user.full_name = payload.full_name.strip()
+            if existing_user.last_login_at is not None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="This account cannot be overwritten. Please contact the administrator.",
+                )
+            existing_user.role_id = role_id(db, "staff")
+            existing_user.full_name = full_name
             existing_user.password_hash = hash_password(payload.password)
             existing_user.approval_status = "pending"
             existing_user.is_active = True
-            existing_user.profile_picture_path = payload.employee_id_path
-            existing_user.profile_completed = bool(payload.full_name.strip())
+            existing_user.profile_picture_path = safe_employee_id_path
+            existing_user.profile_completed = bool(full_name)
             existing_user.mfa_enabled = False
             existing_user.mfa_secret = None
             write_audit(
@@ -1332,7 +1393,6 @@ def register(payload: RegisterPayload, request: Request, db: Session = Depends(g
             )
         raise HTTPException(status_code=400, detail="Email is already registered")
 
-    db.execute(text("SELECT pg_advisory_xact_lock(7264821)"))
     is_first_user = db.query(models.User).count() == 0
     if is_first_user:
         configured_key = os.getenv("ADMIN_BOOTSTRAP_KEY", "")
@@ -1344,12 +1404,12 @@ def register(payload: RegisterPayload, request: Request, db: Session = Depends(g
         role_id=role_id(db, "admin" if is_first_user else "staff"),
         username=make_username(email),
         email=email,
-        full_name=payload.full_name.strip(),
+        full_name=full_name,
         password_hash=hash_password(payload.password),
         approval_status="approved" if is_first_user else "pending",
         is_active=True,
-        profile_picture_path=payload.employee_id_path,
-        profile_completed=bool(payload.full_name.strip()),
+        profile_picture_path=safe_employee_id_path,
+        profile_completed=bool(full_name),
     )
     db.add(user)
     db.flush()
@@ -1446,6 +1506,8 @@ def logout_access_token(
     user: models.User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
+    from sqlalchemy.exc import IntegrityError as _IntegrityError
+
     payload_segment = token.split(".", 1)[0]
     expiry = int(json.loads(b64url_decode(payload_segment))["exp"])
     db.add(
@@ -1456,8 +1518,42 @@ def logout_access_token(
         )
     )
     write_audit(db, user.user_id, "Logout", "user", "Session revoked", str(user.user_id), request)
-    db.commit()
+    try:
+        db.commit()
+    except _IntegrityError:
+        db.rollback()
     return {"message": "Signed out"}
+
+
+@app.post("/api/presence/heartbeat")
+def update_presence_heartbeat(
+    payload: PresenceHeartbeatPayload,
+    token: str = Depends(oauth2_scheme),
+    user: models.User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    token_expiry = int(json.loads(b64url_decode(token.split(".", 1)[0]))["exp"])
+    expires_at = datetime.fromtimestamp(token_expiry, timezone.utc).replace(tzinfo=None)
+    update_fields: dict[str, Any] = {"last_seen_at": now, "expires_at": expires_at}
+    if payload.interacting:
+        update_fields["last_interaction_at"] = now
+    statement = pg_insert(models.UserPresence).values(
+        token_hash=token_hash,
+        user_id=user.user_id,
+        last_seen_at=now,
+        last_interaction_at=now if payload.interacting else None,
+        expires_at=expires_at,
+    ).on_conflict_do_update(
+        index_elements=[models.UserPresence.token_hash],
+        set_=update_fields,
+    )
+    db.execute(statement)
+    db.commit()
+    return {"accepted": True}
 
 
 @app.post("/api/auth/me/mfa/setup", response_model=MfaSetupResponse)
@@ -1519,8 +1615,8 @@ def get_profile_image(
         raise HTTPException(status_code=404, detail="Profile image not found")
     if viewer.user_id != owner.user_id and not is_admin(viewer):
         raise HTTPException(status_code=403, detail="Profile image access denied")
-    location = PROFILE_UPLOAD_DIR / filename
-    if not location.is_file():
+    location = (PROFILE_UPLOAD_DIR / filename).resolve()
+    if not location.is_relative_to(PROFILE_UPLOAD_DIR.resolve()) or not location.is_file():
         raise HTTPException(status_code=404, detail="Profile image not found")
     return FileResponse(location, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
@@ -1586,6 +1682,7 @@ async def upload_document(
     new_document = None
     file_location = None
     processing_location = None
+    processing_dir = None
     plaintext_dir = None
     try:
         from tempfile import TemporaryDirectory
@@ -1632,12 +1729,16 @@ async def upload_document(
             file_location = file_location.with_suffix(extension + ".enc")
 
         save_bounded_upload(file.file, original_location, MAX_DOCUMENT_BYTES)
-        if extension != ".pdf":
-            try:
+        try:
+            if extension == ".pdf":
+                from upload_validation import verify_pdf
+
+                verify_pdf(original_location)
+            else:
                 verify_image(original_location, extension)
-            except HTTPException:
-                original_location.unlink(missing_ok=True)
-                raise
+        except HTTPException:
+            original_location.unlink(missing_ok=True)
+            raise
 
         processing = None
         if crop_plan:
@@ -1645,7 +1746,8 @@ async def upload_document(
                 raise HTTPException(400, "Use one PAO image preparation method at a time.")
             from paper_capture import PaperCropError, build_ocr_image
 
-            processing_location = UPLOAD_DIR / f"{uuid.uuid4()}-paper-crop.jpg"
+            processing_dir = TemporaryDirectory(prefix="jurisguard-ocr-proc-")
+            processing_location = Path(processing_dir.name) / f"{uuid.uuid4()}-paper-crop.jpg"
             try:
                 plan = json.loads(crop_plan)
                 processing = await asyncio.to_thread(build_ocr_image, original_location, plan, processing_location)
@@ -1658,7 +1760,8 @@ async def upload_document(
                 or ocr_image.content_type not in DOCUMENT_CONTENT_TYPES.get(processing_extension, set())
             ):
                 raise HTTPException(status_code=400, detail="The selected OCR image must be a JPG, PNG, or WEBP image.")
-            processing_location = UPLOAD_DIR / f"{uuid.uuid4()}-ocr{processing_extension}"
+            processing_dir = TemporaryDirectory(prefix="jurisguard-ocr-proc-")
+            processing_location = Path(processing_dir.name) / f"{uuid.uuid4()}-ocr{processing_extension}"
             save_bounded_upload(ocr_image.file, processing_location, MAX_DOCUMENT_BYTES)
             verify_image(processing_location, processing_extension)
 
@@ -1736,9 +1839,12 @@ async def upload_document(
         if new_document is None and file_location is not None:
             file_location.unlink(missing_ok=True)
         if new_document is not None:
-            new_document.ocr_status = "FAILED"
-            db.add(new_document)
-            db.commit()
+            try:
+                new_document.ocr_status = "FAILED"
+                db.add(new_document)
+                db.commit()
+            except Exception:
+                db.rollback()
         if isinstance(exc, asyncio.CancelledError):
             raise
         if isinstance(exc, ExtractionBusy):
@@ -1752,9 +1858,20 @@ async def upload_document(
         raise HTTPException(status_code=500, detail="Document extraction failed. Review server diagnostics.") from exc
     finally:
         if processing_location is not None:
-            processing_location.unlink(missing_ok=True)
+            try:
+                processing_location.unlink(missing_ok=True)
+            except OSError:
+                pass
+        if processing_dir is not None:
+            try:
+                processing_dir.cleanup()
+            except OSError:
+                pass
         if plaintext_dir is not None:
-            plaintext_dir.cleanup()
+            try:
+                plaintext_dir.cleanup()
+            except OSError:
+                pass
 
 
 register_reminder_routes(
@@ -1977,7 +2094,7 @@ def _filtered_audit_log_query(
     if from_date:
         query = query.filter(models.AuditLog.timestamp >= from_date)
     to_date = parse_date(date_to)
-    if to_date:
+    if to_date and (to_date.year, to_date.month, to_date.day) < (9999, 12, 31):
         query = query.filter(models.AuditLog.timestamp < to_date + timedelta(days=1))
     if normalized_search:
         escaped_search = (

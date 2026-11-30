@@ -12,7 +12,12 @@ def address_barangay(address, references):
     # Require the city explicitly: identical barangay names exist elsewhere.
     if ' panabo ' not in text:
         return 'Unspecified'
-    matches = [name for name in references if ' ' + normalize(name) + ' ' in text]
+    matched_by_norm = {}
+    for name in references:
+        norm = normalize(name)
+        if norm and ' ' + norm + ' ' in text and norm not in matched_by_norm:
+            matched_by_norm[norm] = name
+    matches = list(matched_by_norm.values())
     return matches[0] if len(matches) == 1 else 'Unspecified'
 
 

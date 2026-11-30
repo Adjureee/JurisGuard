@@ -100,13 +100,52 @@ def register_transfer_routes(
         }
 
     def transfer_report_access(report: models.CaseTransferReport, user: models.User) -> bool:
-        return is_admin(user) or report.from_user_id == user.user_id or report.to_user_id == user.user_id
+        if is_admin(user) or report.from_user_id == user.user_id:
+            return True
+        return report.to_user_id == user.user_id and report.status != "Draft"
 
-    def ensure_transfer_access(report_id: int, user: models.User, db: Session) -> models.CaseTransferReport:
-        report = db.get(models.CaseTransferReport, report_id)
+    def ensure_transfer_access(
+        report_id: int,
+        user: models.User,
+        db: Session,
+        *,
+        for_update: bool = False,
+    ) -> models.CaseTransferReport:
+        query = db.query(models.CaseTransferReport).filter(models.CaseTransferReport.report_id == report_id)
+        if for_update:
+            query = query.with_for_update()
+        report = query.first()
         if not report or not transfer_report_access(report, user):
             raise HTTPException(status_code=404, detail="Transfer report not found")
         return report
+
+    def parse_admin_entries(raw_entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        parsed: list[dict[str, Any]] = []
+        for raw in raw_entries:
+            if not isinstance(raw, dict):
+                raise HTTPException(status_code=422, detail="Administrative entry must be an object")
+            section = str(raw.get("section") or "").strip().upper()
+            if section not in {"ADMIN 1", "ADMIN 2", "ADMIN 3"}:
+                raise HTTPException(status_code=422, detail="Administrative section must be ADMIN 1, ADMIN 2, or ADMIN 3")
+            try:
+                row_number = int(raw.get("row_number") or 1)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=422, detail="Administrative entry row_number must be an integer") from exc
+            if row_number < 1:
+                raise HTTPException(status_code=422, detail="Administrative entry row_number must be at least 1")
+            parsed.append(
+                {
+                    "section": section,
+                    "row_number": row_number,
+                    "control_no": str(raw.get("control_no"))[:50] if raw.get("control_no") not in (None, "") else None,
+                    "title_of_case": str(raw.get("title_of_case"))[:255] if raw.get("title_of_case") not in (None, "") else None,
+                    "docket_no": str(raw.get("docket_no"))[:50] if raw.get("docket_no") not in (None, "") else None,
+                    "date_received": parse_date(raw.get("date_received")),
+                    "status_of_case": str(raw.get("status_of_case"))[:100] if raw.get("status_of_case") not in (None, "") else None,
+                    "cause_of_action": raw.get("cause_of_action"),
+                }
+            )
+        return parsed
 
     def transfer_user(db: Session, user_id: int) -> models.User:
         person = (
@@ -208,12 +247,14 @@ def register_transfer_routes(
             or_(models.Case.is_terminated.is_(False), models.Case.is_terminated.is_(None)),
         )
         if search and search.strip():
-            pattern = f"%{search.strip()}%"
+            trimmed = search.strip()[:200]
+            escaped = trimmed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{escaped}%"
             query = query.filter(
                 or_(
-                    models.Case.title_of_case.ilike(pattern),
-                    models.Case.case_no.ilike(pattern),
-                    models.IntakeRecord.control_no.ilike(pattern),
+                    models.Case.title_of_case.ilike(pattern, escape="\\"),
+                    models.Case.case_no.ilike(pattern, escape="\\"),
+                    models.IntakeRecord.control_no.ilike(pattern, escape="\\"),
                 )
             )
         return [
@@ -228,7 +269,8 @@ def register_transfer_routes(
             query = query.filter(
                 or_(
                     models.CaseTransferReport.from_user_id == user.user_id,
-                    models.CaseTransferReport.to_user_id == user.user_id,
+                    (models.CaseTransferReport.to_user_id == user.user_id)
+                    & (models.CaseTransferReport.status != "Draft"),
                 )
             )
         reports = query.order_by(
@@ -253,12 +295,13 @@ def register_transfer_routes(
         report_date = parse_date(payload.report_date)
         if not report_date:
             raise HTTPException(status_code=422, detail="A valid report date is required")
+        parsed_entries = parse_admin_entries(payload.administrative_entries)
         records = validate_transfer_case_ids(db, user, payload.case_ids, source.user_id)
         report = models.CaseTransferReport(
             from_user_id=source.user_id,
             to_user_id=recipient.user_id,
             initiated_by_user_id=user.user_id if is_admin(user) else None,
-            title=payload.title.strip() or "Transfer of Cases",
+            title=(payload.title.strip() or "Transfer of Cases")[:255],
             report_date=report_date,
             status="Draft",
             remarks=payload.remarks,
@@ -274,21 +317,11 @@ def register_transfer_routes(
                     snapshot_json=transfer_case_snapshot(record),
                 )
             )
-        for raw in payload.administrative_entries:
-            section = str(raw.get("section") or "").upper()
-            if section not in {"ADMIN 1", "ADMIN 2", "ADMIN 3"}:
-                raise HTTPException(status_code=422, detail="Administrative section must be ADMIN 1, ADMIN 2, or ADMIN 3")
+        for entry_data in parsed_entries:
             db.add(
                 models.CaseTransferAdministrativeEntry(
                     report_id=report.report_id,
-                    section=section,
-                    row_number=int(raw.get("row_number") or 1),
-                    control_no=raw.get("control_no"),
-                    title_of_case=raw.get("title_of_case"),
-                    docket_no=raw.get("docket_no"),
-                    date_received=parse_date(raw.get("date_received")),
-                    status_of_case=raw.get("status_of_case"),
-                    cause_of_action=raw.get("cause_of_action"),
+                    **entry_data,
                 )
             )
         if report.initiated_by_user_id is not None:
@@ -328,7 +361,7 @@ def register_transfer_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        report = ensure_transfer_access(report_id, user, db)
+        report = ensure_transfer_access(report_id, user, db, for_update=True)
         if not transfer_report_editor(report, user) or report.status not in {"Draft", "Returned for Correction"}:
             raise HTTPException(status_code=403, detail="Only editable transfer reports may be changed")
         source = (
@@ -344,10 +377,11 @@ def register_transfer_routes(
         report_date = parse_date(payload.report_date)
         if not report_date:
             raise HTTPException(status_code=422, detail="A valid report date is required")
+        parsed_entries = parse_admin_entries(payload.administrative_entries)
         records = validate_transfer_case_ids(db, user, payload.case_ids, source.user_id, report.report_id)
         report.from_user_id = source.user_id
         report.to_user_id = recipient.user_id
-        report.title = payload.title.strip() or "Transfer of Cases"
+        report.title = (payload.title.strip() or "Transfer of Cases")[:255]
         report.report_date = report_date
         report.remarks = payload.remarks
         report.items.clear()
@@ -361,18 +395,9 @@ def register_transfer_routes(
                     snapshot_json=transfer_case_snapshot(record),
                 )
             )
-        for raw in payload.administrative_entries:
+        for entry_data in parsed_entries:
             report.administrative_entries.append(
-                models.CaseTransferAdministrativeEntry(
-                    section=str(raw.get("section") or "").upper(),
-                    row_number=int(raw.get("row_number") or 1),
-                    control_no=raw.get("control_no"),
-                    title_of_case=raw.get("title_of_case"),
-                    docket_no=raw.get("docket_no"),
-                    date_received=parse_date(raw.get("date_received")),
-                    status_of_case=raw.get("status_of_case"),
-                    cause_of_action=raw.get("cause_of_action"),
-                )
+                models.CaseTransferAdministrativeEntry(**entry_data)
             )
         report.status = "Draft"
         report.updated_at = datetime.now()
@@ -396,15 +421,18 @@ def register_transfer_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        report = ensure_transfer_access(report_id, user, db)
+        report = ensure_transfer_access(report_id, user, db, for_update=True)
         if not can_submit_transfer_report(report, user, is_admin(user)) or report.status not in {
             "Draft",
             "Returned for Correction",
         }:
             raise HTTPException(status_code=403, detail="Only editable transfer reports may be submitted")
+        transfer_user(db, report.to_user_id)
         is_resubmission = report.status == "Returned for Correction"
         if not report.items:
             raise HTTPException(status_code=422, detail="Select at least one case before submission")
+        for locked_case_id in sorted({item.case_id for item in report.items}):
+            db.query(models.Case).filter(models.Case.case_id == locked_case_id).with_for_update().first()
         validate_transfer_case_ids(
             db,
             user,
@@ -447,7 +475,7 @@ def register_transfer_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        report = ensure_transfer_access(report_id, user, db)
+        report = ensure_transfer_access(report_id, user, db, for_update=True)
         remarks = payload.remarks.strip()
         if report.to_user_id != user.user_id or report.status != "Pending Receipt":
             raise HTTPException(status_code=403, detail="Only the receiving attorney may return a pending transfer")
@@ -486,17 +514,18 @@ def register_transfer_routes(
             .with_for_update()
             .first()
         )
-        if not report or report.to_user_id != user.user_id:
+        if not report or report.to_user_id != user.user_id or is_admin(user):
             raise HTTPException(status_code=404, detail="Transfer report not found")
         if report.status != "Pending Receipt":
             raise HTTPException(status_code=409, detail="Transfer is no longer pending receipt")
         case_ids = [item.case_id for item in report.items]
         if len(case_ids) != len(set(case_ids)):
             raise HTTPException(status_code=409, detail="Transfer contains duplicate case references")
-        records = [
-            db.query(models.Case).filter(models.Case.case_id == case_id).with_for_update().first()
-            for case_id in case_ids
-        ]
+        locked_by_id = {
+            case_id: db.query(models.Case).filter(models.Case.case_id == case_id).with_for_update().first()
+            for case_id in sorted(case_ids)
+        }
+        records = [locked_by_id[case_id] for case_id in case_ids]
         if any(
             record is None
             or record.is_terminated

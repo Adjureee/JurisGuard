@@ -7,11 +7,15 @@ MESSAGE_REACTION_EMOJIS = ("👍", "❤️", "😂", "😮", "😢", "😡")
 
 
 class RegisterPayload(BaseModel):
-    full_name: str
-    email: str
-    password: str
-    employee_id_path: str
-    bootstrap_key: str | None = None
+    full_name: str = Field(min_length=1, max_length=255)
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+    employee_id_path: str = Field(min_length=1, max_length=8_000_000)
+    bootstrap_key: str | None = Field(default=None, max_length=256)
+
+
+class PresenceHeartbeatPayload(BaseModel):
+    interacting: bool = False
 
 
 class PrivateMessagePayload(BaseModel):
@@ -91,8 +95,8 @@ class CaseClientPayload(BaseModel):
 
 class CaseImportPayload(BaseModel):
     case_type: Literal["Criminal", "Civil"]
-    source_filename: str
-    cases: list[dict[str, Any]]
+    source_filename: str = Field(max_length=255)
+    cases: list[dict[str, Any]] = Field(max_length=5000)
     held_case_count: int = Field(default=0, ge=0)
     duplicate_case_count: int = Field(default=0, ge=0)
 
@@ -118,12 +122,12 @@ class ReminderPayload(BaseModel):
 
 
 class TerminationPayload(BaseModel):
-    termination_reason: str
-    resolution_type: str | None = None
+    termination_reason: str = Field(min_length=1, max_length=1000)
+    resolution_type: str | None = Field(default=None, max_length=100)
     date_terminated: str | None = None
     final_remarks: str | None = None
-    handled_by: str | None = None
-    supporting_document_path: str | None = None
+    handled_by: str | None = Field(default=None, max_length=255)
+    supporting_document_path: str | None = Field(default=None, max_length=500)
 
 
 class AuditLogPayload(BaseModel):
@@ -155,7 +159,7 @@ class CaseSubmissionPayload(BaseModel):
 
 
 class SubmissionFeedbackPayload(BaseModel):
-    comments: str
+    comments: str = Field(min_length=1, max_length=4000)
 
 
 class TransferReportPayload(BaseModel):

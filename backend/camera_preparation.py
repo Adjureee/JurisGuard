@@ -28,8 +28,10 @@ def detect_orientation(image):
 
 def document_corners(image):
     h, w = image.shape[:2]
-    scale = min(1, 1200 / max(h, w))
-    small = cv2.resize(image, None, fx=scale, fy=scale)
+    if h < 2 or w < 2:
+        return None
+    scale = min(1.0, 1200 / max(h, w))
+    small = cv2.resize(image, (max(1, round(w * scale)), max(1, round(h * scale))))
     gray = cv2.cvtColor(small, cv2.COLOR_RGB2GRAY)
     contours, _ = cv2.findContours(cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 45, 135), cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     candidates = []
