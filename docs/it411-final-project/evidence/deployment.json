@@ -1,0 +1,83 @@
+{
+ "url": "https://jurisguard-lozada.eastasia.cloudapp.azure.com",
+ "provider": "Microsoft Azure (Azure for Students)",
+ "checked_at": "2026-12-01T09:53:35+08:00",
+ "signed_in_checks": true,
+ "checks": [
+  {
+   "name": "HTTPS with a valid certificate serves the web app",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Plain HTTP redirects to HTTPS",
+   "status": "PASSED",
+   "detail": "https://jurisguard-lozada.eastasia.cloudapp.azure.com/"
+  },
+  {
+   "name": "Security headers present (HSTS, nosniff, frame deny, no-referrer)",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Health endpoint reports ok",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Deep link opens the web app",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "API contract page is not exposed publicly",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Protected API route refuses anonymous requests",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Approved administrator signs in",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Staff cannot open admin verification",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Administrator can open admin verification",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Upload over the 25 MB limit is refused with HTTP 413",
+   "status": "PASSED",
+   "detail": "HTTP 413"
+  },
+  {
+   "name": "Fake image upload is rejected",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Staff creates a synthetic client and case",
+   "status": "PASSED",
+   "detail": ""
+  },
+  {
+   "name": "Offline OCR reads the synthetic sheet on the server",
+   "status": "PASSED",
+   "detail": "HTTP 200"
+  },
+  {
+   "name": "Signed-out token is rejected",
+   "status": "PASSED",
+   "detail": ""
+  }
+ ]
+}

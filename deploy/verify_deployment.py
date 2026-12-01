@@ -81,15 +81,15 @@ def main():
     run("Deep link opens the web app", lambda: get("/login").status_code == 200)
     run("API contract page is not exposed publicly", lambda: "json" not in get("/openapi.json").headers.get("content-type", ""))
     run("Protected API route refuses anonymous requests", lambda: get("/api/clients/").status_code == 401)
-    run("Oversized upload is refused", lambda: requests.post(base + "/api/upload-document/", data=b"x" * (31 * 1024 * 1024),
-                                                             timeout=120).status_code in (401, 413))
-
     admin, staff = login(base, "ADMIN"), login(base, "STAFF")
     if admin and staff:
         auth = lambda token: {"Authorization": f"Bearer {token}"}
         run("Approved administrator signs in", lambda: get("/api/auth/me", headers=auth(admin)).json().get("role") == "admin")
         run("Staff cannot open admin verification", lambda: get("/api/admin/verification", headers=auth(staff)).status_code == 403)
         run("Administrator can open admin verification", lambda: get("/api/admin/verification", headers=auth(admin)).status_code == 200)
+        run("Upload over the 25 MB limit is refused with HTTP 413", lambda: (lambda r: (r.status_code == 413, f"HTTP {r.status_code}"))(
+            requests.post(base + "/api/upload-document/?extraction_mode=offline", headers=auth(staff), timeout=300,
+                          files={"file": ("big.png", bytes(26 * 1024 * 1024), "image/png")})))
         run("Fake image upload is rejected", lambda: requests.post(base + "/api/upload-document/?extraction_mode=offline", headers=auth(staff),
             files={"file": ("bad.png", b"not an image", "image/png")}, timeout=60).status_code == 400)
         made = {}

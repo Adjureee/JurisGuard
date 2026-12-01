@@ -271,7 +271,11 @@ def render_env():
 
 def render_shots():
     out = []
-    for index, (name, caption) in enumerate(SHOTS, 1):
+    shots = list(SHOTS)
+    if DEPLOY:
+        shots += [("15_hosted_login.png", f"The hosted system's sign-in page at {DEPLOY['url']} over HTTPS."),
+                  ("16_hosted_dashboard.png", "Administrator dashboard on the hosted system (synthetic account).")]
+    for index, (name, caption) in enumerate(shots, 1):
         if not (HERE / "screenshots" / name).exists():
             raise SystemExit(f"Missing screenshot {name}")
         out.append(f"<div class='shot'><img src='screenshots/{name}' alt='{esc(caption)}'>"
@@ -315,8 +319,8 @@ def deployment_texts(rows):
         "NOT_COVERED_CADDY": "",
         "HOSTED_STEPS": ("<p>The hosted copy was provisioned with the scripts in <code>deploy/</code> (server setup script, Caddy site, service unit, "
                          "environment reference) and checked from outside with <code>deploy/verify_deployment.py</code>. It holds synthetic data only.</p>"),
-        "HOSTED_ACCOUNTS": ("<tr><td>Hosted system</td><td>Administrator</td><td class='fill'>[hosted administrator email]</td><td class='fill'>[give the instructor the password separately]</td></tr>"
-                            "<tr><td>Hosted system</td><td>Staff (attorney)</td><td class='fill'>[hosted staff email]</td><td class='fill'>[give the instructor the password separately]</td></tr>"),
+        "HOSTED_ACCOUNTS": ("<tr><td>Hosted system</td><td>Administrator</td><td>admin.demo@example.com</td><td class='fill'>[give the instructor the password separately]</td></tr>"
+                            "<tr><td>Hosted system</td><td>Staff (attorney)</td><td>staff.demo@example.com</td><td class='fill'>[give the instructor the password separately]</td></tr>"),
         "DEPLOY_TABLE": ("<table><tr><th style='width:26%'>Item</th><th>Status</th></tr>"
             f"<tr><td>Live URL</td><td>{esc(url)}</td></tr>"
             f"<tr><td>Hosting provider</td><td>{esc(provider)} (a virtual private server running Debian, Caddy, PostgreSQL and the API)</td></tr>"
