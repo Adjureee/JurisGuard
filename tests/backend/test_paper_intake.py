@@ -192,12 +192,13 @@ class PaperIntakeTests(unittest.TestCase):
         from unittest.mock import Mock, patch
         engine = JurisGuardExtractionEngine.__new__(JurisGuardExtractionEngine)
         engine.local_ocr = Mock()
-        engine.local_ocr.extract.return_value = SimpleNamespace(raw_text=self.sheet('Pangalan: SYNTHETIC Ana'), layout=[], warnings=[], page_count=2)
+        engine.local_ocr.extract.return_value = SimpleNamespace(raw_text=self.sheet('Pangalan: SYNTHETIC Ana'), layout=[], warnings=[], page_count=2, timings={'total_seconds': 1.5})
         with patch.object(engine, '_run_offline_pipeline', side_effect=AssertionError('Legacy full extraction must not run')), patch('paper_provenance.attach_provenance', side_effect=lambda result, *args: result), patch('paper_provenance.local_settings', return_value={}):
             result = engine.execute_extraction('synthetic.png', extraction_target='paper_intake')
         self.assertEqual(set(result['sections']), {A, R})
         self.assertNotIn('inventory', result)
         self.assertEqual(result['diagnostics']['page_count'], 2)
+        self.assertEqual(result['diagnostics']['ocr_timings'], {'total_seconds': 1.5})
 
     def test_cloud_mode_is_blocked_for_paper_intake(self):
         from ai_service import JurisGuardExtractionEngine

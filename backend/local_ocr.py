@@ -7,6 +7,7 @@ download behavior. This module never calls a network service or production DB.
 from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
+import logging
 import math
 import os
 import time
@@ -16,6 +17,10 @@ from statistics import median
 
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+from ocr_hardware import ADAPTIVE_ENGINES, TIERS, private_memory_mb, probe_hardware, select_runtime
+
+logger = logging.getLogger(__name__)
 
 
 class OfflineOCRError(RuntimeError):
@@ -56,6 +61,14 @@ def _bool_env(name: str, default: bool = False) -> bool:
     if value is None:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _choice_env(name: str, default: str, allowed: set[str]) -> str:
+    value = os.getenv(name, default).strip().lower() or default
+    if value in allowed:
+        return value
+    logger.warning("%s=%r is ignored, using %s. Use one of: %s.", name, value, default, ", ".join(sorted(allowed)))
+    return default
 
 
 def intake_refinement_regions(entries, width, height):
@@ -121,9 +134,35 @@ class LocalOCR:
         self.cpu_threads = max(1, min(8, _positive_env("PADDLEOCR_CPU_THREADS", 4)))
         self.recognition_batch_size = max(1, min(32, _positive_env("PADDLEOCR_RECOGNITION_BATCH_SIZE", 8)))
         self.enable_mkldnn = _bool_env("PADDLEOCR_ENABLE_MKLDNN", False)
+        # LOCAL_OCR_ENGINE=paddle leaves this None: the original path, exactly as configured above.
+        self.runtime: dict | None = None
+        requested = _choice_env("LOCAL_OCR_ENGINE", "auto", {"paddle", *ADAPTIVE_ENGINES})
+        profile = _choice_env("LOCAL_OCR_PROFILE", "auto", {"auto", *TIERS})
+        if requested != "paddle":
+            self.hardware = probe_hardware()
+            self.runtime = select_runtime(
+                requested, profile, self.hardware,
+                _positive_env("PADDLEOCR_CPU_THREADS", 8), _bool_env("LOCAL_OCR_WORKER_CRASHED"),
+                mobile_models=self.model_profile == "mobile",
+            )
+            self.cpu_threads = self.runtime["cpu_threads"] = self.runtime["cpu_threads"] or self.cpu_threads
         self._paddle = None
         self._character_recognizer = None
         self._paddle_failure: str | None = None
+
+    def _uses_onednn(self) -> bool:
+        return bool(self.runtime) and self.runtime["engine"] == "onednn"
+
+    def _abandon_onednn(self, exc: Exception) -> bool:
+        """oneDNN only adds speed. Leave it for good once; the caller then retries on Paddle."""
+        if not self._uses_onednn():
+            return False
+        self.runtime.update(engine="paddle", fallback=f"onednn_failed:{type(exc).__name__}")
+        # The error text stays out: it may quote the document.
+        logger.warning("oneDNN text recognition failed (%s). This worker now uses the slower original engine. "
+                       "If this repeats, set LOCAL_OCR_ENGINE=paddle.", type(exc).__name__)
+        self._paddle = self._character_recognizer = None
+        return True
 
     def _recognize_sex_crop(self, crop: Image.Image) -> tuple[str, float] | None:
         """Read an isolated handwritten character without text detection."""
@@ -135,7 +174,7 @@ class LocalOCR:
 
                 self._character_recognizer = TextRecognition(
                     model_name=self.rec_model_name, model_dir=str(self.rec_model),
-                    device="cpu", enable_mkldnn=self.enable_mkldnn, cpu_threads=self.cpu_threads,
+                    device="cpu", enable_mkldnn=self._uses_onednn() or self.enable_mkldnn, cpu_threads=self.cpu_threads,
                 )
             enlarged = crop.resize((crop.width * 3, crop.height * 3), Image.Resampling.LANCZOS)
             readings = [
@@ -148,6 +187,8 @@ class LocalOCR:
                 return answers[0], score
             return None
         except Exception as exc:
+            if self._abandon_onednn(exc):
+                return self._recognize_sex_crop(crop)
             raise OfflineOCRError("Focused Sex field recognition failed") from exc
 
     def _recover_sex_fields(self, image, entries, refinements, regions):
@@ -213,10 +254,24 @@ class LocalOCR:
             if not paddleocr_version.startswith("3.") or not paddle_version.startswith("3."):
                 raise OfflineOCRError("PaddleOCR 3.x and PaddlePaddle 3.x are required for PP-OCRv6.")
             os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
+            onednn = self._uses_onednn()
+            if onednn:
+                # Paddle's cpu_threads does not bound oneDNN. OpenMP does, and
+                # reads this once, when Paddle is first imported.
+                os.environ["OMP_NUM_THREADS"] = str(self.cpu_threads)
             import paddleocr
 
             if not str(paddleocr.__version__).startswith("3."):
                 raise OfflineOCRError("PaddleOCR version is not supported by this local model adapter.")
+            engine_options = {"enable_mkldnn": self.enable_mkldnn}
+            if onednn:
+                from paddlex.inference import load_pipeline_config
+
+                pipeline = load_pipeline_config("OCR")
+                pipeline["SubModules"]["TextRecognition"]["engine_config"] = {
+                    "paddle_static": {"run_mode": "mkldnn", "cpu_threads": self.cpu_threads},
+                }
+                engine_options = {"enable_mkldnn": False, "paddlex_config": pipeline}
             self._paddle = paddleocr.PaddleOCR(
                 text_detection_model_name=self.det_model_name,
                 text_detection_model_dir=str(self.det_model),
@@ -229,8 +284,8 @@ class LocalOCR:
                 use_doc_unwarping=False,
                 use_textline_orientation=False,
                 device="cpu",
-                enable_mkldnn=self.enable_mkldnn,
                 cpu_threads=self.cpu_threads,
+                **engine_options,
             )
             return self._paddle
         except OfflineOCRError:
@@ -238,6 +293,8 @@ class LocalOCR:
         except PackageNotFoundError as exc:
             raise OfflineOCRError("PaddleOCR or PaddlePaddle is not installed locally.") from exc
         except Exception as exc:
+            if self._abandon_onednn(exc):
+                return self._paddle_engine()
             raise OfflineOCRError(f"PaddleOCR initialization failed: {type(exc).__name__}.") from exc
 
     @staticmethod
@@ -297,6 +354,8 @@ class LocalOCR:
         except OfflineOCRError:
             raise
         except Exception as exc:
+            if self._abandon_onednn(exc):
+                return self._paddle_page(image, page)
             self._paddle_failure = f"PaddleOCR inference failed: {type(exc).__name__}."
             raise OfflineOCRError(self._paddle_failure) from exc
 
@@ -452,8 +511,15 @@ class LocalOCR:
         engine = "paddleocr" if paddle_attempted else None
         raw_text = "\n".join(item["text"] for item in layout)
         box_layout = [{key: value for key, value in item.items() if key != "text"} for item in layout]
-        return OCRDocument(raw_text, box_layout, engine, page_count, warnings, {
+        timings = {
             "total_seconds": round(time.perf_counter() - started, 3),
             "pages": page_timings, "detection_max_dimension": self.det_limit,
             "model_profile": self.model_profile, "target": target,
-        }, refinements)
+        }
+        if self.runtime:
+            used, limit = private_memory_mb(), self.runtime["memory_limit_mb"]
+            timings["runtime"] = {
+                **self.runtime, "hardware": self.hardware, "private_memory_mb": used,
+                "recycle_worker": bool(used and limit and used > limit),
+            }
+        return OCRDocument(raw_text, box_layout, engine, page_count, warnings, timings, refinements)

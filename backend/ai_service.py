@@ -1953,6 +1953,7 @@ class JurisGuardExtractionEngine:
                 attach_provenance(result, file_path, 'local', local_settings(self.local_ocr))
                 result['diagnostics']['recognized_text_sha256'] = __import__('hashlib').sha256(ocr.raw_text.encode()).hexdigest()
                 result['diagnostics']['page_count'] = ocr.page_count
+                result['diagnostics']['ocr_timings'] = getattr(ocr, 'timings', None) or {}
                 result['extraction_mode'] = 'OFFLINE_PAPER_INTAKE' if ocr.raw_text.strip() else 'OFFLINE_OCR_EMPTY'
                 result['diagnostics']['warnings'].extend(ocr.warnings)
                 return result
