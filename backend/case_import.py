@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import re
 import zipfile
+from collections.abc import Iterable
 from html.parser import HTMLParser
 from typing import Any
 
@@ -17,6 +18,7 @@ MAX_WORKBOOK_ROWS = 20_000
 MAX_WORKBOOK_COLS = 100
 MAX_HTML_SPAN = 64
 MAX_HTML_CELLS = 500_000
+_ROW_LIMIT_MESSAGE = "Workbook exceeds the {:,}-row limit."
 VALID_CIVIL_NATURES = frozenset({"Criminal", "Administrative", "Civil", "Labor", "Appeal"})
 
 
@@ -221,10 +223,9 @@ class _ExcelHtmlParser(HTMLParser):
             self.row = None
             self.cell = None
         elif tag == "tr" and self.table_stack:
-            if len(self.table_stack[-1]) < MAX_WORKBOOK_ROWS:
-                self.row = []
-            else:
-                self.row = None
+            if len(self.table_stack[-1]) >= MAX_WORKBOOK_ROWS:
+                raise ValueError(_ROW_LIMIT_MESSAGE.format(MAX_WORKBOOK_ROWS))
+            self.row = []
         elif tag in {"td", "th"} and self.row is not None:
             if len(self.row) < MAX_WORKBOOK_COLS:
                 self.cell = {
@@ -259,9 +260,7 @@ def _expand_html_table(table: list[list[dict[str, Any]]]) -> list[list[Any]]:
     grid: list[list[Any]] = []
     carry_spans: dict[int, tuple[Any, int]] = {}
     total_cells = 0
-    for row_index, cells in enumerate(table):
-        if row_index >= MAX_WORKBOOK_ROWS:
-            raise ValueError(f"Workbook exceeds the {MAX_WORKBOOK_ROWS:,}-row limit.")
+    for cells in table:
         expanded: list[Any] = []
         column = 0
         pending_spans = carry_spans
@@ -314,6 +313,10 @@ def _expand_html_table(table: list[list[dict[str, Any]]]) -> list[list[Any]]:
     return grid
 
 
+def _is_blank_row(values: Iterable[Any]) -> bool:
+    return all(value is None or (isinstance(value, str) and not value.strip()) for value in values)
+
+
 def _header_score(rows: list[list[Any]]) -> int:
     return max((len(_mapped_header(row)) for row in rows[:40]), default=0)
 
@@ -363,11 +366,24 @@ def read_workbook(content: bytes, filename: str) -> tuple[list[dict[str, Any]], 
 
             workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
             best_rows: list[list[Any]] = []
+            best_filled_rows = 0
             for sheet in workbook.worksheets[:MAX_WORKBOOK_SHEETS]:
+                # Blank rows stay as empty entries so source row numbers remain correct.
                 raw_rows: list[tuple[Any, ...]] = []
-                for row_index, row in enumerate(sheet.iter_rows(max_col=MAX_WORKBOOK_COLS)):
-                    if row_index >= MAX_WORKBOOK_ROWS:
-                        raise ValueError(f"Workbook exceeds the {MAX_WORKBOOK_ROWS:,}-row limit.")
+                filled_rows = 0
+                previous_row: tuple[Any, ...] | None = None
+                blank = True
+                for row in sheet.iter_rows(max_col=MAX_WORKBOOK_COLS):
+                    # openpyxl repeats one shared tuple for a gap, up to a million times.
+                    if row is not previous_row:
+                        previous_row = row
+                        blank = _is_blank_row(cell.value for cell in row)
+                    if blank:
+                        raw_rows.append(())
+                        continue
+                    filled_rows += 1
+                    if filled_rows > MAX_WORKBOOK_ROWS:
+                        break
                     raw_rows.append(row)
                 contact_column = next(
                     (
@@ -387,7 +403,9 @@ def read_workbook(content: bytes, filename: str) -> tuple[list[dict[str, Any]], 
                     for row in raw_rows
                 ]
                 if _header_score(candidate) > _header_score(best_rows):
-                    best_rows = candidate
+                    best_rows, best_filled_rows = candidate, filled_rows
+            if best_filled_rows > MAX_WORKBOOK_ROWS:
+                raise ValueError(_ROW_LIMIT_MESSAGE.format(MAX_WORKBOOK_ROWS))
             rows, processed = _rows_to_records(best_rows)
             return rows, processed, "XLSX workbook"
         except ValueError:
@@ -408,8 +426,6 @@ def read_workbook(content: bytes, filename: str) -> tuple[list[dict[str, Any]], 
             workbook = xlrd.open_workbook(file_contents=content, on_demand=True)
             best_rows: list[list[Any]] = []
             for sheet in workbook.sheets()[:MAX_WORKBOOK_SHEETS]:
-                if sheet.nrows > MAX_WORKBOOK_ROWS:
-                    raise ValueError(f"Workbook exceeds the {MAX_WORKBOOK_ROWS:,}-row limit.")
                 contact_column = next(
                     (
                         mapped["contact_no"]
@@ -440,6 +456,9 @@ def read_workbook(content: bytes, filename: str) -> tuple[list[dict[str, Any]], 
                     candidate.append(values)
                 if _header_score(candidate) > _header_score(best_rows):
                     best_rows = candidate
+            # The .xls format itself cannot hold more than 65,536 rows a sheet.
+            if sum(not _is_blank_row(row) for row in best_rows) > MAX_WORKBOOK_ROWS:
+                raise ValueError(_ROW_LIMIT_MESSAGE.format(MAX_WORKBOOK_ROWS))
             rows, processed = _rows_to_records(best_rows)
             return rows, processed, "XLS workbook"
         except ImportError as exc:

@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from paper_intake import APPLICANT, REPRESENTATIVE, END, HEADINGS
+from pdfium_lock import PDFIUM_LOCK
 
 
 class PaperCropError(ValueError):
@@ -28,7 +29,7 @@ def load_capture(path: str | Path) -> np.ndarray:
     if path.suffix.lower() == '.pdf':
         try:
             import pypdfium2 as pdfium
-            with pdfium.PdfDocument(str(path)) as document:
+            with PDFIUM_LOCK, pdfium.PdfDocument(str(path)) as document:
                 if len(document) != 1:
                     raise PaperCropError('Crop review supports a single-page PDF. Choose Process the whole page for a multi-page scan.')
                 page = document[0]

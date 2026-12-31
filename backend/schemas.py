@@ -84,6 +84,8 @@ class CasePayload(BaseModel):
     client_representatives: list[dict[str, Any]] | None = None
     adverse_party: dict[str, Any]
     cases: dict[str, Any]
+    # The status the edit form was opened with, so an outdated form is refused.
+    expected_status: Literal["Pending", "Terminated"] | None = None
 
 
 class CaseClientPayload(BaseModel):

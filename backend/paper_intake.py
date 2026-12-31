@@ -143,9 +143,12 @@ def trim_neighbor_label(value, key):
     and bounding boxes remain unchanged for attorney review.
     """
     next_labels = {
-        'name': r'\b(?:Edad|Age)\s*:?',
-        'age': r'\bSex\s*:?',
-        'sex': r'\bC(?:iv[iIl]{1,2}|iil)\s+S[tl]a[tl]us\s*:?',
+        # Names can contain these letters (Soledad, Page, Agerico). Accept the label
+        # as a word of its own, or joined to the name only as printed: "Edad:", "Age:".
+        # Underscores are blank rules, not letters.
+        'name': r'(?:(?<![^\W_])(?:Edad|Age)(?![^\W\d_])\s*:?|(?-i:Edad|Age)\s*:)',
+        'age': r'Sex\s*:?',
+        'sex': r'C(?:iv[iIl]{1,2}|iil)\s+S[tl]a[tl]us\s*:?',
     }
     pattern = next_labels.get(key)
     if not pattern or not value:

@@ -524,9 +524,14 @@ def register_import_routes(
                         raw_value = str(client_data.get(indicator) or "").strip().lower()
                         if raw_value and raw_value not in {"1", "0", "yes", "no", "true", "false", "y", "n"}:
                             raise ValueError(f"{indicator.title()} must be a yes/no value.")
-                    if any(client_data.get(flag) not in (None, "") for flag in ("female", "senior", "cicl")) and not client_data.get("flags_reviewed"):
-                        raise ValueError("Review the Female, Senior, and CICL indicators before import.")
                     client_id = client_data.get("existing_client_id")
+                    # Indicators are saved only with a new client; a linked client keeps its own.
+                    if (
+                        not client_id
+                        and any(client_data.get(flag) not in (None, "") for flag in ("female", "senior", "cicl"))
+                        and not client_data.get("flags_reviewed")
+                    ):
+                        raise ValueError("Review the Female, Senior, and CICL indicators before import.")
                     if client_id:
                         existing_id = int(client_id)
                         if existing_id in seen_existing_client_ids:

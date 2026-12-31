@@ -133,15 +133,27 @@ def register_transfer_routes(
                 raise HTTPException(status_code=422, detail="Administrative entry row_number must be an integer") from exc
             if row_number < 1:
                 raise HTTPException(status_code=422, detail="Administrative entry row_number must be at least 1")
+            limited: dict[str, str | None] = {}
+            for field, label in (
+                ("control_no", "Control No."),
+                ("docket_no", "Docket No."),
+                ("status_of_case", "Status of the Case"),
+            ):
+                value = str(raw.get(field)) if raw.get(field) not in (None, "") else None
+                max_length = getattr(models.CaseTransferAdministrativeEntry, field).type.length
+                if value is not None and len(value) > max_length:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"{section}, entry {row_number}: {label} must be {max_length} characters or fewer.",
+                    )
+                limited[field] = value
             parsed.append(
                 {
                     "section": section,
                     "row_number": row_number,
-                    "control_no": str(raw.get("control_no"))[:50] if raw.get("control_no") not in (None, "") else None,
-                    "title_of_case": str(raw.get("title_of_case"))[:255] if raw.get("title_of_case") not in (None, "") else None,
-                    "docket_no": str(raw.get("docket_no"))[:50] if raw.get("docket_no") not in (None, "") else None,
+                    **limited,
+                    "title_of_case": str(raw.get("title_of_case")) if raw.get("title_of_case") not in (None, "") else None,
                     "date_received": parse_date(raw.get("date_received")),
-                    "status_of_case": str(raw.get("status_of_case"))[:100] if raw.get("status_of_case") not in (None, "") else None,
                     "cause_of_action": raw.get("cause_of_action"),
                 }
             )

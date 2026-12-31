@@ -183,7 +183,15 @@ def process_bulk_batch(
                 item.draft_id = draft_id
                 if ocr_status == "FAILED":
                     item.status = "failed"
-                    item.error_message = "No readable text could be extracted locally. Review or retake the scan."
+                    # Local OCR's own reasons are fixed sentences without document content.
+                    reason = (
+                        public_extracted["diagnostics"].get("warnings", [])[-1:]
+                        if public_extracted.get("extraction_mode") == "OFFLINE_OCR_FAILED"
+                        else []
+                    )
+                    item.error_message = " ".join(
+                        [*reason, "No readable text could be extracted locally. Review or retake the scan."]
+                    )
                 else:
                     item.status = "completed"
                     item.error_message = None
@@ -240,7 +248,15 @@ def process_bulk_batch(
             batch = db.get(models.BulkScanBatch, batch_id)
             if batch is not None and batch.status in {"queued", "processing"}:
                 now = datetime.now()
-                for row in db.query(models.BulkScanItem).filter_by(batch_id=batch_id, status="processing").all():
+                # Sheets still waiting are failed too: only failed sheets can be retried.
+                for row in (
+                    db.query(models.BulkScanItem)
+                    .filter(
+                        models.BulkScanItem.batch_id == batch_id,
+                        models.BulkScanItem.status.in_(("processing", "queued")),
+                    )
+                    .all()
+                ):
                     row.status = "failed"
                     row.error_message = "Bulk scan processing interrupted unexpectedly. Retry this sheet."
                     row.updated_at = now

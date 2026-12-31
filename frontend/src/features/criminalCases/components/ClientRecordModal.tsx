@@ -701,7 +701,7 @@ function UpdateCaseModal({
             ? values.cases.place_of_detention
             : "",
         },
-      });
+      }, record.cases.status_of_case);
       onSaved(updated);
       toast.success("Case updated");
       onClose();

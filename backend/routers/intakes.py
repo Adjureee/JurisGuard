@@ -18,6 +18,7 @@ from extraction_runtime import (
     ExtractionTimeout,
     ExtractionWorkerError,
 )
+from pdfium_lock import PDFIUM_LOCK
 from schemas import PaperIntakePayload, paper_compat_text
 from upload_validation import save_bounded_upload, verify_image
 
@@ -155,10 +156,8 @@ def register_intake_routes(
             raise HTTPException(400, "Page preview requires a PDF")
         source = read_archived_document(location) if location.suffix == ".enc" else str(location)
         try:
-            with pdfium.PdfDocument(source) as document:
+            with PDFIUM_LOCK, pdfium.PdfDocument(source) as document:
                 page_count = len(document)
-                if page_count > 8:
-                    raise HTTPException(413, "PDF exceeds the maximum supported page count.")
                 if page_number > page_count:
                     raise HTTPException(404, "Page not found")
                 page = document[page_number - 1]
@@ -504,7 +503,7 @@ def register_intake_routes(
                 if extension == ".pdf":
                     from upload_validation import verify_pdf
 
-                    verify_pdf(source, max_pages=1)
+                    await asyncio.to_thread(verify_pdf, source, max_pages=1)
                 else:
                     verify_image(source, extension)
                 image = await asyncio.to_thread(load_capture, source)
@@ -736,7 +735,7 @@ def register_intake_routes(
                 if extension == ".pdf":
                     from upload_validation import verify_pdf
 
-                    verify_pdf(original_location)
+                    await asyncio.to_thread(verify_pdf, original_location)
                 else:
                     verify_image(original_location, extension)
                 if cipher is not None:

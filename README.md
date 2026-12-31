@@ -110,6 +110,8 @@ npm install
 npm run dev
 ```
 
+The dev server answers only on this computer. To open it from a phone or a dev tunnel, start it with `DEV_SERVER_LAN=1`, and stop it when you are done: everyone on the same network can then reach the sign-in page and the API.
+
 For local Vite development the frontend uses the loopback API at `http://127.0.0.1:8000/api` (controlled by `VITE_API_BASE_URL`). When served over HTTPS, an HTTP API URL is ignored and requests use the same-origin `/api` TLS reverse proxy.
 
 ## Tests

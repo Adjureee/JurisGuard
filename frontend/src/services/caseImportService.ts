@@ -295,7 +295,43 @@ export async function previewCaseImport(
   return normalizePreview(response.data, caseType);
 }
 
+// The most cases the server accepts in one request (CaseImportPayload.cases).
+const MAX_CASES_PER_REQUEST = 5000;
+
 export async function importCaseRecords(
+  caseType: CaseType,
+  sourceFilename: string,
+  cases: CaseImportReviewCase[],
+  heldCaseCount: number,
+  duplicateCaseCount: number,
+): Promise<CaseImportResult> {
+  // Held and duplicate cases are counted once, with the first request.
+  const total = await importCaseBatch(caseType, sourceFilename, cases.slice(0, MAX_CASES_PER_REQUEST), heldCaseCount, duplicateCaseCount);
+  for (let start = MAX_CASES_PER_REQUEST; start < cases.length; start += MAX_CASES_PER_REQUEST) {
+    let result: CaseImportResult;
+    try {
+      result = await importCaseBatch(caseType, sourceFilename, cases.slice(start, start + MAX_CASES_PER_REQUEST), 0, 0);
+    } catch (cause) {
+      // Earlier requests are already saved, so report them and list what is left.
+      const unconfirmed = cases.slice(start);
+      const reason = caseImportErrorMessage(cause, "The import of this case could not be confirmed. Review it and retry.");
+      total.cases_held += unconfirmed.length;
+      total.failed_records += unconfirmed.length;
+      total.failures = total.failures.concat(unconfirmed.map((entry) => ({ control_no: entry.control_no, reason })));
+      return total;
+    }
+    total.cases_imported += result.cases_imported;
+    total.clients_created += result.clients_created;
+    total.existing_clients_linked += result.existing_clients_linked;
+    total.cases_held += result.cases_held;
+    total.failed_records += result.failed_records;
+    total.duplicate_cases_skipped += result.duplicate_cases_skipped;
+    total.failures = total.failures.concat(result.failures);
+  }
+  return total;
+}
+
+async function importCaseBatch(
   caseType: CaseType,
   sourceFilename: string,
   cases: CaseImportReviewCase[],

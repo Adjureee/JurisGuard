@@ -1733,7 +1733,7 @@ async def upload_document(
             if extension == ".pdf":
                 from upload_validation import verify_pdf
 
-                verify_pdf(original_location)
+                await asyncio.to_thread(verify_pdf, original_location)
             else:
                 verify_image(original_location, extension)
         except HTTPException:

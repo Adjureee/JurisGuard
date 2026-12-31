@@ -771,7 +771,28 @@ def register_case_and_client_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        record = ensure_case_access(db.get(models.Case, case_id), user)
+        locked_record = (
+            db.query(models.Case)
+            .filter(models.Case.case_id == case_id)
+            .with_for_update()
+            .first()
+        )
+        record = ensure_case_access(locked_record, user)
+        current_status = normalize_case_status(record.status_of_case or record.case_status)
+        new_status = normalize_case_status(payload.cases.get("status_of_case") or payload.cases.get("case_status"))
+        opened_status = payload.expected_status or (
+            # Without the opening status, a reopened case cannot be told from an outdated form.
+            "Pending" if new_status == "Pending" else current_status
+        )
+        if opened_status != current_status:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "This case was terminated after you opened it. Close this form and refresh the page to see the termination."
+                    if current_status == "Terminated"
+                    else "This case was reopened after you opened it. Close this form and refresh the page before editing it."
+                ),
+            )
         created_by_user_id = record.intake.interviewer_id if record.intake else None
         previous_status = record.status_of_case
         try:

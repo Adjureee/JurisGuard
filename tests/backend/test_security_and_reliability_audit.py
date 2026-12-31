@@ -240,6 +240,25 @@ class SecurityAndReliabilityAuditTests(unittest.TestCase):
         self.assertEqual(trim_neighbor_label("Juan Dela Cruz Edad: 34", "name"), "Juan Dela Cruz")
         self.assertEqual(trim_neighbor_label("Juan Dela Cruz Age 34", "name"), "Juan Dela Cruz")
 
+    def test_trim_neighbor_label_removes_labels_joined_to_the_answer(self):
+        for value, key, expected in (
+            ("Juan CruzEdad: 29", "name", "Juan Cruz"),
+            ("JUAN CRUZEdad: 29", "name", "JUAN CRUZ"),
+            ("Juan CruzAge:29", "name", "Juan Cruz"),
+            ("Juan Cruz____Edad: 29", "name", "Juan Cruz____"),
+            ("Juan Cruz EDAD 29", "name", "Juan Cruz"),
+            ("29Sex: F", "age", "29"),
+            ("29 Sex F", "age", "29"),
+            ("FCivil Status: Single", "sex", "F"),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(trim_neighbor_label(value, key), expected)
+
+    def test_trim_neighbor_label_never_cuts_into_a_name(self):
+        for name in ("Soledad", "SOLEDAD REYES", "Maria Piedad: Cruz", "John Page", "Agerico Santos", "JUAN AGERICO CRUZ"):
+            with self.subTest(name=name):
+                self.assertEqual(trim_neighbor_label(name, "name"), name)
+
     def test_page_two_section_d_does_not_bleed_outside_section(self):
         text = (
             "VIII-A. ADVERSE PARTY\nName: Adverse One\n"

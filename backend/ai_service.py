@@ -1957,9 +1957,10 @@ class JurisGuardExtractionEngine:
                 result['extraction_mode'] = 'OFFLINE_PAPER_INTAKE' if ocr.raw_text.strip() else 'OFFLINE_OCR_EMPTY'
                 result['diagnostics']['warnings'].extend(ocr.warnings)
                 return result
-            except OfflineOCRError:
+            except OfflineOCRError as exc:
                 result = extract_paper_intake('')
                 result['extraction_mode'] = 'OFFLINE_OCR_FAILED'
+                result['diagnostics']['warnings'].append(str(exc))
                 return result
         final_data = self._get_empty_schema()
         offline = self._run_offline_pipeline(file_path) if extraction_target == "full" else self._run_offline_pipeline(file_path, extraction_target)
