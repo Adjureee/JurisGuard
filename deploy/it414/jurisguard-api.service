@@ -1,0 +1,16 @@
+[Unit]
+Description=JurisGuard API (FastAPI / Uvicorn) - IT414 local demo server
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=lozada
+Group=lozada
+WorkingDirectory=/home/lozada/jurisguard
+EnvironmentFile=/home/lozada/jurisguard/.env
+ExecStart=/home/lozada/jurisguard/.venv/bin/python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,34 @@
+# Minimal backend dependencies for the IT414 local Ubuntu/Nginx/PostgreSQL demo server.
+#
+# JurisGuard's OCR/NLP extraction engine (ai_service.py, local_ocr.py, paper_*.py,
+# camera_preparation.py) is only imported lazily, inside the spawned extraction worker
+# process (see backend/extraction_runtime.py) -- never at FastAPI startup or by any
+# router module. So the full application -- auth, clients, cases, dashboard, Excel
+# import/export, submissions, transfers, messaging, reminders, audit logs -- starts
+# and runs correctly without paddleocr/paddlepaddle/opencv-python/spacy/pandas/numpy.
+#
+# Those heavy ML/CV packages (100+ MB of wheels) are intentionally left out here
+# because this VM reaches the package mirrors over a slow NAT path; installing them
+# would take a very long time and is not needed to satisfy the IT414 rubric, which
+# only requires the capstone's core features (sign in, save a record) to work.
+# Document scanning/OCR upload will return an error on this server; use Manual Input
+# or just create a client/case through the form for the live demo instead.
+#
+# Keep this file's pins in sync with the relevant lines of backend/requirements.txt.
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+pydantic
+python-multipart
+python-jose
+argon2-cffi>=23.1
+alembic
+email-validator
+python-dotenv
+cryptography
+tzdata
+requests
+pillow
+openpyxl
+xlrd>=2.0.1

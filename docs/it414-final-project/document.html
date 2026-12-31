@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IT414 Final Project - JurisGuard Server Hosting Documentation</title>
+<style>
+  @page { size: A4; margin: 0.75in; }
+  * { box-sizing: border-box; }
+  html { font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; color: #111; }
+  body { margin: 0; line-height: 1.45; }
+  h1, h2, h3 { font-family: Arial, Helvetica, sans-serif; line-height: 1.25; page-break-after: avoid; color: #111; }
+  h1 { font-size: 16pt; margin: 0 0 4pt; }
+  h2 { font-size: 12.5pt; margin: 14pt 0 6pt; border-bottom: 1.5pt solid #222; padding-bottom: 3pt; }
+  h3 { font-size: 10.5pt; margin: 10pt 0 4pt; }
+  p { margin: 0 0 6pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f3f4f6; padding: 1pt 3pt; border-radius: 2pt; }
+  .header-box { border: 1.5pt solid #111; padding: 10pt 12pt; margin-bottom: 12pt; background: #fafafa; }
+  .header-box h1 { font-size: 15pt; margin-bottom: 2pt; }
+  .subtitle { font-size: 10.5pt; color: #333; margin-bottom: 8pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 9.5pt; }
+  th, td { border: 0.75pt solid #333; padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  th { background: #e9ecef; font-weight: bold; }
+  .fill { background: #fff3a3; padding: 0 2pt; }
+  figure { margin: 6pt 0 12pt; page-break-inside: avoid; border: 0.75pt solid #bbb; padding: 6pt; background: #fff; }
+  figure img { display: block; width: 100%; max-height: 2.5in; object-fit: contain; background: #000; }
+  figure.browser img { background: #fff; border: 0.5pt solid #ddd; }
+  figcaption { font-size: 9pt; color: #222; margin-top: 5pt; line-height: 1.35; }
+  .step-block { margin-bottom: 8pt; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; page-break-inside: avoid; }
+  .two-col figure { margin: 4pt 0 8pt; }
+  .two-col figure img { max-height: 2.2in; }
+</style>
+</head>
+<body>
+
+<div class="header-box">
+  <h1>IT414 – System Administration and Maintenance</h1>
+  <div class="subtitle">Final Practical Project: Configure, Secure, and Deploy a Web Hosting Server (CLO3)</div>
+  <table>
+    <tr>
+      <th style="width:24%">Capstone Project</th>
+      <td><strong>JurisGuard</strong> — Offline-First Legal Intake &amp; Case Archiving System (PAO Panabo)</td>
+    </tr>
+    <tr>
+      <th>Group Members</th>
+      <td>
+        Duran, <span class="fill">[Given Name]</span> &bull;
+        Geraldo, <span class="fill">[Given Name]</span> &bull;
+        Lozada, John Lyold
+      </td>
+    </tr>
+    <tr>
+      <th>Platform Chosen</th>
+      <td><strong>Option A: Ubuntu</strong> (VirtualBox VM <code>ubuntu-server</code>, Ubuntu 26.04.1 LTS 64-bit)</td>
+    </tr>
+    <tr>
+      <th>Server Identity</th>
+      <td>Hostname: <code>jurisguard-server</code> &nbsp;|&nbsp; Static Host-Only IP: <code>192.168.56.10/24</code> (<code>enp0s8</code>)</td>
+    </tr>
+    <tr>
+      <th>Software Stack</th>
+      <td>Nginx (Reverse Proxy &amp; Static Frontend) &bull; FastAPI / Uvicorn (<code>jurisguard-api.service</code>) &bull; PostgreSQL 18 (<code>jurisguard</code> DB, role <code>jurisguard_app</code>) &bull; UFW Firewall</td>
+    </tr>
+  </table>
+</div>
+
+<h2>1. Platform &amp; Architecture Summary</h2>
+<p>JurisGuard is hosted locally inside a VirtualBox virtual machine running <strong>Ubuntu 26.04.1 LTS</strong>. Two network adapters are attached: NAT (<code>enp0s3</code>) for package installation and Host-Only (<code>enp0s8</code>) with static IP <code>192.168.56.10</code> so the host computer's browser reaches the application directly at <code>http://192.168.56.10</code>. Nginx listens on port <code>80</code>, serves the compiled React frontend, and proxies <code>/api/</code>, <code>/uploads/profiles/</code>, and <code>/health</code> to the FastAPI backend on <code>127.0.0.1:8000</code>. PostgreSQL 18 stores application data under a dedicated non-superuser role (<code>jurisguard_app</code>). UFW restricts inbound traffic strictly to SSH (<code>22/tcp</code>) and HTTP (<code>80/tcp</code>).</p>
+
+<h2>2. Section 3 Implementation Screenshots (Hostname, IP, Services, App, DB, Firewall)</h2>
+
+<div class="step-block">
+  <h3>Steps 1–3: VirtualBox VM, Host-Only Networking, Static IP, and Hostname</h3>
+  <div class="two-col">
+    <figure>
+      <img src="screenshots/01_hostnamectl.png" alt="hostnamectl output">
+      <figcaption><strong>Figure 1.</strong> <code>hostnamectl</code> confirming static hostname <code>jurisguard-server</code>, OS <code>Ubuntu 26.04.1 LTS</code>, and VirtualBox virtualization.</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/02_ip_a.png" alt="ip a output">
+      <figcaption><strong>Figure 2.</strong> <code>ip a</code> showing static Host-Only IP <code>192.168.56.10/24</code> on <code>enp0s8</code> and NAT IP <code>10.0.2.15/24</code> on <code>enp0s3</code>.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="step-block">
+  <h3>Step 4: Web Server (Nginx) and Database Server (PostgreSQL 18)</h3>
+  <div class="two-col">
+    <figure>
+      <img src="screenshots/03_nginx_status.png" alt="nginx status">
+      <figcaption><strong>Figure 3.</strong> <code>systemctl status nginx</code> showing Nginx active (running) on <code>jurisguard-server</code> (<code>192.168.56.10</code>).</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/04_postgresql_status.png" alt="postgresql status">
+      <figcaption><strong>Figure 4.</strong> PostgreSQL 18 cluster (<code>postgresql@18-main.service</code>) active and running.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="step-block">
+  <h3>Step 5: Separate Database User &amp; Live Capstone Deployment</h3>
+  <figure>
+    <img src="screenshots/09_database_user.png" alt="PostgreSQL database user">
+    <figcaption><strong>Figure 5.</strong> PostgreSQL <code>\du</code> role list showing the dedicated non-superuser application role <code>jurisguard_app</code> (separate from the <code>postgres</code> superuser) owning the <code>jurisguard</code> database.</figcaption>
+  </figure>
+
+  <div class="two-col">
+    <figure class="browser">
+      <img src="screenshots/05_login_page.jpg" alt="JurisGuard login page">
+      <figcaption><strong>Figure 6.</strong> JurisGuard sign-in page served from <code>http://192.168.56.10</code> in the host browser.</figcaption>
+    </figure>
+    <figure class="browser">
+      <img src="screenshots/06_saved_record.jpg" alt="JurisGuard saved record">
+      <figcaption><strong>Figure 7.</strong> Authenticated session on <code>http://192.168.56.10</code> showing saved synthetic record <code>IT414-DEMO-001</code> (<code>PP vs. Synthetic IT414 Demo Client</code>).</figcaption>
+    </figure>
+  </div>
+
+  <figure>
+    <img src="screenshots/07_nginx_access_log.png" alt="Nginx access log">
+    <figcaption><strong>Figure 8.</strong> <code>/var/log/nginx/access.log</code> on <code>jurisguard-server</code> (<code>192.168.56.10</code>) confirming live HTTP requests from the host browser (<code>192.168.56.1</code>).</figcaption>
+  </figure>
+</div>
+
+<div class="step-block">
+  <h3>Step 6: Firewall Configuration (UFW)</h3>
+  <figure>
+    <img src="screenshots/08_firewall_rules.png" alt="UFW firewall status">
+    <figcaption><strong>Figure 9.</strong> <code>sudo ufw status</code> showing UFW active with default deny incoming, allowing only <code>22/tcp (OpenSSH)</code> and <code>80/tcp (Nginx HTTP)</code>.</figcaption>
+  </figure>
+</div>
+
+<div class="step-block">
+  <h3>Section 4 Verification: Web Service Stop / Start Check</h3>
+  <div class="two-col">
+    <figure>
+      <img src="screenshots/10_nginx_stopped.png" alt="Nginx stopped">
+      <figcaption><strong>Figure 10.</strong> <code>systemctl is-active nginx</code> returning <code>inactive</code> after stopping Nginx (site unreachable in browser).</figcaption>
+    </figure>
+    <figure>
+      <img src="screenshots/11_nginx_restarted.png" alt="Nginx restarted">
+      <figcaption><strong>Figure 11.</strong> <code>sudo systemctl start nginx; systemctl is-active nginx</code> returning <code>active</code> (site restored in browser).</figcaption>
+    </figure>
+  </div>
+</div>
+
+</body>
+</html>
