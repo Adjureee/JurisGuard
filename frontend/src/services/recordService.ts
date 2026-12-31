@@ -1,6 +1,6 @@
 import { apiClient } from "../api/client";
 import { AxiosError } from "axios";
-import type { CaseListItem, CaseType, ClientRecord, CriminalCaseRecord } from "../types";
+import type { CaseListItem, CaseStatus, CaseType, ClientRecord, CriminalCaseRecord } from "../types";
 import type { AddCaseFormValues, CaseFormValues, ClientFormValues } from "../features/criminalCases/schemas";
 
 function getRecordErrorMessage(error: unknown, fallback: string) {
@@ -139,10 +139,15 @@ export async function createCaseRecord(
 
 export async function updateCaseRecord(
   caseId: string,
-  values: CaseFormValues
+  values: CaseFormValues,
+  openedStatus: CaseStatus
 ): Promise<CriminalCaseRecord> {
   try {
-    const response = await apiClient.patch<CriminalCaseRecord>(`/cases/${caseId}`, values);
+    const response = await apiClient.patch<CriminalCaseRecord>(`/cases/${caseId}`, {
+      ...values,
+      // Lets the server refuse a form that was opened before someone else changed the status.
+      expected_status: openedStatus,
+    });
     return response.data;
   } catch (error) {
     throw new Error(getRecordErrorMessage(error, "Unable to update case"));

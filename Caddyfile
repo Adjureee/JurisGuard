@@ -6,6 +6,30 @@ https://localhost:8443 {
     bind 127.0.0.1
     tls internal
 
+    # One document is at most 25 MiB (MAX_DOCUMENT_BYTES). Two routes send more in one
+    # request: a bulk scan holds up to 20 documents, and a single scan can include
+    # the prepared copy that OCR reads.
+    @bulk_upload path /api/pao-intakes/bulk-upload
+    request_body @bulk_upload {
+        max_size 530MB
+    }
+    @document_upload path /api/upload-document/
+    request_body @document_upload {
+        max_size 55MB
+    }
+    @other_requests {
+        not path /api/pao-intakes/bulk-upload /api/upload-document/
+    }
+    request_body @other_requests {
+        max_size 30MB
+    }
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+
     @backend path /api/* /uploads/profiles/*
     handle @backend {
         reverse_proxy 127.0.0.1:8000

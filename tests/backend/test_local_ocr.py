@@ -127,6 +127,7 @@ class LocalOCRTests(unittest.TestCase):
             "PADDLEOCR_DET_LIMIT_SIDE_LEN": "960",
             "PADDLEOCR_CPU_THREADS": "3",
             "PADDLEOCR_ENABLE_MKLDNN": "true",
+            "LOCAL_OCR_ENGINE": "paddle",
         }
         with patch("local_ocr.os.getenv", side_effect=lambda name, default=None: values.get(name, default)):
             ocr = LocalOCR()
@@ -148,7 +149,8 @@ class LocalOCRTests(unittest.TestCase):
                 ocr._paddle_engine()
 
     def test_paddle_constructor_uses_only_checked_local_model_paths(self):
-        ocr = LocalOCR()
+        with patch.dict("os.environ", {"LOCAL_OCR_ENGINE": "paddle"}):
+            ocr = LocalOCR()
         called = {}
         fake_module = SimpleNamespace(__version__="3.7.0", PaddleOCR=lambda **kwargs: called.update(kwargs) or object())
         with patch.object(ocr, "_model_complete", return_value=True), patch("local_ocr.version", side_effect=["3.7.0", "3.3.1"]), patch.dict("sys.modules", {"paddleocr": fake_module}):

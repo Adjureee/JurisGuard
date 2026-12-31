@@ -2,9 +2,12 @@
 
 import io
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -227,6 +230,117 @@ class BulkScanningTests(unittest.TestCase):
         self.assertEqual(cancelled.status_code, 200)
         self.assertEqual(cancelled.json()["status"], "cancelled")
         self.assertEqual(cancelled.json()["cancelled_files"], 2)
+
+    def test_batch_error_between_sheets_leaves_every_sheet_retryable(self):
+        resp = self.client.post(
+            "/api/pao-intakes/bulk-upload",
+            files=[("files", (f"{name}.png", _png_bytes(), "image/png")) for name in "abc"],
+        )
+        batch_id, kwargs = self.dispatched_batches.pop(0)
+        opened = []
+
+        def failing_session():
+            session = self.SessionLocal()
+            opened.append(session)
+            real_get, reads = session.get, []
+
+            def get(model, key, *args, **options):
+                if model is models.BulkScanItem:
+                    reads.append(key)
+                    # Sheet 1 is read twice (before and after OCR); fail on sheet 2.
+                    if len(reads) == 3:
+                        raise RuntimeError("synthetic connection loss between sheets")
+                return real_get(model, key, *args, **options)
+
+            session.get = get
+            return session
+
+        with self.assertRaises(RuntimeError):
+            process_bulk_batch(batch_id, **{**kwargs, "session_factory": failing_session})
+        data = self.client.get(f"/api/pao-intakes/bulk-batches/{batch_id}").json()
+        self.assertEqual([item["status"] for item in data["items"]], ["completed", "failed", "failed"])
+        self.assertEqual((data["status"], data["failed_files"]), ("completed_with_errors", 2))
+
+        retry = self.client.post(f"/api/pao-intakes/bulk-batches/{batch_id}/retry-failed")
+        self.assertEqual(retry.status_code, 200, retry.text)
+        batch_id, kwargs = self.dispatched_batches.pop(0)
+        process_bulk_batch(batch_id, **kwargs)
+        done = self.client.get(f"/api/pao-intakes/bulk-batches/{batch_id}").json()
+        self.assertEqual((done["status"], done["completed_files"]), ("completed", 3))
+
+    def test_long_pdf_is_archived_with_the_reason_ocr_failed(self):
+        pages = [Image.new("RGB", (60, 80), "white") for _ in range(12)]
+        pdf = io.BytesIO()
+        pages[0].save(pdf, "PDF", save_all=True, append_images=pages[1:])
+        resp = self.client.post(
+            "/api/pao-intakes/bulk-upload", files=[("files", ("long.pdf", pdf.getvalue(), "application/pdf"))]
+        )
+        item = resp.json()["items"][0]
+        self.assertEqual(item["status"], "queued", item["error_message"])
+        self.assertIsNotNone(item["document_id"])
+
+        from ai_service import process_document
+
+        batch_id, kwargs = self.dispatched_batches.pop(0)
+        process_bulk_batch(batch_id, **{**kwargs, "extract_fn": process_document})
+        item = self.client.get(f"/api/pao-intakes/bulk-batches/{batch_id}").json()["items"][0]
+        self.assertEqual(item["status"], "failed")
+        self.assertIn("1 to 8 pages", item["error_message"])
+
+        page = self.client.get(f"/api/pao-intakes/documents/{item['document_id']}/pages/12")
+        self.assertEqual(page.status_code, 200, page.text[:200])
+        self.assertEqual(page.headers["X-Page-Count"], "12")
+
+    def test_pdf_library_is_never_used_by_two_threads_at_once(self):
+        from paper_capture import load_capture
+        from upload_validation import verify_pdf
+
+        source = self.upload_dir / "one-page.pdf"
+        Image.new("RGB", (60, 80), "white").save(source, "PDF")
+        with self.SessionLocal() as db:
+            db.add(models.Document(document_id=501, uploaded_by=7, document_type="application/pdf",
+                                   encrypted_file_path=str(source), ocr_status="FAILED"))
+            db.commit()
+
+        import pypdfium2
+
+        guard, active, most = threading.Lock(), [], []
+        real = pypdfium2.PdfDocument
+
+        class WatchedPdf(real):
+            def __init__(self, *args, **kwargs):
+                with guard:
+                    active.append(self)
+                    most.append(len(active))
+                time.sleep(0.1)
+                super().__init__(*args, **kwargs)
+
+            def close(self, *args, **kwargs):
+                super().close(*args, **kwargs)
+                with guard:
+                    if self in active:
+                        active.remove(self)
+
+        errors = []
+
+        def run(work):
+            try:
+                work()
+            except Exception as exc:  # reported below, outside the thread
+                errors.append(exc)
+
+        def view_page():
+            self.assertEqual(self.client.get("/api/pao-intakes/documents/501/pages/1").status_code, 200)
+
+        with patch.object(pypdfium2, "PdfDocument", WatchedPdf):
+            threads = [threading.Thread(target=run, args=(work,)) for work in
+                       (lambda: verify_pdf(source), lambda: load_capture(source), view_page)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=20)
+        self.assertEqual(errors, [])
+        self.assertEqual((len(most), max(most)), (3, 1))
 
 
 if __name__ == "__main__":

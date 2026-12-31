@@ -1,0 +1,23 @@
+[Unit]
+Description=JurisGuard API (FastAPI / Uvicorn)
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+User=jurisguard
+Group=jurisguard
+WorkingDirectory=/opt/jurisguard
+EnvironmentFile=/etc/jurisguard/jurisguard.env
+# Models are read from $HOME/.paddlex/official_models.
+Environment=HOME=/var/lib/jurisguard
+# One worker on purpose: the OCR worker and the login rate limiter are per process.
+ExecStart=/opt/jurisguard/.venv/bin/python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/jurisguard
+
+[Install]
+WantedBy=multi-user.target

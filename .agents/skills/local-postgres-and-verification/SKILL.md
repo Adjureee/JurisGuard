@@ -27,15 +27,15 @@ Because each PowerShell tool call runs in an isolated process session, start Pos
 
 ## Full Verification Matrix
 
-1. **Backend Unit & API Integration Tests (`174` tests)**:
+1. **Backend Unit & API Integration Tests**:
    ```powershell
    .\backend\venv\Scripts\python.exe -m unittest discover -s tests/backend -t . -p 'test_*.py'
    ```
-2. **Extraction Lab Tests (`33` tests)**:
+2. **Extraction Lab Tests**:
    ```powershell
    .\backend\venv\Scripts\python.exe -m unittest discover -s tests/lab -t . -p 'test_*.py'
    ```
-3. **Frontend Contract Tests (`43` tests)**:
+3. **Frontend Contract Tests**:
    ```powershell
    node --test tests/frontend/*.test.cjs
    ```
@@ -43,3 +43,4 @@ Because each PowerShell tool call runs in an isolated process session, start Pos
    ```powershell
    cd frontend; npm run lint; npm run typecheck; npm run build
    ```
+5. **Browser Smoke Checks** (for map, dashboard, intake modal, or camera UI changes): see `.agents/skills/browser-smoke-and-demo-seeding/SKILL.md`.

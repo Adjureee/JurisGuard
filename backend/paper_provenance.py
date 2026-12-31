@@ -18,6 +18,13 @@ def canonical_digest(value):
 
 
 def local_settings(ocr):
+    settings = _static_settings(ocr)
+    # Read fresh each time: an engine fallback can happen after the first scan.
+    runtime = getattr(ocr, 'runtime', None)
+    return {**settings, 'runtime': dict(runtime)} if runtime else settings
+
+
+def _static_settings(ocr):
     if hasattr(ocr, '_paper_settings_snapshot'):
         return ocr._paper_settings_snapshot
     settings = {key: getattr(ocr, key, None) for key in ('model_profile', 'max_dimension', 'det_limit', 'cpu_threads', 'recognition_batch_size', 'enable_mkldnn')}
@@ -36,7 +43,7 @@ def local_settings(ocr):
 
 def attach_provenance(result, source, backend, settings):
     root = Path(__file__).parent
-    rules = {name:digest_file(root/name) for name in ('paper_intake.py','paper_intake_layout.py','intake_layout.py','paper_checkboxes.py','local_ocr.py','ai_service.py')}
+    rules = {name:digest_file(root/name) for name in ('paper_intake.py','paper_intake_layout.py','intake_layout.py','paper_checkboxes.py','local_ocr.py','ocr_hardware.py','ai_service.py')}
     result['diagnostics']['provenance'] = {
         'source_sha256':digest_file(source), 'backend':backend, 'settings':settings,
         'rules_sha256':canonical_digest(rules), 'settings_sha256':canonical_digest(settings),

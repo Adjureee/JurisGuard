@@ -161,9 +161,10 @@ export function filterCriminalCaseRows(
         : "Pending";
     const matchesTerminationStatus =
       terminationStatus === "All" || rowTerminationStatus === terminationStatus;
-    const date = recordDate(record);
-    const matchesDateFrom = !filters.date_from || date >= filters.date_from;
-    const matchesDateTo = !filters.date_to || date <= filters.date_to;
+    const rawDate = recordDate(record);
+    const date = toIsoDate(rawDate) || rawDate;
+    const matchesDateFrom = !filters.date_from || (Boolean(date) && date >= filters.date_from);
+    const matchesDateTo = !filters.date_to || (Boolean(date) && date <= filters.date_to);
 
     return (
       matchesSearch &&
@@ -181,8 +182,29 @@ export function filterCriminalCaseRows(
   });
 }
 
-function csvCell(value: string | number | undefined | null) {
+function toIsoDate(value: string | undefined | null): string {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return "";
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  const usMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (usMatch) {
+    return `${usMatch[3]}-${usMatch[1].padStart(2, "0")}-${usMatch[2].padStart(2, "0")}`;
+  }
+  return "";
+}
+
+function neutralizeFormulaText(value: string | number | undefined | null): string {
+  if (typeof value === "number") return String(value);
   const text = String(value ?? "");
+  if (/^[\t\r]*[=+\-@]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text.trim())) {
+    return `'${text}`;
+  }
+  return text;
+}
+
+function csvCell(value: string | number | undefined | null) {
+  const text = neutralizeFormulaText(value);
   return `"${text.replace(/"/g, '""')}"`;
 }
 
@@ -381,7 +403,10 @@ export function buildCriminalCasesCsv(
 }
 
 function htmlCell(value: string | number | undefined | null) {
-  return String(value ?? "").replace(/[<>&]/g, (char) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[char] ?? char));
+  return neutralizeFormulaText(value).replace(
+    /[<>&]/g,
+    (char) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[char] ?? char,
+  );
 }
 
 export function buildCriminalCasesExcelHtml(
@@ -541,8 +566,9 @@ export async function downloadInventoryWorkbook(filename: string, html: string) 
       const cell = sheet.getCell(r, column);
       const value = element.textContent?.trim() ?? "";
       const header = headers[column - 1];
-      if (dateColumns.has(header) && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        const [, year, month, day] = value.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? [];
+      const isoValue = dateColumns.has(header) ? toIsoDate(value) : "";
+      if (dateColumns.has(header) && isoValue) {
+        const [, year, month, day] = isoValue.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? [];
         cell.value = new Date(Number(year), Number(month) - 1, Number(day));
         cell.numFmt = "dd-mmm-yyyy";
       } else if ((header === "AGE" || header === "ITEM_NO" || classificationColumns.has(header)) && value !== "" && /^\d+$/.test(value)) {
@@ -586,7 +612,9 @@ export function downloadCsv(filename: string, csv: string) {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

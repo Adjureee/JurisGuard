@@ -110,6 +110,8 @@ npm install
 npm run dev
 ```
 
+The dev server answers only on this computer. To open it from a phone or a dev tunnel, start it with `DEV_SERVER_LAN=1`, and stop it when you are done: everyone on the same network can then reach the sign-in page and the API.
+
 For local Vite development the frontend uses the loopback API at `http://127.0.0.1:8000/api` (controlled by `VITE_API_BASE_URL`). When served over HTTPS, an HTTP API URL is ignored and requests use the same-origin `/api` TLS reverse proxy.
 
 ## Tests
@@ -117,6 +119,7 @@ For local Vite development the frontend uses the loopback API at `http://127.0.0
 - Run the consolidated Python suites from the repository root with `.\backend\venv\Scripts\python.exe -m unittest discover -s tests -t . -p 'test_*.py' -v`. The tests live under `tests/`, including `tests/backend/` and `tests/lab/`.
 - The standard-library inventory routing MVP and its test command are documented in [docs/inventory_mvp.md](docs/inventory_mvp.md).
 - The local PaddleOCR-to-inventory pipeline, PDF support, and single-file test commands are documented in [docs/offline_extraction_testing.md](docs/offline_extraction_testing.md).
+- How scanning adapts to slow and fast PCs, how to turn that off, and what was measured: [docs/ocr_hardware_profiles.md](docs/ocr_hardware_profiles.md).
 - The PaddleOCR 3.7 / PP-OCRv6 upgrade checks and their synthetic-only limits are recorded in [docs/paddleocr_upgrade.md](docs/paddleocr_upgrade.md).
 - Current defense checks, completed fixes, and unresolved evidence gaps are recorded in [docs/defense_readiness_audit.md](docs/defense_readiness_audit.md).
 

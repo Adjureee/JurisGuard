@@ -20,6 +20,8 @@ def calculate_reminder_status(
     if start_time:
         due_at = datetime.combine(reminder_date, start_time, tzinfo=PHILIPPINE_TIMEZONE)
     else:
+        if reminder_date >= date.max:
+            return "Upcoming"
         due_at = datetime.combine(reminder_date + timedelta(days=1), time.min, tzinfo=PHILIPPINE_TIMEZONE)
     return "Overdue" if now.astimezone(PHILIPPINE_TIMEZONE) >= due_at else "Upcoming"
 

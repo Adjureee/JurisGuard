@@ -58,8 +58,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       useAuditLogStore.getState().scopeToViewer(currentUser);
       setUser(currentUser);
       return currentUser;
-    } catch {
-      logout();
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 401 || status === 403) {
+        logout();
+      }
       return null;
     }
   }, [logout]);
@@ -140,16 +143,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
       login: async (payload) => {
         const response = await authService.login(payload);
         sessionStorage.setItem(TOKEN_STORAGE_KEY, response.access_token);
-        authService.saveTrustedDeviceToken(
-          payload.email,
-          response.mfa_trusted_device_token,
-        );
-        setToken(response.access_token);
-
-        const currentUser = await authService.getMe();
-        useAuditLogStore.getState().scopeToViewer(currentUser);
-        setUser(currentUser);
-        return currentUser;
+        try {
+          const currentUser = await authService.getMe();
+          authService.saveTrustedDeviceToken(
+            payload.email,
+            response.mfa_trusted_device_token,
+          );
+          useAuditLogStore.getState().scopeToViewer(currentUser);
+          setUser(currentUser);
+          setToken(response.access_token);
+          return currentUser;
+        } catch (error) {
+          sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+          throw error;
+        }
       },
       register: authService.register,
       logout,

@@ -17,6 +17,7 @@ opencv-python==4.11.0.86
 numpy==1.26.4
 paddleocr==3.7.0
 paddlepaddle==3.3.1
+psutil>=5.9
 pypdfium2
 spacy
 pandas

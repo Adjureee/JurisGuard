@@ -53,8 +53,31 @@ function cleanValue(value: string | number | null | undefined) {
   return String(value ?? "");
 }
 
+function neutralizeFormula(value: string | number | null | undefined) {
+  if (typeof value === "number") return String(value);
+  const text = cleanValue(value);
+  if (/^[\t\r]*[=+\-@]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text.trim())) {
+    return `'${text}`;
+  }
+  return text;
+}
+
+function escapeHtml(value: string | number | null | undefined) {
+  return neutralizeFormula(value).replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char] ?? char,
+  );
+}
+
 function csvCell(value: string | number | null | undefined) {
-  return `"${cleanValue(value).replace(/"/g, '""')}"`;
+  return `"${neutralizeFormula(value).replace(/"/g, '""')}"`;
 }
 
 function buildCsv(rows: ReportExportRow[]) {
@@ -70,17 +93,19 @@ function downloadBlob(filename: string, content: string, type: string) {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function buildExcelHtml(rows: ReportExportRow[], title: string) {
   const headers = rows.length > 0 ? Object.keys(rows[0]) : [];
-  const headerCells = headers.map((header) => `<th>${header}</th>`).join("");
+  const headerCells = headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("");
   const bodyRows = rows
-    .map((row) => `<tr>${headers.map((header) => `<td>${cleanValue(row[header])}</td>`).join("")}</tr>`)
+    .map((row) => `<tr>${headers.map((header) => `<td>${escapeHtml(row[header])}</td>`).join("")}</tr>`)
     .join("");
-  return `<!doctype html><html><head><meta charset="utf-8" /><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;width:100%}th{background:#E9EEF3;color:#2B3642;text-transform:uppercase}th,td{border:1px solid #D6DEE7;padding:8px;font-size:12px}</style></head><body><h2>${title}</h2><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8" /><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;width:100%}th{background:#E9EEF3;color:#2B3642;text-transform:uppercase}th,td{border:1px solid #D6DEE7;padding:8px;font-size:12px}</style></head><body><h2>${escapeHtml(title)}</h2><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></body></html>`;
 }
 
 function uniqueValues(rows: ReportExportRow[], keys: string[]) {

@@ -9,10 +9,13 @@ from __future__ import annotations
 import atexit
 import asyncio
 from functools import partial
+import logging
 import multiprocessing as mp
 import os
 import threading
 import time
+
+logger = logging.getLogger(__name__)
 
 
 class ExtractionBusy(RuntimeError):
@@ -40,6 +43,8 @@ def _worker_main(connection):
             command = connection.recv()
             path, mode = command[:2]
             target = command[2] if len(command) > 2 else "full"
+            if len(command) > 3:
+                os.environ["LOCAL_OCR_WORKER_CRASHED"] = "true"
             try:
                 result = process_document(path, extraction_mode=mode, extraction_target=target)
                 connection.send((True, result))
@@ -66,20 +71,29 @@ class ExtractionWorker:
         self._lock = threading.Lock()
         self._process = None
         self._connection = None
+        self._crashed = False
+
+    def _record_crash(self):
+        self._crashed = True
+        logger.warning("The scan worker stopped unexpectedly. Later scans use the original OCR engine until "
+                       "the backend restarts. If this repeats, set LOCAL_OCR_ENGINE=paddle.")
 
     def _stop(self):
         process, connection = self._process, self._connection
         self._process = self._connection = None
-        if process is not None:
-            if process.is_alive():
-                process.terminate()
-            process.join(timeout=2)
-            if process.is_alive():
-                process.kill()
+        try:
+            if process is not None:
+                if process.is_alive():
+                    process.terminate()
                 process.join(timeout=2)
-            process.close()
-        if connection is not None:
-            connection.close()
+                if process.is_alive():
+                    process.kill()
+                    process.join(timeout=2)
+                if not process.is_alive():
+                    process.close()
+        finally:
+            if connection is not None:
+                connection.close()
 
     def _start(self):
         if self._process is not None and self._process.is_alive():
@@ -108,6 +122,10 @@ class ExtractionWorker:
                 raise ExtractionCancelled("Extraction cancelled.")
             self._start()
             command = (str(path), mode, target) if target != "full" else (str(path), mode)
+            if self._crashed:
+                # A native fault cannot be caught inside the worker. Tell its
+                # replacement, so the faster OCR engine is not tried again.
+                command = (str(path), mode, target, True)
             self._connection.send(command)
             while True:
                 if cancel is not None and cancel.is_set():
@@ -125,15 +143,19 @@ class ExtractionWorker:
                     result.setdefault("diagnostics", {})["request_processing_seconds"] = round(time.monotonic() - started, 3)
                     # The local adapter caches native inference failures. Replace
                     # that worker so a later document gets a fresh predictor.
-                    if result.get("extraction_mode") == "OFFLINE_OCR_FAILED":
+                    # The adaptive engine also asks for this over its memory limit.
+                    runtime = (result["diagnostics"].get("ocr_timings") or {}).get("runtime") or {}
+                    if result.get("extraction_mode") == "OFFLINE_OCR_FAILED" or runtime.get("recycle_worker"):
                         self._stop()
                     return result
                 if not self._process.is_alive():
+                    self._record_crash()
                     raise ExtractionWorkerError("The extraction worker stopped. Retry the document.")
         except (ExtractionTimeout, ExtractionCancelled, ExtractionWorkerError):
             self._stop()
             raise
         except Exception as exc:
+            self._record_crash()
             self._stop()
             raise ExtractionWorkerError("The extraction worker could not process this document. Retry or enter fields manually.") from exc
         finally:
@@ -165,7 +187,11 @@ async def extract_document(path, mode="auto", target="full", is_disconnected=Non
         return await pending
     except BaseException:
         cancel.set()
-        # The supervisor will stop the child. Consume its eventual exception if
-        # the ASGI request itself was cancelled before the supervisor returned.
+        # Give the supervisor a brief moment to stop the child so open handles
+        # on temporary decrypted scans close cleanly before temp-dir cleanup.
+        try:
+            await asyncio.wait({pending}, timeout=2.5)
+        except BaseException:
+            pass
         pending.add_done_callback(lambda future: None if future.cancelled() else future.exception())
         raise

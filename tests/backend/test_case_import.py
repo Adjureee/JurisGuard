@@ -3,6 +3,8 @@ import importlib.util
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 
@@ -85,6 +87,92 @@ class CaseImportWorkbookTests(unittest.TestCase):
     def test_unsupported_or_corrupt_file_is_rejected_by_content(self):
         with self.assertRaisesRegex(ValueError, "contents are not a supported"):
             read_workbook(b"not an excel workbook", "records.xlsx")
+
+    @staticmethod
+    def _html_inventory(rows):
+        body = "".join(f"<tr><td>SYN-{index}</td><td>40</td><td>Sample v. Client</td><td>Pending</td></tr>" for index in range(rows))
+        header = "<tr><th>CONTROL NUMBER</th><th>AGE</th><th>TITLE OF THE CASE</th><th>STATUS OF THE CASE</th></tr>"
+        return f"<table>{header}{body}</table>".encode()
+
+    def test_html_workbook_over_the_row_limit_is_refused_not_cut_short(self):
+        with patch("case_import.MAX_WORKBOOK_ROWS", 50):
+            records, _, _ = read_workbook(self._html_inventory(49), "inventory.xls")
+            self.assertEqual(49, len(records))
+            with self.assertRaisesRegex(ValueError, "50-row limit"):
+                read_workbook(self._html_inventory(50), "inventory.xls")
+
+    @staticmethod
+    def _xlsx_inventory(rows, change=lambda workbook, sheet: None):
+        from openpyxl import Workbook
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(["CONTROL NUMBER", "AGE", "TITLE OF THE CASE", "STATUS OF THE CASE"])
+        for index in range(rows):
+            sheet.append([f"SYN-{index}", 40, "Sample v. Client", "Pending"])
+        change(workbook, sheet)
+        stream = io.BytesIO()
+        workbook.save(stream)
+        return stream.getvalue()
+
+    @unittest.skipUnless(importlib.util.find_spec("openpyxl"), "openpyxl is not installed in this environment")
+    def test_xlsx_row_limit_ignores_blank_rows_and_unrelated_sheets(self):
+        from openpyxl.styles import PatternFill
+
+        def stray_space(workbook, sheet):
+            sheet.cell(30_000, 1).value = " "
+
+        def coloured_cell(workbook, sheet):
+            sheet.cell(30_000, 1).fill = PatternFill("solid", fgColor="FFFF00")
+
+        def long_unrelated_sheet(workbook, sheet):
+            notes = workbook.create_sheet("Notes")
+            for _ in range(80):
+                notes.append(["note"])
+
+        for change in (stray_space, coloured_cell, long_unrelated_sheet):
+            with self.subTest(change=change.__name__), patch("case_import.MAX_WORKBOOK_ROWS", 50):
+                records, processed, _ = read_workbook(self._xlsx_inventory(10, change), "inventory.xlsx")
+                self.assertEqual((10, 10), (len(records), processed))
+                self.assertEqual([2, 11], [records[0]["_row_number"], records[-1]["_row_number"]])
+
+    @unittest.skipUnless(importlib.util.find_spec("openpyxl"), "openpyxl is not installed in this environment")
+    def test_xlsx_with_too_many_filled_rows_is_still_refused(self):
+        with patch("case_import.MAX_WORKBOOK_ROWS", 50):
+            self.assertEqual(49, len(read_workbook(self._xlsx_inventory(49), "inventory.xlsx")[0]))
+            with self.assertRaisesRegex(ValueError, "50-row limit"):
+                read_workbook(self._xlsx_inventory(50), "inventory.xlsx")
+
+    @unittest.skipUnless(importlib.util.find_spec("openpyxl"), "openpyxl is not installed in this environment")
+    def test_xlsx_gap_keeps_the_source_row_number(self):
+        def later_case(workbook, sheet):
+            for column, value in enumerate(["SYN-LAST", 41, "Sample v. Client", "Pending"], start=1):
+                sheet.cell(200, column).value = value
+
+        with patch("case_import.MAX_WORKBOOK_ROWS", 50):
+            records, _, _ = read_workbook(self._xlsx_inventory(3, later_case), "inventory.xlsx")
+        self.assertEqual(("SYN-LAST", 200), (records[-1]["control_no"], records[-1]["_row_number"]))
+
+    @unittest.skipUnless(importlib.util.find_spec("xlrd"), "xlrd is not installed in this environment")
+    def test_legacy_xls_row_limit_ignores_blank_rows(self):
+        import xlrd
+
+        def sheet_with(rows, blank_rows):
+            header = ["CONTROL NUMBER", "AGE", "TITLE OF THE CASE", "STATUS OF THE CASE"]
+            data = [header] + [[f"SYN-{index}", 40, "Sample v. Client", "Pending"] for index in range(rows)]
+            cells = [[SimpleNamespace(value=value, ctype=xlrd.XL_CELL_TEXT) for value in row] for row in data]
+            blank = [SimpleNamespace(value="", ctype=xlrd.XL_CELL_EMPTY)] * 4
+            cells += [blank] * blank_rows
+            return SimpleNamespace(nrows=len(cells), row=cells.__getitem__)
+
+        def read(sheet):
+            workbook = SimpleNamespace(sheets=lambda: [sheet], datemode=0, release_resources=lambda: None)
+            with patch("xlrd.open_workbook", return_value=workbook), patch("case_import.MAX_WORKBOOK_ROWS", 50):
+                return read_workbook(bytes.fromhex("D0CF11E0A1B11AE1"), "inventory.xls")[0]
+
+        self.assertEqual(10, len(read(sheet_with(10, 90))))
+        with self.assertRaisesRegex(ValueError, "50-row limit"):
+            read(sheet_with(50, 0))
 
 
 if __name__ == "__main__":

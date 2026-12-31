@@ -31,8 +31,13 @@ export default function RegisterPage() {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Employee ID must be an image file.");
+    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    if (!allowedTypes.has(file.type)) {
+      setError("Employee ID must be a PNG, JPEG, or WEBP image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Employee ID image must be 5 MB or smaller.");
       return;
     }
 
@@ -56,6 +61,11 @@ export default function RegisterPage() {
     event.preventDefault();
     setError("");
     setSuccess("");
+
+    if (!fullName.trim()) {
+      setError("Full name is required.");
+      return;
+    }
 
     if (!employeeIdReference) {
       setError("Employee ID upload is required.");

@@ -39,4 +39,7 @@ description: >-
    ```powershell
    .\backend\venv\Scripts\python.exe -m unittest discover -s tests/backend -t . -p 'test_*.py'
    ```
-2. Verify all 91 routes register cleanly on `main.app`.
+2. Verify all routes register cleanly on `main.app`:
+   ```powershell
+   $env:PYTHONPATH="backend"; .\backend\venv\Scripts\python.exe -c "import main; routes = [r for r in main.app.routes if getattr(r, 'path', '').startswith('/api')]; assert len(routes) > 0; print('Registered API routes:', len(routes))"
+   ```

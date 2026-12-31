@@ -33,11 +33,11 @@ class PrivateMessagingApiTests(unittest.TestCase):
                 self.db.flush()
             self.roles[key] = role
 
-        self.attorney_a = self.make_user(-918101, "sender", self.roles["attorney"])
-        self.attorney_b = self.make_user(-918102, "recipient", self.roles["attorney"])
-        self.attorney_c = self.make_user(-918103, "unrelated", self.roles["attorney"])
-        self.administrator = self.make_user(-918104, "administrator", self.roles["administrator"])
-        self.admin_staff = self.make_user(-918105, "admin-staff", self.roles["admin_staff"])
+        self.attorney_a = self.make_user(918101, "sender", self.roles["attorney"])
+        self.attorney_b = self.make_user(918102, "recipient", self.roles["attorney"])
+        self.attorney_c = self.make_user(918103, "unrelated", self.roles["attorney"])
+        self.administrator = self.make_user(918104, "administrator", self.roles["administrator"])
+        self.admin_staff = self.make_user(918105, "admin-staff", self.roles["admin_staff"])
         self.db.flush()
         self.actor = [self.attorney_a]
         main.app.dependency_overrides[main.current_user] = lambda: self.actor[0]
@@ -53,7 +53,7 @@ class PrivateMessagingApiTests(unittest.TestCase):
         user = self.main.models.User(
             user_id=user_id,
             role=role,
-            username=f"synthetic-message-{label}",
+            username=f"syn-msg-{label}",  # user.username is String(30)
             email=f"{label}@example.invalid",
             full_name=f"Synthetic {label}",
             password_hash="NOT-A-LOGIN-HASH",

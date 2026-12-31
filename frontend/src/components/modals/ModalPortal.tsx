@@ -5,7 +5,8 @@ interface ModalPortalProps {
   children: ReactNode;
 }
 
-let activeModalCount = 0;
+// Open modals, oldest first. Only the last one handles the keyboard.
+const openModals: symbol[] = [];
 let previousBodyOverflow = "";
 
 export default function ModalPortal({ children }: ModalPortalProps) {
@@ -13,10 +14,11 @@ export default function ModalPortal({ children }: ModalPortalProps) {
     const previousActiveElement = document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null;
-    if (activeModalCount === 0) {
+    if (openModals.length === 0) {
       previousBodyOverflow = document.body.style.overflow;
     }
-    activeModalCount += 1;
+    const modal = Symbol("modal");
+    openModals.push(modal);
     document.body.style.overflow = "hidden";
     const modalOverlays = document.body.querySelectorAll<HTMLElement>(".jurisguard-modal-overlay");
     const focusTarget = modalOverlays[modalOverlays.length - 1];
@@ -26,9 +28,41 @@ export default function ModalPortal({ children }: ModalPortalProps) {
       focusTarget.focus({ preventScroll: true });
     }
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !focusTarget) return;
+      if (openModals[openModals.length - 1] !== modal) return;
+      // A native <dialog>, such as a confirmation, keeps focus inside itself.
+      if (document.querySelector("dialog:modal")) return;
+      const focusable = Array.from(
+        focusTarget.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) {
+        event.preventDefault();
+        focusTarget.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (!active || active === first || !focusTarget.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !focusTarget.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
     return () => {
-      activeModalCount = Math.max(activeModalCount - 1, 0);
-      if (activeModalCount === 0) {
+      document.removeEventListener("keydown", handleKeyDown);
+      openModals.splice(openModals.indexOf(modal), 1);
+      if (openModals.length === 0) {
         document.body.style.overflow = previousBodyOverflow;
       }
       previousActiveElement?.focus({ preventScroll: true });

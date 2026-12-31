@@ -107,11 +107,13 @@ export function BulkPaperScanPanel({
     onReviewActiveChange?.(activeDraft !== null);
   }, [activeDraft, onReviewActiveChange]);
 
+  const activeBatchId = batch?.batch_id ?? null;
+
   useEffect(() => {
-    if (!batch || !isRunning) return;
+    if (!activeBatchId || !isRunning) return;
     const controller = new AbortController();
     const timer = window.setInterval(() => {
-      void getBulkScanBatch(batch.batch_id, controller.signal)
+      void getBulkScanBatch(activeBatchId, controller.signal)
         .then((next) => {
           if (!controller.signal.aborted) setBatch(next);
         })
@@ -123,7 +125,7 @@ export function BulkPaperScanPanel({
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [batch, isRunning]);
+  }, [activeBatchId, isRunning]);
 
   const readyToReview = useMemo(
     () => (batch?.items ?? []).filter((item) => item.status === 'completed' && item.draft_id && !item.reviewed),

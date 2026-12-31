@@ -312,3 +312,91 @@ def register_messaging_routes(
         ).update({models.Notification.is_read: True}, synchronize_session=False)
         db.commit()
         return {"updated": updated_count, "read_at": read_at.isoformat()}
+
+    def notification_payload(notification: models.Notification) -> dict[str, Any]:
+        return {
+            "notification_id": notification.notification_id,
+            "user_id": notification.user_id,
+            "type": notification.notification_type,
+            "title": notification.title,
+            "message": notification.message,
+            "redirect_to": notification.redirect_to,
+            "is_read": notification.is_read,
+            "created_at": notification.created_at.isoformat() if notification.created_at else "",
+            "entity_type": notification.entity_type,
+            "entity_id": notification.entity_id,
+        }
+
+    @app.get("/api/notifications")
+    def list_notifications(
+        response: Response,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        response.headers["Cache-Control"] = "private, no-store"
+        notifications = (
+            db.query(models.Notification)
+            .filter(models.Notification.user_id == user.user_id)
+            .order_by(models.Notification.created_at.desc(), models.Notification.notification_id.desc())
+            .limit(100)
+            .all()
+        )
+        return [notification_payload(notification) for notification in notifications]
+
+    @app.post("/api/notifications/read-all")
+    def mark_all_notifications_read(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+        db.query(models.Notification).filter(
+            models.Notification.user_id == user.user_id,
+            models.Notification.is_read.is_(False),
+        ).update({models.Notification.is_read: True}, synchronize_session=False)
+        db.commit()
+        return {"ok": True}
+
+    @app.post("/api/notifications/{notification_id}/read")
+    def mark_notification_read(
+        notification_id: int,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        notification = (
+            db.query(models.Notification)
+            .filter(
+                models.Notification.notification_id == notification_id,
+                models.Notification.user_id == user.user_id,
+            )
+            .first()
+        )
+        if not notification:
+            raise HTTPException(status_code=404, detail="Notification not found")
+        notification.is_read = True
+        db.commit()
+        return notification_payload(notification)
+
+    @app.delete("/api/notifications/read")
+    def clear_read_notifications(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+        db.query(models.Notification).filter(
+            models.Notification.user_id == user.user_id,
+            models.Notification.is_read.is_(True),
+        ).delete(synchronize_session=False)
+        db.commit()
+        return {"ok": True}
+
+    @app.delete("/api/notifications/{notification_id}")
+    def delete_notification(
+        notification_id: int,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        deleted = (
+            db.query(models.Notification)
+            .filter(
+                models.Notification.notification_id == notification_id,
+                models.Notification.user_id == user.user_id,
+                models.Notification.is_read.is_(True),
+            )
+            .delete(synchronize_session=False)
+        )
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Read notification not found")
+        db.commit()
+        return {"ok": True}

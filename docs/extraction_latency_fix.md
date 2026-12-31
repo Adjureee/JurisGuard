@@ -109,3 +109,7 @@ so this change should not be reported as a measured speedup for dense forms.
 CPU recognition remained the main cost in that run. A separate oneDNN trial
 failed during PaddlePaddle inference, so the existing disabled setting
 remains in place.
+
+Update, 31 December 2026: only text detection fails on oneDNN. Text recognition
+works and is now used by default on PCs it was measured on. See
+[ocr_hardware_profiles.md](ocr_hardware_profiles.md).
