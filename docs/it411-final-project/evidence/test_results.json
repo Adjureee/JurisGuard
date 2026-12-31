@@ -2042,5 +2042,18 @@
    "note": "large-chunk size warning only"
   }
  ],
- "screenshots_blocked_external_requests": 0
+ "screenshots_blocked_external_requests": 0,
+ "foss_scan": {
+  "sheets_scanned": 1,
+  "source": "webcam photo of a handwritten FOSS.F.003 page 1 (kept outside the repository)",
+  "screenshots": [
+   "17_foss_scan_selected.png",
+   "17_foss_scan_review_applicant.png",
+   "17_foss_scan_review_representative.png"
+  ],
+  "external_requests_blocked": 0,
+  "values_flagged_for_review": true,
+  "unreadable_fields_left_blank": true,
+  "saved_without_review": false
+ }
 }

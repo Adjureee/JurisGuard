@@ -40,8 +40,9 @@ SHOTS = [
     ("07_staff_dashboard.png", "Staff dashboard (S8)."),
     ("08_staff_criminal_cases.png", "Criminal case records with search, filters, Upload/Scan, Manual Input and Excel import (S2, S3, S6)."),
     ("09_staff_civil_cases.png", "Civil case records (S3)."),
-    ("13_intake_upload.png", "Upload PAO sheet step: choose a single sheet or a bulk scan of up to 20 (S2)."),
-    ("14_intake_ocr_review.png", "Review step after local OCR on the synthetic sheet. The original scan sits beside the extracted fields; values with no reliable reading are left empty and flagged instead of guessed (S2)."),
+    ("17_foss_scan_selected.png", "Upload step with a photographed FOSS.F.003 sheet chosen (S2). The photo stays outside the repository."),
+    ("17_foss_scan_review_applicant.png", "Review step after local OCR on the photographed sheet, Part II (applicant). The original scan sits beside the extracted fields; uncertain readings are flagged \"Check this reading against the scan\" and unreadable ones are left empty (S2)."),
+    ("17_foss_scan_review_representative.png", "Review step, Part II-A (representative). Some handwriting is misread, so every value must be checked by a person before the record is saved (S2)."),
     ("10_staff_case_submissions.png", "Report management for staff: snapshots, correction tracking, versions (S4)."),
     ("11_staff_case_transfers.png", "Case transfer reports (S5)."),
     ("12_staff_profile_mfa.png", "Profile page where authenticator (MFA) setup starts (S1)."),
@@ -101,6 +102,12 @@ def check_evidence(ev):
         if not DEPLOY or not any(ref in c["name"] and c["status"] == "PASSED" for c in DEPLOY["checks"]):
             raise SystemExit(f"Evidence not found: {ev}")
         return "hosted check"
+    if kind == "foss":
+        scan = EVIDENCE.get("foss_scan", {})
+        if not (scan.get("values_flagged_for_review") and not scan.get("saved_without_review")
+                and all((HERE / "screenshots" / f).exists() for f in scan.get("screenshots", [])) and scan.get("screenshots")):
+            raise SystemExit("FOSS scan evidence missing")
+        return "scan screens"
     if ev == "shots":
         files = list((HERE / "screenshots").glob("*.png"))
         if EVIDENCE["screenshots_blocked_external_requests"] != 0 or len(files) < 12:
@@ -119,7 +126,7 @@ def hosted_rows():
         name = check["name"]
         rows.append(dict(
             module="Hosted Deployment", type="System", scenario="Live URL check", case=name,
-            input="Request to " + DEPLOY["url"], expected="The check passes",
+            input="Request to the live URL (Part IV)", expected="The check passes",
             ev=["deploy:" + name], ips=next((v for k, v in ips.items() if k in name), ["IP-01"])))
     return rows
 
@@ -142,10 +149,10 @@ def esc(text):
 
 
 def render_log(rows):
-    head = ("<thead><tr><th style='width:5%'>Test Case ID</th><th style='width:7.5%'>Module</th><th style='width:7%'>Test Type</th>"
-            "<th style='width:8.5%'>Test Scenario</th><th style='width:11%'>Test Case</th><th style='width:10.5%'>Input</th>"
-            "<th style='width:14.5%'>Expected Output</th><th style='width:13.5%'>Status</th><th style='width:14%'>Solution</th>"
-            "<th style='width:8%'>Remarks</th></tr></thead>")
+    head = ("<thead><tr><th style='width:6%'>Test Case ID</th><th style='width:11%'>Module</th><th style='width:10%'>Test Type</th>"
+            "<th style='width:11%'>Test Scenario</th><th style='width:10%'>Test Case</th><th style='width:9%'>Input</th>"
+            "<th style='width:13%'>Expected Output</th><th style='width:9%'>Status</th><th style='width:10%'>Solution</th>"
+            "<th style='width:11%'>Remarks</th></tr></thead>")
     out = ["<table class='long'>", head]
     for r in rows:
         evidence = "Evidence: " + ", ".join(f"{n} {k}" for k, n in r["kinds"].items())
@@ -254,7 +261,7 @@ def render_summary(rows, stats):
                + ("" if DEPLOY else "<li>HTTPS through Caddy (not installed on the test machine).</li>") +
                
                "<li>A physical document camera and whole-device offline operation with the network cut.</li>"
-               "<li>OCR accuracy on real documents; only synthetic documents were used, so no accuracy percentage is claimed.</li>"
+               "<li>A measured OCR accuracy score: only one photographed sample sheet was scanned and some handwriting was misread, so no accuracy percentage is claimed.</li>"
                "<li>Several backend processes, load and performance.</li>"
                "<li>The transfer, paper-intake and messaging database integration tests ran against a disposable database; the development database was not used for system tests.</li></ul>")
     return "\n".join(out)

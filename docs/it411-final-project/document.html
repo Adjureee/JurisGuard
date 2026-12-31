@@ -5,7 +5,6 @@
 <title>JurisGuard - IT411 Capstone Integration Documentation</title>
 <style>
   @page { size: A4; margin: 1in; }
-  @page logsheet { size: A4 landscape; margin: 1in; }
   * { box-sizing: border-box; }
   html { font-family: Arial, Helvetica, sans-serif; font-size: 12pt; color: #000; }
   body { margin: 0; line-height: 1.5; }
@@ -49,9 +48,9 @@
   .toc-row .d { flex: 1 1 auto; border-bottom: 1pt dotted #555; margin: 0 4pt 5pt; }
   .toc-row.l2 { padding-left: 18pt; font-size: 11pt; line-height: 1.45; }
   /* test log */
-  section.logsheet { page: logsheet; page-break-before: always; }
-  .logsheet table { font-size: 7.5pt; line-height: 1.2; table-layout: fixed; }
-  .logsheet th, .logsheet td { padding: 2pt 3pt; }
+  section.logsheet { page-break-before: always; }
+  .logsheet table { font-size: 7pt; line-height: 1.2; table-layout: fixed; }
+  .logsheet th, .logsheet td { padding: 2pt 2pt; }
   .logsheet .st-pass { font-weight: bold; }
   .logsheet .st-fail { font-weight: bold; }
   .modrow td { background: #f2f2f2; font-weight: bold; }
@@ -314,7 +313,7 @@
   <h1 data-toc="Part III. System Testing">Part III. System Testing</h1>
 
   <h2 data-toc="3.1 Test Plan">3.1 Test Plan</h2>
-  <p><b>What was tested.</b> Every module in Table 5 and every integration point in Table 8, using only synthetic data. No real legal document, client record or credential was used.</p>
+  <p><b>What was tested.</b> Every module in Table 5 and every integration point in Table 8, using synthetic accounts and records. The one exception is a single photographed, handwritten FOSS.F.003 sheet from the project's own sample photos, used for the scanning screenshots; it is not stored in the repository and no real client record or credential was used.</p>
   <table>
     <caption>Table 12. Test plan</caption>
     <tr><th style="width:20%">Element</th><th>Description</th></tr>
@@ -324,7 +323,7 @@
     <tr><td>Environment</td><td>{{ENV_SUMMARY}}</td></tr>
     <tr><td>Isolation</td><td>System tests ran against a disposable PostgreSQL cluster (port 55439) and a loopback-only API (port 58086) whose Python process refuses non-loopback sockets. The configured development database was not used for system tests.</td></tr>
     <tr><td>Pass criteria</td><td>Every expected HTTP status and output matches; a failed row is fixed and retested until it passes.</td></tr>
-    <tr><td>Not covered</td><td>{{NOT_COVERED_CADDY}}a physical document camera; whole-device offline operation with the network disconnected; OCR accuracy on real documents (README states no real-document score exists); behavior with several backend processes; load and performance testing.</td></tr>
+    <tr><td>Not covered</td><td>{{NOT_COVERED_CADDY}}a physical document camera; whole-device offline operation with the network disconnected; a measured OCR accuracy score (one sample photo was scanned; handwriting readings were partly wrong, so no accuracy percentage is claimed); behavior with several backend processes; load and performance testing.</td></tr>
   </table>
 
   <h2 data-toc="3.2 Integration Point Coverage">3.2 Integration Point Coverage</h2>
@@ -402,7 +401,7 @@
   </table>
 
   <h1 data-toc="Appendix B. Screenshots of Key Screens" style="margin-top:20pt">Appendix B. Screenshots of Key Screens</h1>
-  <p>Captured from the running system with synthetic data. The capture run blocked every non-loopback request and recorded none.</p>
+  <p>Captured from the running system with synthetic accounts and records; the scanning screens (B11 to B13) use one photographed sample sheet. The capture runs blocked every non-loopback request and recorded none.</p>
   {{SCREENSHOTS}}
 
   <h1 data-toc="Appendix C. Test Evidence and How to Repeat It" style="margin-top:20pt">Appendix C. Test Evidence and How to Repeat It</h1>
