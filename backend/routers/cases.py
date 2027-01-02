@@ -71,7 +71,17 @@ def register_case_and_client_routes(
 ) -> None:
     @app.get("/api/clients/")
     def list_clients(request: Request, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
-        clients = scoped_client_query(db, user).order_by(models.Client.created_at.desc()).all()
+        clients = (
+            scoped_client_query(db, user)
+            # Loaded together: one client at a time made this list slower with every record.
+            .options(
+                selectinload(models.Client.details),
+                selectinload(models.Client.classification),
+                selectinload(models.Client.paper_intake),
+            )
+            .order_by(models.Client.created_at.desc())
+            .all()
+        )
         payload = [get_client_payload(client) for client in clients]
         write_audit(db, user.user_id, "Read Clients", "client", f"Loaded {len(clients)} client records", request=request)
         db.commit()
