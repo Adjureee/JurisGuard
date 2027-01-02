@@ -15,6 +15,7 @@ import {
   updateCaseTransfer, buildCaseTransferExcel, getTransferErrorMessage, type CaseTransfer, type TransferAdminEntry, type TransferAttorney,
   type TransferCase,
 } from "../services/caseTransferService";
+import { localDateInputValue } from "../utils/dateFilters";
 
 const emptyEntry = (section: "ADMIN 1" | "ADMIN 2" | "ADMIN 3", row = 1): TransferAdminEntry => ({
   section, row_number: row, control_no: "", title_of_case: "", docket_no: "", date_received: "", status_of_case: "", cause_of_action: "",
@@ -48,7 +49,7 @@ export default function CaseTransferPage() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [entries, setEntries] = useState<TransferAdminEntry[]>([]);
   const [title, setTitle] = useState("Transfer of Cases");
-  const [reportDate, setReportDate] = useState(new Date().toISOString().slice(0, 10));
+  const [reportDate, setReportDate] = useState(localDateInputValue());
   const [recipient, setRecipient] = useState("");
   const [sourceAttorney, setSourceAttorney] = useState("");
   const [search, setSearch] = useState({ Criminal: "", Civil: "" });
@@ -125,7 +126,7 @@ export default function CaseTransferPage() {
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [modal, search.Civil, search.Criminal, sourceUserId]);
 
-  const openCreate = () => { setSelected(null); setEditingReportId(null); setEditingEntryIndex(null); setSelectedIds([]); setEntries([]); setRecipient(""); setSourceAttorney(user?.role === "admin" ? "" : String(user?.user_id || "")); setSearch({ Criminal: "", Civil: "" }); setTitle("Transfer of Cases"); setReportDate(new Date().toISOString().slice(0, 10)); setModal("create"); };
+  const openCreate = () => { setSelected(null); setEditingReportId(null); setEditingEntryIndex(null); setSelectedIds([]); setEntries([]); setRecipient(""); setSourceAttorney(user?.role === "admin" ? "" : String(user?.user_id || "")); setSearch({ Criminal: "", Civil: "" }); setTitle("Transfer of Cases"); setReportDate(localDateInputValue()); setModal("create"); };
   const openEdit = (report: CaseTransfer) => { setEditingReportId(report.report_id); setSelectedIds(report.items.map((item) => item.case_id)); setEntries(report.administrative_entries); setRecipient(String(report.to_user_id)); setSourceAttorney(String(report.from_user_id)); setSearch({ Criminal: "", Civil: "" }); setCases({ Criminal: [], Civil: [] }); setCasesLoading({ Criminal: false, Civil: false }); setCasesError({ Criminal: null, Civil: null }); setTitle(report.title); setReportDate(report.report_date.slice(0, 10)); setModal("create"); };
   // The account page links here to move the cases of a suspended person.
   useEffect(() => {
@@ -139,7 +140,7 @@ export default function CaseTransferPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openCreate only resets this form
   }, [requestedSourceId, setSearchParams, user?.role]);
   const closeDraft = async () => {
-    const hasChanges = Boolean(editingReportId || selectedIds.length || entries.length || recipient || title !== "Transfer of Cases" || reportDate !== new Date().toISOString().slice(0, 10) || (user?.role === "admin" && sourceAttorney));
+    const hasChanges = Boolean(editingReportId || selectedIds.length || entries.length || recipient || title !== "Transfer of Cases" || reportDate !== localDateInputValue() || (user?.role === "admin" && sourceAttorney));
     if (hasChanges) {
       const confirmed = await confirm({
         title: "Discard Transfer Report?",

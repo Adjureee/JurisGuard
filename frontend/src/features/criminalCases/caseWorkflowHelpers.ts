@@ -1,15 +1,11 @@
 import type { getClientCases } from "../../services/recordService";
 import type { CaseType, ClientRecord } from "../../types";
+import { localDateInputValue } from "../../utils/dateFilters";
 import { applicantRoleOptions, civilStatusOptions } from "./clientFieldOptions";
 import type { AddCaseFormValues } from "./schemas";
 
 export type CaseRepresentativeValues =
   AddCaseFormValues["client_representatives"][number]["representative"];
-
-export function localDateInputValue(date = new Date()) {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 export const emptyRepresentativeValues = (): CaseRepresentativeValues => ({
   rep_name: "",

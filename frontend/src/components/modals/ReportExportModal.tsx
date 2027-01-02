@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useAuditLogStore } from "../../features/auditLogs/auditLogStore";
 import { useNotificationStore } from "../../features/notifications/notificationStore";
 import { createAuditLog } from "../../services/auditService";
+import { localDateInputValue } from "../../utils/dateFilters";
 
 export type ReportExportType = "csv" | "excel";
 
@@ -204,7 +205,7 @@ export default function ReportExportModal({
       toast.error("No records match the selected export filters.");
       return;
     }
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = localDateInputValue();
     const baseName = `${fileName}_${stamp}`;
     const toastId = toast.loading("Preparing report export...");
 

@@ -11,6 +11,7 @@ import {
   type CaseImportResult,
   type CaseImportReviewCase,
 } from "../../services/caseImportService";
+import { recordDateInputValue } from "../../utils/dateFilters";
 import type { CaseType, ClientRecord } from "../../types";
 import { natureOfCaseOptions, ruralBarangays, urbanBarangays } from "../criminalCases/locationOptions";
 import {
@@ -40,9 +41,7 @@ function formatBytes(bytes: number) {
 }
 
 function toDateInput(value: string) {
-  if (!value || isReviewNA(value)) return "";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString().slice(0, 10);
+  return !value || isReviewNA(value) ? "" : recordDateInputValue(value);
 }
 
 function isReviewNA(value: unknown) {

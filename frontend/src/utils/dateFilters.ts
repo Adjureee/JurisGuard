@@ -18,6 +18,20 @@ export const DATE_FILTER_OPTIONS: Array<{
   { value: "year", label: "This Year" },
 ];
 
+/** The office's own calendar day. toISOString() is UTC, which is still yesterday before 8 AM in Manila. */
+export function localDateInputValue(date = new Date()) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** A recorded date as a date input shows it, or "" when it cannot be read. */
+export function recordDateInputValue(value: string) {
+  const date = parseRecordDate(value);
+  if (!date) return "";
+  // "2026-01-05" is read as UTC, so keep the written day instead of converting it.
+  return /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? value.trim() : localDateInputValue(date);
+}
+
 function startOfDay(date: Date) {
   const copy = new Date(date);
   copy.setHours(0, 0, 0, 0);
