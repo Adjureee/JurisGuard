@@ -104,7 +104,7 @@ function UploadReviewModal({ stage, dialogRef, onClose, children }: {
   );
 }
 
-export function ScanIntakeModal({ onClose, caseType = 'Criminal' }: { onClose: () => void; caseType?: CaseType }) {
+export function ScanIntakeModal({ onClose, onCaseSaved, caseType = 'Criminal' }: { onClose: () => void; onCaseSaved: () => void; caseType?: CaseType }) {
   const confirm = useConfirmation();
   const [dirty, setDirty] = useState(false);
   const [stage, setStage] = useState<IntakeStage>('select');
@@ -158,7 +158,7 @@ export function ScanIntakeModal({ onClose, caseType = 'Criminal' }: { onClose: (
     </IntakeModalFrame>}
     {client && viewingCase && <IntakeModalFrame stage={stage} dialogRef={dialog} icon={<Camera className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />} title="Scan PAO Sheet" description="Continue with the case details." onClose={onClose}>
       <div className="min-h-0 flex-1 overflow-y-auto"><CaseWorkflow caseType={caseType} clients={client ? [client, ...storeClients.filter(c => c.client_id !== client.client_id)] : storeClients} lockedClient={client} lockedClients={client ? [client] : []} submitLabel="Save Case" onCancel={() => void close(true)} onClientUpdated={updated => { upsertClient(updated); setClient(updated); }} onSubmit={async values => {
-        const record = await createCaseRecord(values, caseType); upsertCase(record);
+        const record = await createCaseRecord(values, caseType); upsertCase(record); onCaseSaved();
         try { setStoreClients(await listClientRecords()); } catch { /* Refreshes on the next page load. */ }
         toast.success('Case saved'); onClose();
       }} /></div>
@@ -166,7 +166,7 @@ export function ScanIntakeModal({ onClose, caseType = 'Criminal' }: { onClose: (
   </>;
 }
 
-export function UploadIntakeModal({ onClose, caseType = 'Criminal' }: { onClose: () => void; caseType?: CaseType }) {
+export function UploadIntakeModal({ onClose, onCaseSaved, caseType = 'Criminal' }: { onClose: () => void; onCaseSaved: () => void; caseType?: CaseType }) {
   const confirm = useConfirmation();
   const [dirty, setDirty] = useState(false);
   const [stage, setStage] = useState<IntakeStage>('select');
@@ -297,7 +297,7 @@ export function UploadIntakeModal({ onClose, caseType = 'Criminal' }: { onClose:
     </IntakeModalFrame>}
     {client && viewingCase && <IntakeModalFrame stage={stage} dialogRef={dialog} icon={<Upload className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />} title="Upload PAO Sheet" description="Continue with the case details." onClose={onClose}>
       <div className="min-h-0 flex-1 overflow-y-auto"><CaseWorkflow caseType={caseType} clients={client ? [client, ...storeClients.filter(c => c.client_id !== client.client_id)] : storeClients} lockedClient={client} lockedClients={client ? [client] : []} submitLabel="Save Case" onCancel={() => void close(true)} onClientUpdated={updated => { upsertClient(updated); setClient(updated); }} onSubmit={async values => {
-        const record = await createCaseRecord(values, caseType); upsertCase(record);
+        const record = await createCaseRecord(values, caseType); upsertCase(record); onCaseSaved();
         try { setStoreClients(await listClientRecords()); } catch { /* Refreshes on the next page load. */ }
         toast.success('Case saved'); onClose();
       }} /></div>
