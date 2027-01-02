@@ -4,6 +4,8 @@ interface ConfirmationOptions {
   title: string;
   message: string;
   confirmLabel: string;
+  /** "primary" for steps that are final but not destructive. */
+  tone?: "danger" | "primary";
 }
 
 const ConfirmationContext = createContext<((options: ConfirmationOptions) => Promise<boolean>) | null>(null);
@@ -60,7 +62,7 @@ export function ConfirmationProvider({ children }: { children: ReactNode }) {
         <p id={messageId} className="mt-3 text-sm text-slate-600">{pending?.message}</p>
         <div className="mt-6 flex justify-end gap-3">
           <button ref={cancelRef} type="button" onClick={() => finish(false)} className="rounded-lg border border-slate-300 px-4 py-2 font-medium text-slate-800 focus-visible:outline focus-visible:outline-2">Cancel</button>
-          <button type="button" onClick={() => finish(true)} className="rounded-lg bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2">{pending?.confirmLabel}</button>
+          <button type="button" onClick={() => finish(true)} className={`rounded-lg px-4 py-2 font-medium text-white focus-visible:outline focus-visible:outline-2 ${pending?.tone === "primary" ? "bg-[#704389] hover:bg-[#5F3675]" : "bg-red-700 hover:bg-red-800"}`}>{pending?.confirmLabel}</button>
         </div>
       </dialog>
     </ConfirmationContext.Provider>

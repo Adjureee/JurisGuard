@@ -72,7 +72,7 @@ export default function AddCaseModal({
         <header className="shrink-0 border-b border-[#5F3675] bg-[#704389] px-6 py-4 text-white">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-white/80">
+              <p className="mb-0.5 text-xs font-semibold uppercase tracking-wide text-white/80">
                 Manual Input
               </p>
               <h2 className="text-xl font-bold text-white">

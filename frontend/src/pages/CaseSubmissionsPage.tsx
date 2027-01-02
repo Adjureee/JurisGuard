@@ -405,6 +405,12 @@ export default function CaseSubmissionsPage() {
 
   const submitDraft = async (submission: CaseSubmission) => {
     if (loading) return;
+    if (!(await confirm({
+      title: "Submit this report?",
+      message: `"${submission.title}" will go to the administrator. You cannot edit it unless it is returned for correction.`,
+      confirmLabel: "Submit report",
+      tone: "primary",
+    }))) return;
     setLoading(true);
     try {
       const updated = await submitCaseSubmission(submission.submission_id);
@@ -477,10 +483,18 @@ export default function CaseSubmissionsPage() {
 
   const approveSubmission = async () => {
     if (!selected || loading) return;
+    if (!(await confirm({
+      title: "Approve this report?",
+      message: `"${selected.title}" by ${selected.staff_name} will be marked as approved. An approved report cannot be returned for correction.${feedbackText.trim() ? " The correction notes you typed have not been sent and will be discarded." : ""}`,
+      confirmLabel: "Approve report",
+      tone: "primary",
+    }))) return;
     setLoading(true);
     try {
       const updated = await approveCaseSubmission(selected.submission_id);
       toast.success("Report approved");
+      setFeedbackText("");
+      setFeedbackError("");
       addNotification({
         type: "workflow",
         userId: updated.staff_id,
@@ -1302,7 +1316,7 @@ function VersionField({
 }) {
   return (
     <div className="rounded-lg border border-[#E5E7EB] bg-white p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
         {label}
       </p>
       <p className="mt-1 break-words text-sm font-semibold text-[#2B3642]">
@@ -1349,7 +1363,7 @@ function VersionHistoryTable({
                 </td>
                 <td className="px-3 py-2">
                   <span
-                    className={`rounded-full px-2 py-1 text-[11px] font-semibold ${statusClass(version.status)}`}
+                    className={`rounded-full px-2 py-1 text-xs font-semibold ${statusClass(version.status)}`}
                   >
                     {normalizeStatus(version.status)}
                   </span>
@@ -1374,7 +1388,7 @@ function StaffIdentity({ submission }: { submission: CaseSubmission }) {
       </div>
       <div>
         <p className="font-semibold text-[#2B3642]">{submission.staff_name}</p>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
           {submission.staff_role}
         </p>
       </div>

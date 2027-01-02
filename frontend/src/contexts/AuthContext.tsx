@@ -13,6 +13,7 @@ import { useCriminalCasesStore } from "../features/criminalCases/criminalCasesSt
 import * as authService from "../services/authService";
 import { sendPresenceHeartbeat } from "../services/presenceService";
 import type { AuthUser, LoginPayload, RegisterPayload, RegisterResponse } from "../types/auth";
+import { forgetRememberedState } from "../utils/rememberedState";
 
 interface AuthContextValue {
   token: string | null;
@@ -43,6 +44,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     authService.logout();
     useAuditLogStore.getState().clearLogs();
     useCriminalCasesStore.getState().clearRecords();
+    forgetRememberedState();
     setToken(null);
     setUser(null);
   }, []);

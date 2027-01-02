@@ -151,7 +151,7 @@ export function ManualClientCreation({ onSaved, onDirtyChange, onReviewChange, o
       ['name', 'Name'], ['age', 'Age'], ['sex', 'Sex'], ['civil_status', 'Civil status'],
       ['religion', 'Religion'], ['educational_attainment', 'Educational attainment'],
       ['citizenship', 'Citizenship'], ['language_dialect', 'Language / dialect'], ['address', 'Address'],
-      ['contact_no', 'Contact number'], ['email', 'Email'], ['individual_monthly_income', 'Individual monthly income'],
+      ['contact_no', 'Contact number'], ['individual_monthly_income', 'Individual monthly income'],
     ];
     for (const [key, label] of requiredFields) if (!fields[key]?.trim()) next[key] = `${label} is required.`;
     if (fields.age && !/^\d{1,3}$/.test(fields.age)) next.age = 'Enter age as a whole number.';
@@ -280,7 +280,7 @@ export function ManualClientCreation({ onSaved, onDirtyChange, onReviewChange, o
           {languageDialectField()}
           {textField('address', 'Address', { required: true })}
           {textField('contact_no', 'Contact number', { required: true, numeric: 'phone' })}
-          {textField('email', 'Email', { required: true, email: true })}
+          {textField('email', 'Email (optional)', { email: true })}
           {textField('individual_monthly_income', 'Individual monthly income', { required: true, numeric: 'income' })}
           <div className="sm:col-span-2"><h4 className="border-t border-slate-200 pt-4 font-semibold text-[#1F2937]">Spouse information</h4></div>
           <label className={labelClass} htmlFor="manual-spouse">Spouse{!spouseNone && <span aria-hidden="true"> *</span>}

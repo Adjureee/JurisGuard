@@ -35,10 +35,10 @@ body {
 .records-table { font-variant-numeric:tabular-nums; }
 .records-table th { white-space:nowrap;text-transform:none;letter-spacing:0;background:#f0f3f7;color:#334155; }
 .records-table td { padding-top:12px;padding-bottom:12px; }
+.records-table:not(.records-cards) :is(th,td):first-child { white-space:nowrap; }
 .records-table tbody tr { transition:background-color 130ms ease-out; }
 .records-table tr:focus-within,.records-table tbody tr:hover { background:#faf7fc; }
 .records-table-scroll { scrollbar-gutter:stable;scrollbar-color:#b6a5bf #f1f4f8; }
-.records-table :is(th,td):first-child { white-space:nowrap; }
 .app-shell button:disabled,.jurisguard-modal-overlay button:disabled { cursor:not-allowed; }
 .app-main > * { animation:pageContentIn 160ms ease-out both; }
 .jurisguard-modal-overlay { animation:modalBackdropIn 140ms ease-out both;background-color:rgba(20,29,43,.55);backdrop-filter:none;-webkit-backdrop-filter:none; }
@@ -59,7 +59,7 @@ body {
 @media (min-width:1024px) and (pointer:fine) {
   .app-shell main .records-workspace :is(button,select,input:not([type=checkbox]):not([type=radio]):not([type=range])) { min-height:36px; }
   .app-shell main table td :is(button,select,input:not([type=checkbox]):not([type=radio]):not([type=range])) { min-height:32px; }
-  .app-shell main .records-workspace .records-table td:not([colspan]) { padding-top:6px;padding-bottom:6px; }
+  .app-shell main .records-workspace .records-table td:not([colspan]) { padding-top:4px;padding-bottom:4px; }
 }
 @media (max-width:1100px) { .records-workspace .records-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:767px) {
@@ -69,6 +69,19 @@ body {
   .records-toolbar > :first-child { grid-column:1 / -1; }
   .records-toolbar-footer { flex-wrap:wrap; }
   .records-table-scroll { flex:none;height:55dvh;min-height:320px; }
+  /* Case lists: one card per record instead of a table wider than the screen. Sort buttons stay. */
+  .records-table-scroll:has(.records-cards),.records-cards-scroll { flex:none;height:70dvh;min-height:320px; }
+  .records-cards { display:block;min-width:0; }
+  .records-cards :is(tbody,tbody tr) { display:block; }
+  .records-cards thead { display:block; }
+  .records-cards thead:not(:has(button)) { display:none; }
+  .records-cards thead tr { display:flex;flex-wrap:wrap; }
+  .records-cards thead th { padding-block:0; }
+  .records-cards thead th:not(:has(button)) { display:none; }
+  .records-cards tbody tr { padding:12px; }
+  .records-cards tbody td { display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:8px;padding:4px 0;overflow-wrap:anywhere;text-align:left;white-space:normal; }
+  .records-cards tbody td[data-label]::before { content:attr(data-label);color:#4B5563;font-size:12px;font-weight:600;line-height:20px; }
+  .records-cards tbody td:not([data-label]) { display:block;padding-top:8px; }
   .app-main { padding:16px 12px; }
   .jurisguard-modal-overlay { padding:8px; }
 }

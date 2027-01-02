@@ -1,69 +1,26 @@
+import {
+  Archive,
+  ArrowRightLeft,
+  ChartColumn,
+  ClipboardCheck,
+  Gavel,
+  History,
+  LayoutDashboard,
+  Scale,
+  ShieldCheck,
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import jurisguardLogo from "../logo/jurisguard-logo.svg";
 
-function DashboardIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4">
-      <path fill="currentColor" d="M3 3h6v6H3V3Zm8 0h6v6h-6V3ZM3 11h6v6H3v-6Zm8 0h6v6h-6v-6Z" />
-    </svg>
-  );
-}
-
-function GavelIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4">
-      <path fill="currentColor" d="m7.4 2 4.6 4.6-1.4 1.4L9.4 6.8 6.8 9.4 8 10.6 6.6 12 2 7.4 3.4 6l1.2 1.2 2.6-2.6L6 3.4 7.4 2Zm5.2 7.4 5 5-1.4 1.4-5-5 1.4-1.4ZM4 16h8v2H4v-2Z" />
-    </svg>
-  );
-}
-
-function AnalyticsIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4">
-      <path fill="currentColor" d="M3 16.5h14V18H3v-1.5ZM5 9h2.5v6H5V9Zm4 3h2.5v3H9v-3Zm4-7h2.5v10H13V5Zm-8.5-.5h5v1.8h-5V4.5Zm7 0h4v1.8h-4V4.5Z" />
-    </svg>
-  );
-}
-
-function ShieldIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4">
-      <path fill="currentColor" d="M10 2 3.5 4.3v5.2c0 4.1 2.7 7 6.5 8.5 3.8-1.5 6.5-4.4 6.5-8.5V4.3L10 2Zm2.9 6.7-3.4 3.4-1.6-1.6 1.1-1.1.5.5 2.3-2.3 1.1 1.1Z" />
-    </svg>
-  );
-}
-
-function AuditIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4">
-      <path fill="currentColor" d="M4 2h9l3 3v13H4V2Zm8 1.5V6h2.5L12 3.5ZM7 8h6v1.5H7V8Zm0 3h6v1.5H7V11Zm0 3h4v1.5H7V14Z" />
-    </svg>
-  );
-}
-
-function ArchiveIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4">
-      <path fill="currentColor" d="M3 4h14v4H3V4Zm1.5 5h11v7.5A1.5 1.5 0 0 1 14 18H6a1.5 1.5 0 0 1-1.5-1.5V9ZM8 11v2h4v-2H8Z" />
-    </svg>
-  );
-}
-
-function SubmissionIcon() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-4 w-4">
-      <path fill="currentColor" d="M4 2h8l4 4v12H4V2Zm7 1.5V7h3.5L11 3.5ZM7 9h6v1.5H7V9Zm0 3h6v1.5H7V12Zm0 3h4v1.5H7V15Z" />
-    </svg>
-  );
-}
+const iconClass = "h-4 w-4";
 
 const navigation = [
-  { label: "Dashboard", path: "/dashboard", icon: <DashboardIcon /> },
-  { label: "Criminal Cases", path: "/cases", icon: <GavelIcon /> },
-  { label: "Civil Cases", path: "/civil-cases", icon: <GavelIcon /> },
-  { label: "Terminated Cases", path: "/terminated-cases", icon: <ArchiveIcon /> },
-  { label: "Audit Logs", path: "/audit-logs", icon: <AuditIcon /> },
+  { label: "Dashboard", path: "/dashboard", icon: <LayoutDashboard aria-hidden="true" className={iconClass} /> },
+  { label: "Criminal Cases", path: "/cases", icon: <Gavel aria-hidden="true" className={iconClass} /> },
+  { label: "Civil Cases", path: "/civil-cases", icon: <Scale aria-hidden="true" className={iconClass} /> },
+  { label: "Terminated Cases", path: "/terminated-cases", icon: <Archive aria-hidden="true" className={iconClass} /> },
+  { label: "Audit Logs", path: "/audit-logs", icon: <History aria-hidden="true" className={iconClass} /> },
 ];
 
 interface SidebarProps {
@@ -78,24 +35,24 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const primaryNavigation = user?.role === "admin"
     ? [
         navigation[0],
-        { label: "Analytics", path: "/analytics", icon: <AnalyticsIcon /> },
+        { label: "Analytics", path: "/analytics", icon: <ChartColumn aria-hidden="true" className={iconClass} /> },
       ]
     : [
         navigation[0],
-        { label: "Analytics & Reports", path: "/staff/analytics", icon: <AnalyticsIcon /> },
+        { label: "Analytics & Reports", path: "/staff/analytics", icon: <ChartColumn aria-hidden="true" className={iconClass} /> },
       ];
   const manageNavigation = [
     navigation[1],
     navigation[2],
     navigation[3],
-    { label: "Case Transfer", path: "/case-transfers", icon: <SubmissionIcon /> },
+    { label: "Case Transfer", path: "/case-transfers", icon: <ArrowRightLeft aria-hidden="true" className={iconClass} /> },
     {
       label: user?.role === "admin" ? "Case Review Center" : "Case Submissions",
       path: user?.role === "admin" ? "/case-review-center" : "/case-submissions",
-      icon: <SubmissionIcon />,
+      icon: <ClipboardCheck aria-hidden="true" className={iconClass} />,
     },
     ...(user?.role === "admin" ? [
-      { label: "Verification", path: "/admin/verification", icon: <ShieldIcon /> },
+      { label: "Verification", path: "/admin/verification", icon: <ShieldCheck aria-hidden="true" className={iconClass} /> },
     ] : []),
   ];
   const recordsNavigation = [navigation[4]];

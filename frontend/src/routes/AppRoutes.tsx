@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "../components/auth/ProtectedRoute";
 import LoadingState from "../components/LoadingState";
+import PageTitle from "./PageTitle";
 const ApplicantDetailsPage = lazy(() => import("../pages/admin/ApplicantDetailsPage"));
 const VerificationPage = lazy(() => import("../pages/admin/VerificationPage"));
 import LoginPage from "../pages/auth/LoginPage";
@@ -27,6 +28,7 @@ function RouteLoadingFallback() {
 export default function AppRoutes() {
   return (
     <BrowserRouter>
+      <PageTitle />
       <Suspense fallback={<RouteLoadingFallback />}><Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

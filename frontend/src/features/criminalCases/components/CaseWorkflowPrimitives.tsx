@@ -125,7 +125,7 @@ export function SelectedClientCard({
           {client.client.name}
         </p>
         {locked && (
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#704389]">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#704389]">
             Selected
           </p>
         )}

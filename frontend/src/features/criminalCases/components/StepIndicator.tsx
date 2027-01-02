@@ -18,7 +18,7 @@ export function StepIndicator({ steps, currentStep, stepNumberOffset = 0 }: Step
                 : "border-[#E5E7EB] bg-[#F8FAFC] text-[#4B5563]"
           }`}
         >
-          <span className="block text-[11px] font-semibold uppercase tracking-wide">
+          <span className="block text-xs font-semibold uppercase tracking-wide">
             Step {index + 1 + stepNumberOffset}
           </span>
           <span className="mt-0.5 block truncate">{item}</span>

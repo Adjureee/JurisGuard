@@ -48,7 +48,7 @@ const accordionBorderClass: Record<CaseStatus, string> = {
 function InfoTile({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="rounded-lg border border-[#E5E7EB] bg-white px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
         {label}
       </p>
       <p className="mt-1 text-base font-medium text-[#111827]">
@@ -211,7 +211,7 @@ function CaseAccordion({
                     </p>
                     <div className="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2">
                       <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                           Gender / Sex
                         </p>
                         <p className="mt-1 text-sm font-medium text-[#111827]">
@@ -219,7 +219,7 @@ function CaseAccordion({
                         </p>
                       </div>
                       <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                           Age
                         </p>
                         <p className="mt-1 text-sm font-medium text-[#111827]">
@@ -227,7 +227,7 @@ function CaseAccordion({
                         </p>
                       </div>
                       <div className="sm:col-span-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                           Address
                         </p>
                         <p className="mt-1 break-words text-sm font-medium text-[#111827]">
@@ -235,7 +235,7 @@ function CaseAccordion({
                         </p>
                       </div>
                       <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                           Contact Number
                         </p>
                         <p className="mt-1 text-sm font-medium text-[#111827]">
@@ -243,7 +243,7 @@ function CaseAccordion({
                         </p>
                       </div>
                       <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                           Applicant Case Involvement
                         </p>
                         <p className="mt-1 text-sm font-medium text-[#111827]">
@@ -253,7 +253,7 @@ function CaseAccordion({
                         </p>
                       </div>
                       <div className="sm:col-span-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                           Party Represented
                         </p>
                         <p className="mt-1 text-sm font-medium text-[#111827]">
@@ -264,7 +264,7 @@ function CaseAccordion({
                       {participantClassificationLabels(participant).length >
                         0 && (
                         <div className="sm:col-span-2">
-                          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6B7280]">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
                             Applicant Classification
                           </p>
                           <p className="mt-1 break-words text-sm font-medium text-[#111827]">

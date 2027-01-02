@@ -377,7 +377,7 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
             >
               <BellIcon />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-[#DC2626] px-1.5 py-0.5 text-xs font-bold text-white">
                   {unreadCount}
                 </span>
               )}
@@ -420,7 +420,7 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
                         }`}
                       >
                         <span
-                          className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                          className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                             notification.isRead
                               ? "bg-[#F8FAFC] text-[#6B7280]"
                               : "bg-[#704389]/10 text-[#704389]"

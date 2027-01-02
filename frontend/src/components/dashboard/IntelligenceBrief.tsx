@@ -108,7 +108,7 @@ export default function IntelligenceBrief({ compact = false, emphasized = false,
               <div className={`flex min-w-0 border-b border-[#E5E7EB] ${fitContent ? "gap-2 pb-1" : emphasized ? "gap-3 pb-2" : "gap-2 pb-3"}`} key={insight.label}>
                 {insight.icon}
                 <div className="min-w-0">
-                  <p className={`${emphasized || readable ? "text-xs" : "text-[11px]"} font-semibold leading-4 text-[#6B7280]`}>{insight.label}</p>
+                  <p className={`text-xs font-semibold leading-4 text-[#6B7280]`}>{insight.label}</p>
                   <p className={`break-words ${emphasized ? fitContent ? "text-[13px]" : "text-sm" : readable ? "text-[13px]" : "text-xs"} font-semibold leading-5 text-[#2B3642]`}>{insight.value}</p>
                 </div>
               </div>
