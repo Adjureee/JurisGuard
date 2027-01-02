@@ -1,10 +1,13 @@
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import AuthImagePanel from "../../components/auth/AuthImagePanel";
 import ImagePreviewModal from "../../components/ImagePreviewModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotificationStore } from "../../features/notifications/notificationStore";
+import { requestRegistrationCode } from "../../services/authService";
+
+const RESEND_SECONDS = 60;
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -24,6 +27,22 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [codeMessage, setCodeMessage] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+  const [resendIn, setResendIn] = useState(0);
+  const codeInputRef = useRef<HTMLInputElement>(null);
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [codeSentTo, setCodeSentTo] = useState("");
+
+  useEffect(() => {
+    if (awaitingCode) codeInputRef.current?.focus();
+  }, [awaitingCode]);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = window.setTimeout(() => setResendIn(resendIn - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendIn]);
 
   const handleEmployeeIdUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -57,6 +76,36 @@ export default function RegisterPage() {
     setEmployeeIdReference("");
   };
 
+  const closeCodeStep = () => {
+    setAwaitingCode(false);
+    setEmailCode("");
+    setError("");
+  };
+
+  const sendCode = async () => {
+    const response = await requestRegistrationCode(email);
+    if (!response.code_required) return false;
+    setCodeMessage(response.message);
+    setCodeSentTo(email);
+    setAwaitingCode(true);
+    setEmailCode("");
+    setResendIn(RESEND_SECONDS);
+    return true;
+  };
+
+  const resendCode = async () => {
+    setError("");
+    setIsSubmitting(true);
+    try {
+      await sendCode();
+      codeInputRef.current?.focus();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send the verification code");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleRegister = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
@@ -80,11 +129,20 @@ export default function RegisterPage() {
     setIsSubmitting(true);
 
     try {
+      if (!awaitingCode) {
+        // The code just sent still works after the other details are corrected.
+        if (resendIn > 0 && codeSentTo === email) {
+          setAwaitingCode(true);
+          return;
+        }
+        if (await sendCode()) return;
+      }
       const response = await register({
         full_name: fullName,
         email,
         password,
         employee_id_path: employeeIdPreview || employeeIdReference,
+        ...(awaitingCode ? { email_code: emailCode } : {}),
       });
       setSuccess(response.message);
       addNotification({
@@ -96,6 +154,8 @@ export default function RegisterPage() {
         entityType: "user_registration",
         entityId: email,
       });
+      closeCodeStep();
+      setCodeSentTo("");
       setFullName("");
       setEmail("");
       removeEmployeeId();
@@ -146,6 +206,51 @@ export default function RegisterPage() {
             </div>
 
             <form onSubmit={handleRegister} className="space-y-3">
+              {awaitingCode && (
+                <div className="space-y-3">
+                  <p role="status" className="break-words rounded-lg border border-[#D9C5E3] bg-[#FAF7FC] px-3 py-2 text-sm leading-6 text-[#542F69]">
+                    {codeMessage} It can take a minute to arrive. Check your Spam folder too.
+                  </p>
+                  <label className="block">
+                    <span className="text-sm font-medium text-[#111827]">
+                      Code from your email
+                    </span>
+                    <input
+                      ref={codeInputRef}
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      pattern="[0-9]{6}"
+                      title="Enter the 6 digits from the email"
+                      className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none transition-all duration-200 ease-in-out placeholder:text-slate-400 hover:border-slate-400 focus:border-[#704389] focus:ring-4 focus:ring-[#704389]/10"
+                      value={emailCode}
+                      onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, ""))}
+                      required
+                    />
+                  </label>
+                  <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => void resendCode()}
+                      disabled={isSubmitting || resendIn > 0}
+                      className="min-h-11 text-[#704389] hover:text-[#5F3675] disabled:cursor-not-allowed disabled:text-slate-500"
+                    >
+                      {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={closeCodeStep}
+                      disabled={isSubmitting}
+                      className="min-h-11 text-[#704389] hover:text-[#5F3675] disabled:cursor-not-allowed disabled:text-slate-500"
+                    >
+                      Change my details
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!awaitingCode && <>
               <label className="block">
                 <span className="text-sm font-medium text-[#111827]">
                   Full Name
@@ -286,9 +391,10 @@ export default function RegisterPage() {
                 />
                 Show Password
               </label>
+              </>}
 
               {error && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 shadow-sm">
+                <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700 shadow-sm">
                   {error}
                 </div>
               )}
@@ -304,7 +410,7 @@ export default function RegisterPage() {
                 disabled={isSubmitting}
                 className="h-11 w-full rounded-lg bg-[#704389] px-4 text-sm font-bold text-white shadow-sm transition-all duration-200 ease-in-out hover:bg-[#5F3675] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100"
               >
-                {isSubmitting ? "Submitting..." : "Register"}
+                {isSubmitting ? "Please wait..." : awaitingCode ? "Verify and register" : "Register"}
               </button>
             </form>
 

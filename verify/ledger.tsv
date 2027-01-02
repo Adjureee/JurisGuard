@@ -1,0 +1,2 @@
+id	kind	property	covers	covers_hash	command	level	red	status	checked_at	commit	ran_hash
+email-code-required	invariant	No staff account is created or resubmitted without the unexpired, unused code sent to that one address; five wrong tries cancel it	backend/email_verification.py	d36fb8a904232b6e	backend\venv\Scripts\python.exe -m unittest tests.backend.test_email_verification	sampled	verify/red/email-code-required.txt	holds	2027-01-02T12:15:07Z	bdc7190	d36fb8a904232b6e

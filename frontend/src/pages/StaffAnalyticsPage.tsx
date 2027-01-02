@@ -30,6 +30,9 @@ import {
   type StaffWorkload,
 } from "../services/dashboardService";
 import { useDashboardAnalytics } from "./dashboard/useDashboardAnalytics";
+import { useOutputSummary } from "./dashboard/useOutputSummary";
+import AnalyticsSummary from "../components/dashboard/AnalyticsSummary";
+import { describeAnalytics } from "../components/dashboard/describeAnalytics";
 
 const GeoAnalyticsMap = lazy(() => import("../components/dashboard/GeoAnalyticsMap"));
 
@@ -145,6 +148,12 @@ export default function StaffAnalyticsPage() {
     [terminatedStats],
   );
 
+  const { outputs, failed: outputsFailed } = useOutputSummary();
+  const summarySentences = useMemo(
+    () => describeAnalytics({ monthlyTrends, intakeLoad, caseCategories, barangays: heatmap?.barangays ?? [], terminatedStats }),
+    [caseCategories, heatmap, intakeLoad, monthlyTrends, terminatedStats],
+  );
+
   const categoryTotal = caseTypes.reduce((total, row) => total + row.total_cases, 0);
 
   const applyPreset = (preset: AnalyticsPreset) => {
@@ -229,39 +238,7 @@ export default function StaffAnalyticsPage() {
         <div className="mt-6"><EmptyState message="Personal analytics could not be loaded. Use Retry analytics to try again." /></div>
       ) : (
         <>
-          <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
-            <AnalyticsPanel title="Client locations" subtitle="Unique clients grouped by recorded address in the selected registration period." headerClassName="rounded-t-xl bg-[#604477]">
-              {heatmap && heatmap.barangays.length > 0 ? (
-                <Suspense fallback={<SkeletonBlock className="h-[520px]" />}>
-                  <GeoAnalyticsMap
-                    center={heatmap.center}
-                    points={heatmap.points}
-                    barangays={heatmap.barangays}
-                    selectedBarangay={selectedBarangay}
-                    onSelectBarangay={setSelectedBarangay}
-                  />
-                </Suspense>
-              ) : <EmptyState message="No client addresses are available for this period." />}
-            </AnalyticsPanel>
-
-            <AnalyticsPanel title="Client address groups" subtitle="Ranked by the number of unique clients." className="h-full min-h-0" headerClassName="rounded-t-xl bg-[#604477]">
-              <div className="max-h-[520px] min-h-[460px] space-y-3 overflow-y-auto pr-2">
-                {!heatmap || heatmap.barangays.length === 0 ? <EmptyState message="No barangay analytics available yet." /> : heatmap.barangays.map((barangay, index) => (
-                  <button
-                    key={barangay.barangay}
-                    type="button"
-                    onClick={() => setSelectedBarangay(barangay.barangay)}
-                    aria-pressed={selectedBarangay === barangay.barangay}
-                    className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition ${selectedBarangay === barangay.barangay ? "border-[#704389] bg-[#F7F0FA]" : "border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F8FAFC]"}`}
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#704389] text-sm font-bold text-white">{index + 1}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[#2B3642]">{barangay.barangay}</span>
-                    <span className="rounded-full bg-[#F7F0FA] px-2.5 py-1 text-xs font-bold text-[#704389]">{barangay.total_cases}</span>
-                  </button>
-                ))}
-              </div>
-            </AnalyticsPanel>
-          </div>
+          <AnalyticsSummary sentences={summarySentences} periodLabel={periodLabel} outputs={outputs} outputsFailed={outputsFailed} />
 
           <div className="mt-6 grid gap-6 xl:grid-cols-2">
             <AnalyticsPanel title="Case Intake Trends" subtitle="Case movement from your currently assigned cases." headerClassName="rounded-t-xl bg-[#604477]">
@@ -367,6 +344,42 @@ export default function StaffAnalyticsPage() {
             </AnalyticsPanel>
           </div>
 
+          <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+            <AnalyticsPanel title="Client locations" subtitle="Unique clients grouped by recorded address in the selected registration period." headerClassName="rounded-t-xl bg-[#604477]">
+              {heatmap && heatmap.barangays.length > 0 ? (
+                <Suspense fallback={<SkeletonBlock className="h-[520px]" />}>
+                  <GeoAnalyticsMap
+                    center={heatmap.center}
+                    points={heatmap.points}
+                    barangays={heatmap.barangays}
+                    selectedBarangay={selectedBarangay}
+                    onSelectBarangay={setSelectedBarangay}
+                  />
+                </Suspense>
+              ) : <EmptyState message="No client addresses are available for this period." />}
+            </AnalyticsPanel>
+
+            <AnalyticsPanel title="Client address groups" subtitle="Ranked by unique clients, with the cases still open for those clients." className="h-full min-h-0" headerClassName="rounded-t-xl bg-[#604477]">
+              <div className="max-h-[520px] min-h-[460px] space-y-3 overflow-y-auto pr-2">
+                {!heatmap || heatmap.barangays.length === 0 ? <EmptyState message="No barangay analytics available yet." /> : heatmap.barangays.map((barangay, index) => (
+                  <button
+                    key={barangay.barangay}
+                    type="button"
+                    onClick={() => setSelectedBarangay(barangay.barangay)}
+                    aria-pressed={selectedBarangay === barangay.barangay}
+                    className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition ${selectedBarangay === barangay.barangay ? "border-[#704389] bg-[#F7F0FA]" : "border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F8FAFC]"}`}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#704389] text-sm font-bold text-white">{index + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-[#2B3642]">{barangay.barangay}</span>
+                      <span className="text-xs text-[#4B5563]">{barangay.active_cases} active case{barangay.active_cases === 1 ? "" : "s"}</span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-[#F7F0FA] px-2.5 py-1 text-xs font-bold text-[#704389]">{barangay.total_cases} client{barangay.total_cases === 1 ? "" : "s"}</span>
+                  </button>
+                ))}
+              </div>
+            </AnalyticsPanel>
+          </div>
         </>
       )}
     </MainLayout>

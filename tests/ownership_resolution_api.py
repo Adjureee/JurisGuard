@@ -1,4 +1,7 @@
-"""Isolated PostgreSQL/API only; leaves synthetic audit evidence in the disposable DB."""
+"""Isolated PostgreSQL/API only; leaves synthetic audit evidence in the disposable DB.
+
+Start the API with REQUIRE_EMAIL_VERIFICATION=false: the synthetic staff have no mailbox.
+"""
 import json
 import os
 import sys

@@ -24,6 +24,8 @@ import {
   YAxis,
 } from "recharts";
 import ErrorBoundary from "../components/ErrorBoundary";
+import AnalyticsSummary from "../components/dashboard/AnalyticsSummary";
+import { describeAnalytics } from "../components/dashboard/describeAnalytics";
 import {
   AnalyticsPanel,
   CHART_COLORS,
@@ -37,6 +39,7 @@ import PageHeader from "../components/PageHeader";
 import { createAuditLog } from "../services/auditService";
 import { formatLegalMonth } from "../services/dashboardService";
 import { useDashboardAnalytics } from "./dashboard/useDashboardAnalytics";
+import { useOutputSummary } from "./dashboard/useOutputSummary";
 
 const GeoAnalyticsMap = lazy(() => import("../components/dashboard/GeoAnalyticsMap"));
 
@@ -401,7 +404,24 @@ export default function AnalyticsPage() {
   );
   const busiestHour = intakeLoad?.busiest_hour;
   const leadingCategory = caseCategories[0];
+  const { outputs, failed: outputsFailed } = useOutputSummary();
+  const summarySentences = useMemo(
+    () => describeAnalytics({ monthlyTrends, intakeLoad, caseCategories, barangays: topBarangays, terminatedStats }),
+    [caseCategories, intakeLoad, monthlyTrends, terminatedStats, topBarangays],
+  );
   const exportRows = useMemo<ReportExportRow[]>(() => {
+    const blank = {
+      date: "", label: "", value: "", case_status: "", barangay: "", staff: "", ocr_status: "",
+      termination_status: "", secondary_label: "", secondary_value: "",
+    };
+    const summaryRows = summarySentences.map((sentence) => ({
+      dataset: "summary", case_category: "Summary", ...blank, label: sentence,
+    }));
+    const outputRows = (outputs?.daily ?? []).map((row) => ({
+      dataset: "daily_work_completed", case_category: "Daily Work Completed", ...blank, date: row.date,
+      label: "Applications received", value: row.applications,
+      secondary_label: "Documents scanned", secondary_value: row.documents,
+    }));
     const monthlyRows = monthlyTrends.map((row) => ({
       dataset: "monthly_intake_trends",
       case_category: "Monthly Case Trends",
@@ -469,8 +489,8 @@ export default function AnalyticsPage() {
       staff: "",
       ocr_status: "",
       termination_status: row.terminated_cases > 0 ? "Has Terminations" : "No Terminations",
-      secondary_label: row.most_common_category,
-      secondary_value: row.terminated_cases,
+      secondary_label: "Active cases",
+      secondary_value: row.active_cases,
     }));
     const terminatedRows = (terminatedStats?.monthly ?? []).map((row) => ({
       dataset: "terminated_case_movement",
@@ -500,8 +520,8 @@ export default function AnalyticsPage() {
       secondary_label: "",
       secondary_value: "",
     }));
-    return [...monthlyRows, ...weeklyRows, ...hourlyExportRows, ...categoryRows, ...barangayRows, ...terminatedRows, ...ocrRows];
-  }, [caseCategories, intakeLoad, monthlyTrends, ocrAnalytics, terminatedStats, topBarangays]);
+    return [...summaryRows, ...outputRows, ...monthlyRows, ...weeklyRows, ...hourlyExportRows, ...categoryRows, ...barangayRows, ...terminatedRows, ...ocrRows];
+  }, [caseCategories, intakeLoad, monthlyTrends, ocrAnalytics, outputs, summarySentences, terminatedStats, topBarangays]);
 
   const applyPreset = (preset: DatePreset) => {
     setSelectedBarangay(null);
@@ -557,7 +577,7 @@ export default function AnalyticsPage() {
       <PageHeader
         eyebrow="Analytics Workspace"
         title="Deep Analytics & Export"
-        description="Review GIS hotspots, intake trends, case categories, closure patterns, and export-ready operational datasets."
+        description="Review intake trends, case categories, closure patterns, client locations, and export-ready operational datasets."
         actions={
           <button
             type="button"
@@ -657,79 +677,7 @@ export default function AnalyticsPage() {
         </div>
       ) : (
         <>
-          <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_0.65fr]">
-            <div ref={hotspotPanelRef} className="min-w-0">
-              <AnalyticsPanel
-                title="Client locations"
-                subtitle="Unique clients grouped by recorded address in the selected registration period."
-                headerClassName="rounded-t-xl bg-[#604477]"
-              >
-                {heatmap ? (
-                  <ErrorBoundary fallback={<EmptyState message="The map could not render. Client address counts remain available." />}>
-                    <Suspense fallback={<SkeletonBlock className="h-[520px]" />}>
-                      <GeoAnalyticsMap
-                        center={heatmap.center}
-                        points={heatmap.points}
-                        barangays={topBarangays}
-                        selectedBarangay={activeBarangay}
-                        onSelectBarangay={(value) => setSelectedBarangay(value || null)}
-                      />
-                    </Suspense>
-                  </ErrorBoundary>
-                ) : (
-                  <EmptyState message="No client map data available." />
-                )}
-              </AnalyticsPanel>
-            </div>
-
-            <div className="min-h-0" style={hotspotPanelHeight ? { height: `${hotspotPanelHeight}px` } : undefined}>
-              <AnalyticsPanel
-                title="Client address groups"
-                subtitle="Ranked by the number of unique clients."
-                className="h-full min-h-0"
-                headerClassName="rounded-t-xl bg-[#604477]"
-              >
-                <button
-                  type="button"
-                  aria-pressed={!activeBarangay}
-                  onClick={() => setSelectedBarangay(null)}
-                  className="mb-3 min-h-11 w-full rounded-md border border-[#CBD5E1] px-3 text-left text-sm font-semibold text-[#704389] transition hover:bg-[#F7F0FA] focus-visible:outline focus-visible:outline-2"
-                >
-                  Show all client locations
-                </button>
-                <div className="max-h-[520px] min-h-[420px] space-y-3 overflow-y-auto pr-2">
-                  {topBarangays.length === 0 ? (
-                    <EmptyState message="No clients registered in this period." />
-                  ) : (
-                    topBarangays.map((barangay, index) => (
-                      <button
-                        key={barangay.barangay}
-                        type="button"
-                        aria-pressed={activeBarangay === barangay.barangay}
-                        onClick={() => setSelectedBarangay(barangay.barangay)}
-                        className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition ${
-                          activeBarangay === barangay.barangay
-                            ? "border-[#704389] bg-[#F7F0FA]"
-                            : "border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F8FAFC]"
-                        }`}
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#704389] text-sm font-bold text-white">
-                          {index + 1}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-[#2B3642]">{barangay.barangay}</span>
-                          <span className="text-xs text-[#4B5563]">{barangay.most_common_category}</span>
-                        </span>
-                        <span className="rounded-full bg-[#F7F0FA] px-2.5 py-1 text-xs font-bold text-[#704389]">
-                          {barangay.total_cases}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </AnalyticsPanel>
-            </div>
-          </div>
+          <AnalyticsSummary sentences={summarySentences} periodLabel={coveragePeriodLabel(datePreset, dateRange)} outputs={outputs} outputsFailed={outputsFailed} />
 
           <div className="mt-6 grid gap-6 xl:grid-cols-2">
             <AnalyticsPanel title="Case Intake Trends" subtitle="Case and client movement for the selected date range." headerClassName="rounded-t-xl bg-[#604477]">
@@ -1031,6 +979,80 @@ export default function AnalyticsPage() {
               </div>
             </AnalyticsPanel>
           </div>
+
+          <div className="mt-6 grid items-start gap-6 xl:grid-cols-[1.35fr_0.65fr]">
+            <div ref={hotspotPanelRef} className="min-w-0">
+              <AnalyticsPanel
+                title="Client locations"
+                subtitle="Unique clients grouped by recorded address in the selected registration period."
+                headerClassName="rounded-t-xl bg-[#604477]"
+              >
+                {heatmap ? (
+                  <ErrorBoundary fallback={<EmptyState message="The map could not render. Client address counts remain available." />}>
+                    <Suspense fallback={<SkeletonBlock className="h-[520px]" />}>
+                      <GeoAnalyticsMap
+                        center={heatmap.center}
+                        points={heatmap.points}
+                        barangays={topBarangays}
+                        selectedBarangay={activeBarangay}
+                        onSelectBarangay={(value) => setSelectedBarangay(value || null)}
+                      />
+                    </Suspense>
+                  </ErrorBoundary>
+                ) : (
+                  <EmptyState message="No client map data available." />
+                )}
+              </AnalyticsPanel>
+            </div>
+
+            <div className="min-h-0" style={hotspotPanelHeight ? { height: `${hotspotPanelHeight}px` } : undefined}>
+              <AnalyticsPanel
+                title="Client address groups"
+                subtitle="Ranked by unique clients, with the cases still open for those clients."
+                className="h-full min-h-0"
+                headerClassName="rounded-t-xl bg-[#604477]"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!activeBarangay}
+                  onClick={() => setSelectedBarangay(null)}
+                  className="mb-3 min-h-11 w-full rounded-md border border-[#CBD5E1] px-3 text-left text-sm font-semibold text-[#704389] transition hover:bg-[#F7F0FA] focus-visible:outline focus-visible:outline-2"
+                >
+                  Show all client locations
+                </button>
+                <div className="max-h-[520px] min-h-[420px] space-y-3 overflow-y-auto pr-2">
+                  {topBarangays.length === 0 ? (
+                    <EmptyState message="No clients registered in this period." />
+                  ) : (
+                    topBarangays.map((barangay, index) => (
+                      <button
+                        key={barangay.barangay}
+                        type="button"
+                        aria-pressed={activeBarangay === barangay.barangay}
+                        onClick={() => setSelectedBarangay(barangay.barangay)}
+                        className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition ${
+                          activeBarangay === barangay.barangay
+                            ? "border-[#704389] bg-[#F7F0FA]"
+                            : "border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F8FAFC]"
+                        }`}
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#704389] text-sm font-bold text-white">
+                          {index + 1}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-semibold text-[#2B3642]">{barangay.barangay}</span>
+                          <span className="text-xs text-[#4B5563]">{barangay.active_cases} active case{barangay.active_cases === 1 ? "" : "s"}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-[#F7F0FA] px-2.5 py-1 text-xs font-bold text-[#704389]">
+                          {barangay.total_cases} client{barangay.total_cases === 1 ? "" : "s"}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </AnalyticsPanel>
+            </div>
+          </div>
         </>
       )}
 
@@ -1038,7 +1060,7 @@ export default function AnalyticsPage() {
         <div className="flex items-start gap-3">
           <BarChart3 className="mt-0.5 h-5 w-5 shrink-0 text-[#704389]" />
           <p>
-            Export includes monthly trends, weekly volume, category distribution, barangay density, and terminated case movement from the live database.
+            Export includes the written summary, daily applications and scanned documents, monthly trends, weekly volume, category distribution, barangay density, and terminated case movement from the live database.
           </p>
         </div>
       </div>

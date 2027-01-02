@@ -1,13 +1,13 @@
 import asyncio
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
-from sqlalchemy import null
+from sqlalchemy import and_, null, or_
 from sqlalchemy.orm import Session
 
 import models
@@ -798,6 +798,40 @@ def register_intake_routes(
         if queued_any:
             _dispatch_bulk_batch(batch_id)
         return payload
+
+    @app.get("/api/pao-intakes/bulk-batches")
+    def list_waiting_bulk_batches(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+        """Batches that still need work, so sheets scanned earlier can be reviewed later."""
+        item, reviewed = models.BulkScanItem, models.ReviewedPaperIntake
+        waiting = (
+            db.query(item.batch_id)
+            .outerjoin(reviewed, reviewed.document_id == item.document_id)
+            .filter(
+                or_(
+                    item.status.in_(("queued", "processing")),
+                    and_(item.status == "completed", reviewed.document_id.is_(None)),
+                    # A sheet that never scans must not hold its batch in the list forever.
+                    and_(
+                        item.status == "failed",
+                        item.document_id.isnot(None),
+                        reviewed.document_id.is_(None),
+                        item.updated_at >= datetime.now() - timedelta(days=7),
+                    ),
+                )
+            )
+        )
+        query = db.query(models.BulkScanBatch, models.User.full_name).outerjoin(
+            models.User, models.User.user_id == models.BulkScanBatch.created_by
+        )
+        if not is_admin(user):
+            query = query.filter(models.BulkScanBatch.created_by == user.user_id)
+        rows = (
+            query.filter(models.BulkScanBatch.batch_id.in_(waiting))
+            .order_by(models.BulkScanBatch.created_at.desc())
+            .limit(50)
+            .all()
+        )
+        return [{**_serialize_bulk_batch(db, batch), "scanned_by": name or ""} for batch, name in rows]
 
     @app.get("/api/pao-intakes/bulk-batches/{batch_id}")
     def get_bulk_scan_batch(

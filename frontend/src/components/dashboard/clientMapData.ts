@@ -100,15 +100,21 @@ export function matchAddressCity(address: string, boundaries: FeatureCollection,
 
 export function cityClientFeatures(groups: BarangayStat[], boundaries: FeatureCollection) {
   const counts = new Map<string, number>();
+  const activeCases = new Map<string, Set<number>>();
   for (const group of groups) {
     const city = matchAddressCity(group.barangay, boundaries, group.city);
     if (city) {
       const id = String(city.properties?.shapeID);
       counts.set(id, (counts.get(id) ?? 0) + group.total_cases);
+      // Co-accused from two barangays of one city share a case; count it once.
+      const cases = activeCases.get(id) ?? new Set<number>();
+      group.active_case_ids?.forEach((caseId) => cases.add(caseId));
+      activeCases.set(id, cases);
     }
   }
   const features: Feature<Geometry>[] = boundaries.features.map((feature) => ({ ...feature,
-    properties: { ...feature.properties, clientCount: counts.get(String(feature.properties?.shapeID)) ?? 0 },
+    properties: { ...feature.properties, clientCount: counts.get(String(feature.properties?.shapeID)) ?? 0,
+      activeCaseCount: activeCases.get(String(feature.properties?.shapeID))?.size ?? 0 },
   }));
   return { type: "FeatureCollection" as const, features };
 }

@@ -1,0 +1,39 @@
+FAIL  email-code-required. Planted defect: ('        email_codes.redeem(email, payload.email_code)\n', '        pass\n') in backend/main.py (scratch copy)
+......F.FE..F.....
+======================================================================
+ERROR: test_no_account_is_created_without_the_emailed_code (tests.backend.test_email_verification.RegistrationRouteTests.test_no_account_is_created_without_the_emailed_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>\c11\tests\backend\test_email_verification.py", line 156, in test_no_account_is_created_without_the_emailed_code
+    self.assertEqual(error.exception.status_code, 400)
+                     ^^^^^^^^^^^^^^^
+AttributeError: '_AssertRaisesContext' object has no attribute 'exception'
+
+======================================================================
+FAIL: test_emailed_code_creates_one_pending_account (tests.backend.test_email_verification.RegistrationRouteTests.test_emailed_code_creates_one_pending_account)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>\c11\tests\backend\test_email_verification.py", line 166, in test_emailed_code_creates_one_pending_account
+    with self.assertRaises(HTTPException):
+AssertionError: HTTPException not raised
+
+======================================================================
+FAIL: test_no_account_is_created_without_the_emailed_code (tests.backend.test_email_verification.RegistrationRouteTests.test_no_account_is_created_without_the_emailed_code) (code=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>\c11\tests\backend\test_email_verification.py", line 154, in test_no_account_is_created_without_the_emailed_code
+    with self.subTest(code=code), self.assertRaises(HTTPException) as error:
+AssertionError: HTTPException not raised
+
+======================================================================
+FAIL: test_resubmitting_a_rejected_registration_also_needs_a_code (tests.backend.test_email_verification.RegistrationRouteTests.test_resubmitting_a_rejected_registration_also_needs_a_code)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<scratch>\c11\tests\backend\test_email_verification.py", line 172, in test_resubmitting_a_rejected_registration_also_needs_a_code
+    with self.assertRaises(HTTPException):
+AssertionError: HTTPException not raised
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.976s
+
+FAILED (failures=3, errors=1)

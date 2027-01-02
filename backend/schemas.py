@@ -12,6 +12,11 @@ class RegisterPayload(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     employee_id_path: str = Field(min_length=1, max_length=8_000_000)
     bootstrap_key: str | None = Field(default=None, max_length=256)
+    email_code: str | None = Field(default=None, max_length=12)
+
+
+class RegistrationEmailPayload(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
 
 
 class PresenceHeartbeatPayload(BaseModel):
@@ -30,6 +35,11 @@ class PrivateMessageReactionPayload(BaseModel):
 
 class RegisterResponse(BaseModel):
     message: str
+
+
+class RegistrationCodeResponse(BaseModel):
+    message: str
+    code_required: bool
 
 
 class TokenResponse(BaseModel):

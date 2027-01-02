@@ -24,6 +24,12 @@ test('combines address groups by city and leaves unmapped clients out of city to
   assert.equal(boundaries.features[0].properties.clientCount,undefined);
 });
 
+test('counts a case shared by two barangays of one city once',()=>{
+  const data=cityClientFeatures([{barangay:'Mati City',total_cases:1,active_case_ids:[5,6]},{barangay:'Central City of Mati',total_cases:1,active_case_ids:[5]}],boundaries);
+  assert.equal(data.features[0].properties.activeCaseCount,2);
+  assert.equal(data.features[1].properties.activeCaseCount,0);
+});
+
 const realBoundaries=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../frontend/public/maps/philippines-cities.geojson'),'utf8'));
 const resolve=address=>matchAddressCity(address,realBoundaries);
 test('province text never competes with an explicit city or creates a city selection',()=>{

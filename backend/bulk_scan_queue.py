@@ -279,6 +279,30 @@ def _refresh_batch_counters(db, batch: models.BulkScanBatch) -> None:
     batch.updated_at = datetime.now()
 
 
+def fail_interrupted_batches(session_factory) -> int:
+    """Call once at startup. The queue lives in memory, so unfinished sheets cannot resume by themselves.
+
+    Marking them failed lets staff use Retry instead of waiting on a scan that never ends.
+    """
+    with session_factory() as db:
+        now = datetime.now()
+        stranded = db.query(models.BulkScanItem).filter(models.BulkScanItem.status.in_(("queued", "processing"))).all()
+        batch_ids = {item.batch_id for item in stranded}
+        for item in stranded:
+            item.status = "failed"
+            item.error_message = "The server restarted before this sheet was scanned. Choose Retry failed."
+            item.updated_at = now
+        for batch in db.query(models.BulkScanBatch).filter(
+            models.BulkScanBatch.status.in_(("queued", "processing")) | models.BulkScanBatch.batch_id.in_(batch_ids)
+        ):
+            batch.failed_files = sum(1 for item in batch.items if item.status == "failed")
+            if batch.status != "cancelled":
+                batch.status = "completed_with_errors" if batch.failed_files else "completed"
+            batch.updated_at = now
+        db.commit()
+        return len(stranded)
+
+
 class BulkScanCoordinator:
     """Single-worker FIFO coordinator for local offline bulk scan batches."""
 

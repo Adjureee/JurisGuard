@@ -14,6 +14,9 @@ if os.environ.get("E2E_ISOLATED_DB") != "jurisguard_synthetic:55439":
 if os.environ.get("DATABASE_URL") != "postgresql://jurisguard_test@127.0.0.1:55439/jurisguard_synthetic":
     raise SystemExit("Refusing to launch against any other database")
 
+# The smoke scripts register synthetic staff and have no mailbox to read a code from.
+os.environ.setdefault("REQUIRE_EMAIL_VERIFICATION", "false")
+
 original_connect = socket.socket.connect
 original_connect_ex = socket.socket.connect_ex
 

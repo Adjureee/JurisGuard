@@ -83,7 +83,7 @@ export default function ClientAddressMap({ barangays = [], selectedBarangay, onS
         clusterProperties: { clientTotal: ["+", ["get", "count"]] }, data: { type: "FeatureCollection", features: [] } });
       instance.addLayer({ id: "count-circles", type: "circle", source: "counts", paint: { "circle-color": "#704389", "circle-radius": ["interpolate", ["linear"], ["coalesce", ["get", "clientTotal"], ["get", "count"]], 1, 17, 100, 27, 1000, 34], "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
       instance.addLayer({ id: "count-labels", type: "symbol", source: "counts", layout: { "text-field": ["to-string", ["coalesce", ["get", "clientTotal"], ["get", "count"]]], "text-font": ["Noto Sans Regular"], "text-size": 13, "text-allow-overlap": true }, paint: { "text-color": "#ffffff" } });
-      instance.on("mousemove", "count-circles", (event) => { const properties = event.features?.[0]?.properties; instance.getCanvas().style.cursor = properties?.cluster ? "pointer" : ""; setHovered(`${properties?.clientTotal ?? properties?.count} client(s)${properties?.cluster ? ' across nearby cities · Click or zoom in to separate' : ` · ${properties?.city ?? 'City'}`}`); });
+      instance.on("mousemove", "count-circles", (event) => { const properties = event.features?.[0]?.properties; instance.getCanvas().style.cursor = properties?.cluster ? "pointer" : ""; setHovered(`${properties?.clientTotal ?? properties?.count} client(s)${properties?.cluster ? ' across nearby cities · Click or zoom in to separate' : ` · ${properties?.activeCases ?? 0} active case(s) · ${properties?.city ?? 'City'}`}`); });
       instance.on("mouseleave", "count-circles", () => { instance.getCanvas().style.cursor = ""; setHovered(""); });
       instance.on("click", "count-circles", async (event) => {
         const feature = event.features?.[0];
@@ -94,7 +94,7 @@ export default function ClientAddressMap({ barangays = [], selectedBarangay, onS
         } catch { setHovered("Use the zoom controls to inspect nearby cities."); }
       });
     }
-    const countFeatures = cityData.features.filter((feature) => Number(feature.properties?.clientCount) > 0).map((feature) => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: geometryBounds(feature).getCenter().toArray() }, properties: { count: feature.properties?.clientCount, city: feature.properties?.shapeName } }));
+    const countFeatures = cityData.features.filter((feature) => Number(feature.properties?.clientCount) > 0).map((feature) => ({ type: "Feature" as const, geometry: { type: "Point" as const, coordinates: geometryBounds(feature).getCenter().toArray() }, properties: { count: feature.properties?.clientCount, activeCases: feature.properties?.activeCaseCount, city: feature.properties?.shapeName } }));
     (instance.getSource("counts") as GeoJSONSource).setData({ type: "FeatureCollection", features: countFeatures });
     (instance.getSource("selection") as GeoJSONSource).setData({ type: "FeatureCollection", features: selected ? [selected] : [] });
     const focus = selected ? [selected] : cityData.features.filter((feature) => Number(feature.properties?.clientCount) > 0);
@@ -122,7 +122,7 @@ export default function ClientAddressMap({ barangays = [], selectedBarangay, onS
       {!ready && !error && <p role="status" className="absolute left-4 top-4 rounded-md bg-white px-3 py-2 text-sm">Loading offline map…</p>}
       {hovered && <p className="pointer-events-none absolute bottom-12 left-3 rounded-md bg-white px-3 py-2 text-sm text-[#2B3642]">{hovered}</p>}
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-[#4B5563]"><span><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#704389]" />Unique clients · Nearby cities combine; zoom in to separate · Outline marks selected city</span><span>Nationwide overview · Street detail: Mati area</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-[#4B5563]"><span><span className="mr-2 inline-block h-3 w-3 rounded-full bg-[#704389]" />Unique clients · Nearby cities combine; zoom in to separate, then point at a city to see its active cases · Outline marks selected city</span><span>Nationwide overview · Street detail: Mati area</span></div>
     <p className="px-4 pb-3 text-xs text-[#4B5563]">{total - located > 0 ? `${total - located} client address(es) need a unique city match. ` : ""}City boundaries: geoBoundaries / OCHA, CC BY 3.0 IGO.</p>
   </section>;
 }

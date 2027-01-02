@@ -4,9 +4,11 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import struct
 import uuid
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal
@@ -31,8 +33,15 @@ from bootstrap import (
     seed_calendar_holidays,
     seed_roles,
 )
+from bulk_scan_queue import fail_interrupted_batches
 from classification_evidence import reviewed_flag_input, stored_reviewed_flags
-from database import engine, get_db
+from database import SessionLocal, engine, get_db
+from email_verification import (
+    CODE_MINUTES,
+    email_codes,
+    send_registration_code,
+    verification_required,
+)
 from extraction_mapping import ocr_status_for_result, public_extraction_payload
 from extraction_runtime import (
     ExtractionBusy,
@@ -57,6 +66,8 @@ from schemas import (
     PresenceHeartbeatPayload,
     RegisterPayload,
     RegisterResponse,
+    RegistrationCodeResponse,
+    RegistrationEmailPayload,
 )
 from upload_validation import save_bounded_upload, verify_image
 
@@ -83,7 +94,14 @@ for _case_list_index in (
 
 seed_calendar_holidays()
 
-app = FastAPI(title="JurisGuard API")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Only when the server starts: scripts and tests import this module while scans may be running.
+    fail_interrupted_batches(SessionLocal)
+    yield
+
+
+app = FastAPI(title="JurisGuard API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1337,63 +1355,103 @@ def _validate_employee_id_path(raw: str) -> str:
     return value[:500]
 
 
+def registration_email(value: str) -> str:
+    email = value.lower().strip()
+    # Exactly one mailbox: separators would let one request reach several inboxes.
+    if not re.fullmatch(r'[^@\s,;:<>()\[\]\\"]+@[^@\s,;:<>()\[\]\\"]+\.[^@\s,;:<>()\[\]\\"]+', email):
+        raise HTTPException(status_code=422, detail="A valid email address is required")
+    return email
+
+
+def registered_user(db: Session, email: str) -> models.User | None:
+    return (
+        db.query(models.User)
+        .filter((models.User.email == email) | (models.User.username == email))
+        .first()
+    )
+
+
+def refuse_taken_email(existing_user: models.User | None) -> None:
+    """Only a rejected registration that was never signed in to may be sent again."""
+    if existing_user is None:
+        return
+    if existing_user.approval_status == "rejected":
+        if existing_user.last_login_at is not None:
+            raise HTTPException(
+                status_code=400,
+                detail="This account cannot be overwritten. Please contact the administrator.",
+            )
+        return
+    if existing_user.approval_status == "pending":
+        raise HTTPException(status_code=400, detail="This email already has a pending application")
+    if existing_user.approval_status == "under_review":
+        raise HTTPException(status_code=400, detail="This email is already under review")
+    if existing_user.approval_status == "suspended":
+        raise HTTPException(
+            status_code=400, detail="This email is suspended. Please contact the administrator"
+        )
+    raise HTTPException(status_code=400, detail="Email is already registered")
+
+
+@app.post("/api/auth/register/email-code", response_model=RegistrationCodeResponse)
+def request_registration_code(
+    payload: RegistrationEmailPayload, request: Request, db: Session = Depends(get_db)
+):
+    email = registration_email(payload.email)
+    source = request.client.host if request.client else "unknown"
+    source_attempts.consume(source)
+    refuse_taken_email(registered_user(db, email))
+    if not verification_required():
+        return {"message": "Email verification is turned off.", "code_required": False}
+    send_registration_code(email, source)
+    return {
+        "message": f"We sent a 6-digit code to {email}. It works for {CODE_MINUTES} minutes.",
+        "code_required": True,
+    }
+
+
 @app.post("/api/auth/register", response_model=RegisterResponse)
 def register(payload: RegisterPayload, request: Request, db: Session = Depends(get_db)):
-    email = payload.email.lower().strip()
     full_name = payload.full_name.strip()
     if not full_name:
         raise HTTPException(status_code=422, detail="Full name is required")
-    if "@" not in email or "." not in email.split("@", 1)[1] or any(ch.isspace() for ch in email):
-        raise HTTPException(status_code=422, detail="A valid email address is required")
+    email = registration_email(payload.email)
     if request is not None and request.client is not None:
         source_attempts.consume(request.client.host)
     auth_attempts.consume(f"register:{email}")
     safe_employee_id_path = _validate_employee_id_path(payload.employee_id_path)
 
     db.execute(text("SELECT pg_advisory_xact_lock(7264821)"))
-    existing_user = (
-        db.query(models.User)
-        .filter((models.User.email == email) | (models.User.username == email))
-        .first()
-    )
+    existing_user = registered_user(db, email)
+    refuse_taken_email(existing_user)
+    is_first_user = existing_user is None and db.query(models.User).count() == 0
+    # The first administrator proves themselves with the server's bootstrap key instead.
+    email_verified = not is_first_user and verification_required()
+    if email_verified:
+        email_codes.redeem(email, payload.email_code)
+    audit_note = " (email verified)" if email_verified else ""
     if existing_user:
-        if existing_user.approval_status == "rejected":
-            if existing_user.last_login_at is not None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="This account cannot be overwritten. Please contact the administrator.",
-                )
-            existing_user.role_id = role_id(db, "staff")
-            existing_user.full_name = full_name
-            existing_user.password_hash = hash_password(payload.password)
-            existing_user.approval_status = "pending"
-            existing_user.is_active = True
-            existing_user.profile_picture_path = safe_employee_id_path
-            existing_user.profile_completed = bool(full_name)
-            existing_user.mfa_enabled = False
-            existing_user.mfa_secret = None
-            write_audit(
-                db,
-                existing_user.user_id,
-                "Register",
-                "user",
-                "Rejected registration resubmitted",
-                str(existing_user.user_id),
-                request,
-            )
-            db.commit()
-            return {"message": "Registration resubmitted. Please wait for admin approval."}
-        if existing_user.approval_status == "pending":
-            raise HTTPException(status_code=400, detail="This email already has a pending application")
-        if existing_user.approval_status == "under_review":
-            raise HTTPException(status_code=400, detail="This email is already under review")
-        if existing_user.approval_status == "suspended":
-            raise HTTPException(
-                status_code=400, detail="This email is suspended. Please contact the administrator"
-            )
-        raise HTTPException(status_code=400, detail="Email is already registered")
+        existing_user.role_id = role_id(db, "staff")
+        existing_user.full_name = full_name
+        existing_user.password_hash = hash_password(payload.password)
+        existing_user.approval_status = "pending"
+        existing_user.is_active = True
+        existing_user.profile_picture_path = safe_employee_id_path
+        existing_user.profile_completed = bool(full_name)
+        existing_user.mfa_enabled = False
+        existing_user.mfa_secret = None
+        write_audit(
+            db,
+            existing_user.user_id,
+            "Register",
+            "user",
+            f"Rejected registration resubmitted{audit_note}",
+            str(existing_user.user_id),
+            request,
+        )
+        db.commit()
+        return {"message": "Registration resubmitted. Please wait for admin approval."}
 
-    is_first_user = db.query(models.User).count() == 0
     if is_first_user:
         configured_key = os.getenv("ADMIN_BOOTSTRAP_KEY", "")
         if len(configured_key) < 32:
@@ -1418,7 +1476,7 @@ def register(payload: RegisterPayload, request: Request, db: Session = Depends(g
         user.user_id,
         "Register",
         "user",
-        "Initial admin account created" if is_first_user else "User registration submitted",
+        "Initial admin account created" if is_first_user else f"User registration submitted{audit_note}",
         str(user.user_id),
         request,
     )

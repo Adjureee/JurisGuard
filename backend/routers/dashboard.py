@@ -49,6 +49,23 @@ def register_dashboard_routes(
     barangay_centroids: dict[str, tuple[float, float]],
     panabo_center: dict[str, float],
 ) -> None:
+    def active_cases_by_client(db: Session, user: models.User) -> dict[int, set[int]]:
+        active = scoped_case_query(db, user).filter(
+            models.Case.is_terminated.isnot(True),
+            func.coalesce(models.Case.status_of_case, "") != "Terminated",
+        )
+        pairs = active.with_entities(models.Case.client_id, models.Case.case_id).all()
+        pairs += (
+            active.join(models.CaseClient, models.CaseClient.case_id == models.Case.case_id)
+            .with_entities(models.CaseClient.client_id, models.Case.case_id)
+            .all()
+        )
+        by_client: dict[int, set[int]] = {}
+        for client_id, case_id in pairs:
+            if client_id is not None:
+                by_client.setdefault(client_id, set()).add(case_id)
+        return by_client
+
     @app.get("/api/dashboard/overview")
     def dashboard_overview(
         user: models.User = Depends(current_user),
@@ -168,6 +185,53 @@ def register_dashboard_routes(
             "total_weekly_cases": total_weekly,
         }
 
+    @app.get("/api/dashboard/output-summary")
+    def dashboard_output_summary(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+        """Applications received and documents scanned today, this week, this month and in the last 7 days."""
+        today = datetime.now().date()
+        week_start = today - timedelta(days=today.weekday())
+        month_start = today.replace(day=1)
+        last_seven = [today - timedelta(days=offset) for offset in range(6, -1, -1)]
+        since = datetime.combine(min(month_start, last_seven[0]), datetime.min.time())
+        until = datetime.combine(today + timedelta(days=1), datetime.min.time())
+
+        application_date = case_date_column()
+        applications = (
+            scoped_case_query(db, user)
+            .filter(application_date >= since, application_date < until)
+            .with_entities(application_date)
+            .all()
+        )
+        scans = db.query(models.Document.uploaded_at).filter(
+            models.Document.ocr_status == "COMPLETED",
+            models.Document.uploaded_at >= since,
+            models.Document.uploaded_at < until,
+        )
+        if not is_admin(user):
+            scans = scans.filter(models.Document.uploaded_by == user.user_id)
+        application_days = [row[0].date() for row in applications]
+        scan_days = [row[0].date() for row in scans.all()]
+
+        def totals(start):
+            return {
+                "applications": sum(day >= start for day in application_days),
+                "documents": sum(day >= start for day in scan_days),
+            }
+
+        return {
+            "today": totals(today),
+            "week": totals(week_start),
+            "month": totals(month_start),
+            "daily": [
+                {
+                    "date": day.isoformat(),
+                    "applications": application_days.count(day),
+                    "documents": scan_days.count(day),
+                }
+                for day in last_seven
+            ],
+        }
+
     @app.get("/api/dashboard/barangay-stats")
     def dashboard_barangay_stats(
         user: models.User = Depends(current_user),
@@ -180,6 +244,7 @@ def register_dashboard_routes(
         return client_hotspots(
             analytics_client_query(db, user, date_from, date_to).options(joinedload(models.Client.details)).all(),
             barangay_centroids,
+            active_cases_by_client(db, user),
         )[0]
 
     @app.get("/api/dashboard/heatmap")
@@ -194,6 +259,7 @@ def register_dashboard_routes(
         stats, points = client_hotspots(
             analytics_client_query(db, user, date_from, date_to).options(joinedload(models.Client.details)).all(),
             barangay_centroids,
+            active_cases_by_client(db, user),
         )
         return {"center": panabo_center, "points": points, "barangays": stats}
 
