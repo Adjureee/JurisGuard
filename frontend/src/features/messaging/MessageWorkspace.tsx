@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useConfirmation } from "../../components/ConfirmationProvider";
+import ModalPortal from "../../components/modals/ModalPortal";
 import { ArrowDown, ArrowLeft, LoaderCircle, MessageCircle, Search, Send, SmilePlus, X } from "lucide-react";
 import ProtectedProfileImage from "../../components/ProtectedProfileImage";
 import { initials } from "../../components/dashboard/AnalyticsPrimitives";
@@ -44,6 +45,15 @@ export default function MessageWorkspace({ people, peopleError, onRetryPeople, v
   const [earlierErrorPeerId, setEarlierErrorPeerId] = useState<number>();
   const [sendErrorPeerId, setSendErrorPeerId] = useState<number>();
   const [draft, setDraft] = useState("");
+  const confirm = useConfirmation();
+  const close = async () => {
+    if (draft.trim() && !(await confirm({
+      title: "Discard unsent message?",
+      message: "This message has not been sent. Closing will discard it.",
+      confirmLabel: "Discard message",
+    }))) return;
+    onClose();
+  };
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -276,12 +286,13 @@ export default function MessageWorkspace({ people, peopleError, onRetryPeople, v
     }
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3 sm:p-6" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className={`flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${mode === "quick" ? "max-h-[90vh] max-w-xl" : "h-[min(780px,92vh)] max-w-5xl"}`} role="dialog" aria-modal="true" aria-label="Private messages">
+  return (
+    <ModalPortal onEscape={() => void close()}>
+    <div className="jurisguard-modal-overlay" role="dialog" aria-modal="true" aria-label="Private messages" onMouseDown={(event) => { if (event.target === event.currentTarget) void close(); }}>
+      <section className={`flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${mode === "quick" ? "max-h-[90vh] max-w-xl" : "h-[min(780px,92vh)] max-w-5xl"}`}>
         <header className="flex items-center justify-between bg-[#604477] px-4 py-3 text-white sm:px-5">
           <div className="flex items-center gap-2"><MessageCircle className="h-5 w-5" /><h2 className="font-bold">{mode === "quick" ? "Quick Message" : "Office Messages"}</h2></div>
-          <button type="button" onClick={onClose} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Close messages"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={() => void close()} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Close messages"><X className="h-5 w-5" /></button>
         </header>
         <div className="flex min-h-0 flex-1">
           {mode === "expanded" && <aside className={`${selectedPerson ? "hidden md:flex" : "flex"} w-full shrink-0 flex-col border-r border-gray-200 md:w-72`} aria-label="Personnel">
@@ -352,8 +363,8 @@ export default function MessageWorkspace({ people, peopleError, onRetryPeople, v
           </main>
         </div>
       </section>
-    </div>,
-    document.body,
+    </div>
+    </ModalPortal>
   );
 }
 

@@ -278,13 +278,13 @@ export default function AuditLogsPage() {
 
   return (
     <MainLayout>
-      <div className="flex h-[calc(100vh-110px)] min-w-0 max-w-full flex-col gap-4 overflow-hidden">
+      <div className="flex h-[calc(100vh-110px)] min-h-[56rem] min-w-0 lg:min-h-[38rem] max-w-full flex-col gap-4 overflow-hidden">
         <div className="min-w-0 shrink-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-[#704389]">
             System Activity
           </p>
-          <h2 className="mt-1 text-xl font-bold text-[#2B3642]">Audit Logs</h2>
-          <p className="mt-1 text-sm leading-snug text-[#6B7280]">
+          <h1 className="mt-1 text-xl font-bold text-[#2B3642]">Audit Logs</h1>
+          <p className="mt-1 text-sm leading-snug text-[#4B5563]">
             {user?.role === "admin"
               ? "Monitor all administrator and legal staff activity."
               : "Review your own account activity and case actions."}
@@ -435,7 +435,7 @@ export default function AuditLogsPage() {
                   <tr>
                     <td
                       colSpan={6}
-                      className="px-5 py-10 text-center text-[#2B3642]/50"
+                      className="px-5 py-10 text-center text-[#4B5563]"
                     >
                       {isLoading
                         ? "Loading audit logs…"

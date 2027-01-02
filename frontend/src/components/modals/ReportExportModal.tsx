@@ -255,8 +255,8 @@ export default function ReportExportModal({
   const labelClass = "text-xs font-semibold uppercase tracking-wide text-[#2B3642]";
 
   return (
-    <ModalPortal>
-    <div className="jurisguard-modal-overlay bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true">
+    <ModalPortal onEscape={onClose}>
+    <div className="jurisguard-modal-overlay bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title}>
       <div className="jurisguard-modal-surface flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xl">
         <div className="shrink-0 border-b border-[#E5E7EB] bg-[#F8FAFC] px-6 py-5">
           <div className="flex items-start justify-between gap-4">

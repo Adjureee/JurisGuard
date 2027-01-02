@@ -1,15 +1,20 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 interface ModalPortalProps {
   children: ReactNode;
+  /** Called when Escape is pressed while this is the top dialog. Guard unsaved input here. */
+  onEscape?: () => void;
 }
 
 // Open modals, oldest first. Only the last one handles the keyboard.
 const openModals: symbol[] = [];
 let previousBodyOverflow = "";
 
-export default function ModalPortal({ children }: ModalPortalProps) {
+export default function ModalPortal({ children, onEscape }: ModalPortalProps) {
+  const onEscapeRef = useRef(onEscape);
+  useEffect(() => { onEscapeRef.current = onEscape; });
+
   useEffect(() => {
     const previousActiveElement = document.activeElement instanceof HTMLElement
       ? document.activeElement
@@ -29,10 +34,16 @@ export default function ModalPortal({ children }: ModalPortalProps) {
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Tab" || !focusTarget) return;
       if (openModals[openModals.length - 1] !== modal) return;
       // A native <dialog>, such as a confirmation, keeps focus inside itself.
       if (document.querySelector("dialog:modal")) return;
+      if (event.key === "Escape" && !event.defaultPrevented && onEscapeRef.current) {
+        // Otherwise the same key press would also cancel a confirmation opened here.
+        event.preventDefault();
+        onEscapeRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !focusTarget) return;
       const focusable = Array.from(
         focusTarget.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',

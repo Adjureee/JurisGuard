@@ -134,7 +134,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
       <nav className="flex flex-1 flex-col gap-5 overflow-y-auto">
         {navigationSections.map((section) => (
           <div key={section.label}>
-            <p className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#9CA3AF]">
+            <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.15em] text-[#6B7280]">
               {section.label}
             </p>
             <div className="space-y-1.5">

@@ -74,6 +74,7 @@ export default function CriminalCasesPage({
   const upsertClient = useCriminalCasesStore((state) => state.upsertClient);
   const upsertCase = useCriminalCasesStore((state) => state.upsertCase);
   const [search, setSearch] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [genderFilter, setGenderFilter] = useState<"All" | "Male" | "Female">(
     "All",
   );
@@ -122,6 +123,16 @@ export default function CriminalCasesPage({
     }
   }, [dashboardParams, setDashboardParams]);
   const [actionMode, setActionMode] = useState<"view" | "update">("view");
+
+  const hasActiveFilters = Boolean(search) || dateFilter !== "all" || courtFilter !== "All Courts" || genderFilter !== "All" || locationFilter !== "All";
+  const clearFilters = () => {
+    setSearch("");
+    setDateFilter("all");
+    setCourtFilter("All Courts");
+    setGenderFilter("All");
+    setLocationFilter("All");
+    setCasePage(1);
+  };
 
   useEffect(() => {
     const clientId = dashboardParams.get("client");
@@ -238,7 +249,6 @@ export default function CriminalCasesPage({
           const message =
             error instanceof Error ? error.message : "Unable to load records";
           setLoadError(message);
-          toast.error(message);
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -250,7 +260,7 @@ export default function CriminalCasesPage({
     return () => {
       cancelled = true;
     };
-  }, [caseListFilters, user]);
+  }, [caseListFilters, reloadKey, user]);
 
   const visibleClients = useMemo(
     () =>
@@ -412,7 +422,7 @@ export default function CriminalCasesPage({
             title={pageTitle ?? `${caseType} Case Records Management`}
             description={
               pageDescription ??
-              `Manage PAO Panabo client profiles, active ${caseType.toLowerCase()} case records, printable intake forms, and update workflows.`
+              `Find, add and update ${caseType.toLowerCase()} case records.`
             }
             compact
             actions={
@@ -529,7 +539,7 @@ export default function CriminalCasesPage({
             </label>
             <div className="records-toolbar-footer">
               <p className="text-sm text-[#526174]">
-                Showing{" "}
+                {loadError ? "Record count unavailable" : <>Showing{" "}
                 <strong className="font-semibold tabular-nums text-[#243344]">
                   {filteredRows.length
                     ? (casePage - 1) * CASE_PAGE_SIZE + 1
@@ -540,7 +550,12 @@ export default function CriminalCasesPage({
                 <strong className="font-semibold tabular-nums text-[#243344]">
                   {matchingCaseCount.toLocaleString()}
                 </strong>{" "}
-                matching records
+                matching records</>}
+                {hasActiveFilters && (
+                  <button type="button" onClick={clearFilters} className="ml-1 !w-auto px-2 font-semibold text-[#704389] underline underline-offset-2">
+                    Clear filters
+                  </button>
+                )}
               </p>
               <div
                 role="group"
@@ -607,12 +622,17 @@ export default function CriminalCasesPage({
                   <tr>
                     <td
                       colSpan={7}
-                      className="px-5 py-10 text-center text-[#2B3642]/50"
+                      className="px-5 py-10 text-center text-[#4B5563]"
                     >
                       {isLoading
                         ? `Loading ${caseType.toLowerCase()} cases…`
                         : loadError
-                          ? loadError
+                          ? <div role="alert">
+                            <p className="font-semibold text-[#9F1239]">Unable to load case records.</p>
+                            <p className="mt-1 text-sm text-[#4B5563]">Your search and filters are kept. Check the connection, then retry.</p>
+                            <p className="mt-1 text-xs text-[#4B5563]">Details: {loadError}</p>
+                            <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 rounded-lg bg-[#704389] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5F3675]">Retry</button>
+                          </div>
                           : `No ${caseType.toLowerCase()} cases found.`}
                     </td>
                   </tr>

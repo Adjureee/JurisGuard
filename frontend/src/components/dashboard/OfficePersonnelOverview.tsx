@@ -89,7 +89,7 @@ export default function OfficePersonnelOverview({ staffLayout = false }: { staff
         <h2 className="flex items-center gap-2 text-base font-bold text-white"><Users className="h-4 w-4" /> Office Personnel</h2>
         <div className="flex items-center gap-3">
           {messagePeers.length > 0 && <button type="button" onClick={() => setWorkspace({ peerId: messagePeers[0].user_id, mode: "expanded" })} className="text-xs font-semibold text-white underline-offset-2 hover:underline">View All</button>}
-          <Link to="/admin/verification" className="flex items-center gap-1 text-xs font-semibold text-white/85 underline-offset-2 hover:text-white hover:underline" title="Open personnel verification"><ShieldCheck className="h-3.5 w-3.5" /><span className="hidden sm:inline">Verification</span></Link>
+          <Link to="/admin/verification" className="flex min-h-6 items-center gap-1 text-xs font-semibold text-white/85 underline-offset-2 hover:text-white hover:underline" title="Open personnel verification"><ShieldCheck className="h-3.5 w-3.5" /><span className="hidden sm:inline">Verification</span></Link>
         </div>
       </div>
 
@@ -130,5 +130,5 @@ function SummaryCard({ detail, label, tone, value }: { detail: string; label: st
     gray: "bg-[#F3F4F6] text-[#475569]",
     green: "bg-[#ECFDF5] text-[#065F46]",
   };
-  return <div className={`rounded-md px-3 py-2 ${colors[tone]}`}><p className="text-xs font-semibold">{label}</p><p className="mt-0.5 text-lg font-bold text-[#2B3642]">{value}</p><p className="text-xs text-[#6B7280]">{detail}</p></div>;
+  return <div className={`rounded-md px-3 py-2 ${colors[tone]}`}><p className="text-xs font-semibold">{label}</p><p className="mt-0.5 text-lg font-bold text-[#2B3642]">{value}</p><p className="text-xs text-[#4B5563]">{detail}</p></div>;
 }

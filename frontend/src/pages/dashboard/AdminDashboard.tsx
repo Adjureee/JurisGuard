@@ -58,6 +58,7 @@ function KpiCard({
   icon,
   label,
   metricLabel,
+  to,
   tone,
   value,
 }: {
@@ -65,24 +66,26 @@ function KpiCard({
   icon: ReactNode;
   label: string;
   metricLabel?: string;
+  to?: string;
   tone: string;
   value: string | number;
 }) {
-  return (
-    <div className="group rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(17,24,39,0.07)]">
-      <div className="flex items-start justify-between gap-4">
+  const card = (
+    <div className="group h-full rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(17,24,39,0.07)]">
+      <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">{label}</p>
-          {metricLabel && <p className="mt-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">{metricLabel}</p>}
+          <p className="text-[13px] font-semibold uppercase tracking-wide text-[#6B7280]">{label}</p>
+          {metricLabel && <p className="mt-2 text-[13px] font-semibold uppercase tracking-wide text-[#6B7280]">{metricLabel}</p>}
           <p className="mt-3 text-3xl font-bold tracking-tight text-[#111827]">{value}</p>
         </div>
-        <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${tone}`}>
+        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>
           {icon}
         </div>
       </div>
       <p className="mt-4 text-sm font-medium leading-6 text-[#6B7280]">{detail}</p>
     </div>
   );
+  return to ? <Link to={to} className="block h-full rounded-2xl">{card}</Link> : card;
 }
 
 export default function AdminDashboard() {
@@ -148,7 +151,7 @@ export default function AdminDashboard() {
           <KpiCard label="Active Cases" value={overview?.active_cases ?? 0} detail="Open operational workload" icon={<BriefcaseBusiness className="h-5 w-5" />} tone="bg-[#ECFDF5] text-[#065F46]" />
           <KpiCard label="Terminated Cases" value={overview?.terminated_cases ?? 0} detail="Closed or archived matters" icon={<Archive className="h-5 w-5" />} tone="bg-[#FFF1F2] text-[#9F1239]" />
           <KpiCard label="This Month" metricLabel="Cases" value={overview?.cases_this_month ?? 0} detail={`Since ${formatLegalDate(monthStart)}`} icon={<CalendarDays className="h-5 w-5" />} tone="bg-[#FFFBEB] text-[#92400E]" />
-          <KpiCard label="Reports Awaiting Review" value={submissions === null ? "…" : submissionsUnavailable ? "—" : awaitingReview.length} detail="Staff report bundles for action" icon={<FileText className="h-5 w-5" />} tone="bg-[#F7F0FA] text-[#704389]" />
+          <KpiCard to="/case-review-center" label="Reports Awaiting Review" value={submissions === null ? "…" : submissionsUnavailable ? "—" : awaitingReview.length} detail="Staff report bundles for action" icon={<FileText className="h-5 w-5" />} tone="bg-[#F7F0FA] text-[#704389]" />
         </div>
       )}
 
@@ -233,7 +236,7 @@ export default function AdminDashboard() {
                           </div>
                         </td>
                         <td className="px-5 py-4">
-                          <p className="font-semibold text-[#2B3642]">{submission.title}</p>
+                          <Link to={`/case-review-center?submission=${encodeURIComponent(submission.submission_id)}`} className="font-semibold text-[#704389] underline-offset-2 hover:underline">{submission.title}</Link>
                           <p className="mt-1 text-xs text-[#6B7280]">{formatLegalDate(submission.date_from)} - {formatLegalDate(submission.date_to)}</p>
                         </td>
                         <td className="px-5 py-4">

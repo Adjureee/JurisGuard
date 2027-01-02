@@ -91,6 +91,7 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
   const replaceServerNotifications = useNotificationStore((state) => state.replaceServerNotifications);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
   const closeTopbarPopovers = useCallback(() => {
@@ -115,7 +116,7 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
     return notifications.filter((notification) => notification.user_id === user.user_id);
   }, [notifications, user]);
   const unreadCount = visibleNotifications.filter((notification) => !notification.isRead).length;
-  const recentNotifications = visibleNotifications.slice(0, 6);
+  const recentNotifications = showAllNotifications ? visibleNotifications : visibleNotifications.slice(0, 6);
   const visibleNotificationIds = visibleNotifications.map((notification) => notification.id);
 
   useEffect(() => {
@@ -129,8 +130,22 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
       }
     }
 
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      // Return focus to the button that opened the panel being closed.
+      for (const panel of [profileRef.current, notificationRef.current]) {
+        if (panel?.contains(document.activeElement)) panel.querySelector("button")?.focus();
+      }
+      setProfileOpen(false);
+      setNotificationsOpen(false);
+    }
+
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
   useEffect(() => {
@@ -337,8 +352,8 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
             <MenuIcon />
           </button>
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold text-[#2B3642]">JurisGuard</h1>
-            <p className="truncate text-[11px] font-semibold uppercase tracking-[0.15em] text-[#704389]">
+            <p className="truncate text-lg font-bold text-[#2B3642]">JurisGuard</p>
+            <p className="truncate text-xs font-semibold uppercase tracking-[0.15em] text-[#704389]">
               PAO Panabo
             </p>
           </div>
@@ -469,12 +484,14 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
                     ))
                   )}
                 </div>
-                <button
+                {visibleNotifications.length > 6 && <button
                   type="button"
+                  onClick={() => setShowAllNotifications((current) => !current)}
+                  aria-expanded={showAllNotifications}
                   className="w-full border-t border-[#E5E7EB] bg-white px-4 py-3 text-center text-sm font-semibold text-[#704389] transition duration-200 hover:bg-[#F8FAFC]"
                 >
-                  View all notifications
-                </button>
+                  {showAllNotifications ? "Show recent only" : `View all notifications (${visibleNotifications.length})`}
+                </button>}
               </div>
             )}
           </div>
@@ -488,6 +505,7 @@ export default function Topbar({ onToggleSidebar }: TopbarProps) {
                 setProfileOpen((current) => !current);
                 setNotificationsOpen(false);
               }}
+              aria-expanded={profileOpen}
               className="inline-flex h-10 items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-2 text-[#2B3642] transition duration-200 hover:-translate-y-px hover:bg-[#F8FAFC] sm:px-3"
             >
               <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-[#704389] text-xs font-semibold text-white">

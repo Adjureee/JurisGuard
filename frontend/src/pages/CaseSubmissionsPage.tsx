@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import toast from "react-hot-toast";
 import { useSearchParams } from 'react-router-dom';
 import MainLayout from "../layouts/MainLayout";
 import DateFilterSelect from "../components/DateFilterSelect";
 import PageHeader from "../components/PageHeader";
+import { useConfirmation } from "../components/ConfirmationProvider";
 import ModalPortal from "../components/modals/ModalPortal";
 import { useAuth } from "../contexts/AuthContext";
 import { useAuditLogStore } from "../features/auditLogs/auditLogStore";
@@ -122,6 +123,9 @@ export default function CaseSubmissionsPage() {
   const [selected, setSelected] = useState<CaseSubmission | null>(null);
   const [history, setHistory] = useState<CaseSubmission[]>([]);
   const [feedbackText, setFeedbackText] = useState("");
+  const [feedbackError, setFeedbackError] = useState("");
+  const feedbackRef = useRef<HTMLTextAreaElement>(null);
+  const confirm = useConfirmation();
   const [loading, setLoading] = useState(false);
   const [loadingSubmissions, setLoadingSubmissions] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -268,6 +272,30 @@ export default function CaseSubmissionsPage() {
     }
   };
 
+  const closeReportModal = async () => {
+    const saved = editingSubmission;
+    const changed = saved
+      ? title !== saved.title || notes !== saved.notes || dateFrom !== saved.date_from || dateTo !== saved.date_to
+      : Boolean(title || notes || preview.length) || dateFrom !== monthStart() || dateTo !== today();
+    if (changed && !(await confirm({
+      title: "Discard report changes?",
+      message: "This report has not been saved. Closing it will discard what you entered.",
+      confirmLabel: "Discard changes",
+    }))) return;
+    setReportModalOpen(false);
+  };
+
+  const closeSubmission = async () => {
+    if (feedbackText.trim() && !(await confirm({
+      title: "Discard correction notes?",
+      message: "These notes have not been sent to the staff member.",
+      confirmLabel: "Discard notes",
+    }))) return;
+    setFeedbackText("");
+    setFeedbackError("");
+    setSelected(null);
+  };
+
   const openCreateModal = () => {
     setReportModalMode("create");
     setEditingSubmission(null);
@@ -407,7 +435,12 @@ export default function CaseSubmissionsPage() {
   };
 
   const requestCorrection = async () => {
-    if (!selected || !feedbackText.trim() || loading) return;
+    if (!selected || loading) return;
+    if (!feedbackText.trim()) {
+      setFeedbackError("Write what needs to be corrected before sending the request.");
+      feedbackRef.current?.focus();
+      return;
+    }
     setLoading(true);
     try {
       const comment = feedbackText.trim();
@@ -517,11 +550,11 @@ export default function CaseSubmissionsPage() {
 
   return (
     <MainLayout>
-      <div className="flex h-[calc(100vh-110px)] min-w-0 max-w-full flex-col gap-4 overflow-hidden">
+      <div className="flex h-[calc(100vh-110px)] min-h-[38rem] min-w-0 max-w-full flex-col gap-4 overflow-hidden">
         <div className="shrink-0">
           <PageHeader
             eyebrow={isAdmin ? "Case Review Center" : "Case Submissions"}
-            title={isAdmin ? "Supervisory Report Review" : "Report Management"}
+            title={isAdmin ? "Case Review Center" : "Case Submissions"}
             description="Internal PAO report review workflow with snapshots, correction tracking, version history, and approved export packages."
             compact
             actions={
@@ -611,8 +644,8 @@ export default function CaseSubmissionsPage() {
       </div>
 
       {reportModalOpen && (
-        <ModalPortal>
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#EEF2F6]/90 px-4 py-6 backdrop-blur-sm">
+        <ModalPortal onEscape={() => void closeReportModal()}>
+          <div className="jurisguard-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="report-dialog-title">
             <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_24px_80px_rgba(15,23,42,0.28)]">
               <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4">
                 <div className="min-w-0">
@@ -621,7 +654,7 @@ export default function CaseSubmissionsPage() {
                       ? "Correction Workflow"
                       : "Report Snapshot"}
                   </p>
-                  <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950">
+                  <h2 id="report-dialog-title" className="mt-1 text-lg font-bold tracking-tight text-slate-950">
                     {reportModalMode === "create"
                       ? "Create Report"
                       : reportModalMode === "revise"
@@ -635,11 +668,11 @@ export default function CaseSubmissionsPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setReportModalOpen(false)}
+                  onClick={() => void closeReportModal()}
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-lg font-semibold leading-none text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
                   aria-label="Close report dialog"
                 >
-                  x
+                  ×
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/60 px-5 py-5">
@@ -702,6 +735,7 @@ export default function CaseSubmissionsPage() {
                     value={notes}
                     onChange={(event) => setNotes(event.target.value)}
                     placeholder="Summary notes"
+                    aria-label="Summary notes"
                     className="mt-4 min-h-20 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-[#704389] focus:ring-4 focus:ring-[#704389]/10"
                   />
                 </div>
@@ -731,7 +765,7 @@ export default function CaseSubmissionsPage() {
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-4">
                 <p className="text-xs font-medium text-slate-500">
-                  Drafts stay editable until submitted for review.
+                  {title ? "Drafts stay editable until submitted for review." : "Enter a submission title to save this draft."}
                 </p>
                 <button
                   type="button"
@@ -750,11 +784,12 @@ export default function CaseSubmissionsPage() {
       )}
 
       {selected && (
-        <ModalPortal>
+        <ModalPortal onEscape={() => void closeSubmission()}>
           <div
             className="jurisguard-modal-overlay bg-black/60 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
+            aria-label={`Report: ${selected.title}`}
           >
             <div className="jurisguard-modal-surface flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
               <ReportHeader submission={selected} />
@@ -817,14 +852,22 @@ export default function CaseSubmissionsPage() {
                       selectedIsLatest &&
                       selectedStatus !== "Approved" &&
                       selectedStatus !== "Draft" && (
+                        <>
                         <textarea
+                          ref={feedbackRef}
                           value={feedbackText}
-                          onChange={(event) =>
-                            setFeedbackText(event.target.value)
-                          }
+                          onChange={(event) => {
+                            setFeedbackText(event.target.value);
+                            setFeedbackError("");
+                          }}
                           placeholder="Correction notes"
+                          aria-label="Correction notes"
+                          aria-invalid={Boolean(feedbackError)}
+                          aria-describedby={feedbackError ? "correction-notes-error" : undefined}
                           className="mt-4 min-h-24 w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
                         />
+                        {feedbackError && <p id="correction-notes-error" role="alert" className="mt-1 text-sm text-rose-700">{feedbackError}</p>}
+                        </>
                       )}
                     {isAdmin && !selectedIsLatest && (
                       <p className="mt-4 rounded-lg bg-[#F9FAFB] p-3 text-sm text-[#6B7280]">
@@ -838,7 +881,7 @@ export default function CaseSubmissionsPage() {
               <div className="flex flex-wrap justify-end gap-2 border-t border-[#E5E7EB] bg-[#F8FAFC] px-6 py-4">
                 <button
                   type="button"
-                  onClick={() => setSelected(null)}
+                  onClick={() => void closeSubmission()}
                   className="rounded-lg border border-[#D1D5DB] bg-white px-4 py-2 text-sm font-semibold text-[#2B3642] hover:bg-[#F3F4F6]"
                 >
                   Close

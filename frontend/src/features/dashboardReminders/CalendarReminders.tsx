@@ -14,6 +14,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useConfirmation } from "../../components/ConfirmationProvider";
 import ModalPortal from "../../components/modals/ModalPortal";
 import { useAuth } from "../../contexts/AuthContext";
 import {
@@ -151,6 +152,7 @@ function toneForPriority(priority: ReminderPriority) {
 }
 
 export default function CalendarReminders() {
+  const confirm = useConfirmation();
   const { user } = useAuth();
   const settingsByUser = useSettingsStore((state) => state.byUser);
   const loadSettingsForUser = useSettingsStore((state) => state.loadForUser);
@@ -170,6 +172,7 @@ export default function CalendarReminders() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
   const [form, setForm] = useState<ReminderFormState>(() => newReminderForm(dateKey(new Date())));
+  const [openedForm, setOpenedForm] = useState(form);
   const [saving, setSaving] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
@@ -354,9 +357,23 @@ export default function CalendarReminders() {
     };
   }, [monthPickerOpen]);
 
+  const closeDialog = async () => {
+    const changed = formOpen && JSON.stringify(form) !== JSON.stringify(openedForm);
+    if (changed && !(await confirm({
+      title: "Discard reminder?",
+      message: "This reminder has not been saved. Closing it will discard what you entered.",
+      confirmLabel: "Discard reminder",
+    }))) return;
+    setFormOpen(false);
+    setActiveReminder(null);
+    setActiveHoliday(null);
+  };
+
   const openCreate = () => {
     setEditingReminder(null);
-    setForm(newReminderForm(dateKey(selectedDate), defaultReminderLead));
+    const blank = newReminderForm(dateKey(selectedDate), defaultReminderLead);
+    setForm(blank);
+    setOpenedForm(blank);
     setActiveReminder(null);
     setActiveHoliday(null);
     setFormOpen(true);
@@ -365,6 +382,7 @@ export default function CalendarReminders() {
   const openEdit = (reminder: Reminder) => {
     setEditingReminder(reminder);
     setForm(toFormState(reminder));
+    setOpenedForm(toFormState(reminder));
     setActiveReminder(null);
     setActiveHoliday(null);
     setFormOpen(true);
@@ -476,9 +494,9 @@ export default function CalendarReminders() {
               title={holidayEvents.map((holiday) => `${holiday.name} - ${holiday.classification}`).join(", ")}
               className={`!min-h-0 flex h-5 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-[10px] leading-4 ${
                 holidayEvents.every((holiday) => holiday.coverage === "National")
-                  ? "border-red-200 bg-red-50 text-[#DC2626] hover:bg-red-100"
+                  ? "border-red-200 bg-red-50 text-[#B91C1C] hover:bg-red-100"
                   : holidayEvents.every((holiday) => holiday.coverage !== "National")
-                    ? "border-green-200 bg-green-50 text-[#16A34A] hover:bg-green-100"
+                    ? "border-green-200 bg-green-50 text-[#15803D] hover:bg-green-100"
                     : "border-[#E5E7EB] bg-white text-[#2B3642] hover:bg-[#F9FAFB]"
               }`}
             >
@@ -502,8 +520,8 @@ export default function CalendarReminders() {
                 title={`${holiday.name} - ${holiday.classification} (${holiday.geographic_scope})`}
                 className={`!min-h-0 flex h-5 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-[10px] leading-4 ${
                   holiday.coverage === "National"
-                    ? "border-red-200 bg-red-50 text-[#DC2626] hover:bg-red-100"
-                    : "border-green-200 bg-green-50 text-[#16A34A] hover:bg-green-100"
+                    ? "border-red-200 bg-red-50 text-[#B91C1C] hover:bg-red-100"
+                    : "border-green-200 bg-green-50 text-[#15803D] hover:bg-green-100"
                 }`}
               >
                 <span className="min-w-0 flex-1 truncate font-medium">{holiday.name}</span>
@@ -577,7 +595,7 @@ export default function CalendarReminders() {
             </button>
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-1.5">
               {(holidaysByDate.get(dateKey(date)) ?? []).map((holiday) => (
-                <button key={holiday.holiday_id} type="button" onClick={() => { setActiveReminder(null); setActiveHoliday(holiday); }} className={`!min-h-0 flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm border p-1.5 text-left text-[10px] leading-4 ${holiday.coverage === "National" ? "border-red-200 bg-red-50 text-[#DC2626]" : "border-green-200 bg-green-50 text-[#16A34A]"}`}>
+                <button key={holiday.holiday_id} type="button" onClick={() => { setActiveReminder(null); setActiveHoliday(holiday); }} className={`!min-h-0 flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm border p-1.5 text-left text-[10px] leading-4 ${holiday.coverage === "National" ? "border-red-200 bg-red-50 text-[#B91C1C]" : "border-green-200 bg-green-50 text-[#15803D]"}`}>
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{holiday.name}</span><span className="block truncate">{holiday.classification}</span></span>
                 </button>
               ))}
@@ -603,7 +621,7 @@ export default function CalendarReminders() {
           <div className="border-b border-r border-[#E5E7EB] bg-[#F8FAFC] px-2 py-2 text-xs font-semibold text-[#6B7280]">All day</div>
           <div className="min-h-10 min-w-0 space-y-1 overflow-hidden border-b border-r border-[#E5E7EB] p-1.5">
             {selectedHolidays.map((holiday) => (
-              <button key={holiday.holiday_id} type="button" onClick={() => { setActiveReminder(null); setActiveHoliday(holiday); }} className={`!min-h-0 mr-1 inline-flex max-w-full items-center gap-1 overflow-hidden rounded-sm border px-2 py-1 text-xs font-semibold ${holiday.coverage === "National" ? "border-red-200 bg-red-50 text-[#DC2626]" : "border-green-200 bg-green-50 text-[#16A34A]"}`}>
+              <button key={holiday.holiday_id} type="button" onClick={() => { setActiveReminder(null); setActiveHoliday(holiday); }} className={`!min-h-0 mr-1 inline-flex max-w-full items-center gap-1 overflow-hidden rounded-sm border px-2 py-1 text-xs font-semibold ${holiday.coverage === "National" ? "border-red-200 bg-red-50 text-[#B91C1C]" : "border-green-200 bg-green-50 text-[#15803D]"}`}>
                 <span className="truncate">{holiday.name}</span>
               </button>
             ))}
@@ -769,10 +787,10 @@ export default function CalendarReminders() {
         </section>
       </div>
 
-      {(formOpen || activeReminder || activeHoliday) && <ModalPortal>
-        <div className="jurisguard-modal-overlay fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) { setFormOpen(false); setActiveReminder(null); setActiveHoliday(null); } }}>
+      {(formOpen || activeReminder || activeHoliday) && <ModalPortal onEscape={() => void closeDialog()}>
+        <div role="dialog" aria-modal="true" aria-label={formOpen ? (editingReminder ? "Edit Reminder" : "Add Reminder") : activeReminder?.title ?? activeHoliday?.name} className="jurisguard-modal-overlay fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeDialog(); }}>
           {formOpen ? <form onSubmit={(event) => void saveReminder(event)} className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-md bg-white shadow-xl">
-            <div className="flex items-start justify-between border-b border-[#E5E7EB] px-5 py-4"><div><h2 className="text-lg font-bold text-[#2B3642]">{editingReminder ? "Edit Reminder" : "Add Reminder"}</h2><p className="mt-0.5 text-xs text-[#6B7280]">Schedule a personal or shared office event.</p></div><button type="button" onClick={() => setFormOpen(false)} aria-label="Close" className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><X className="h-4 w-4" /></button></div>
+            <div className="flex items-start justify-between border-b border-[#E5E7EB] px-5 py-4"><div><h2 className="text-lg font-bold text-[#2B3642]">{editingReminder ? "Edit Reminder" : "Add Reminder"}</h2><p className="mt-0.5 text-xs text-[#6B7280]">Schedule a personal or shared office event.</p></div><button type="button" onClick={() => void closeDialog()} aria-label="Close" className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><X className="h-4 w-4" /></button></div>
             <div className="grid gap-3 p-5 sm:grid-cols-2">
               <label className="text-xs font-semibold text-[#374151] sm:col-span-2">Reminder Title <span className="text-red-600">*</span><input required maxLength={200} value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] px-3 text-sm font-normal" /></label>
               <label className="text-xs font-semibold text-[#374151] sm:col-span-2">Description / Notes<textarea maxLength={4000} rows={2} value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} className="mt-1 w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm font-normal" /></label>
@@ -784,7 +802,7 @@ export default function CalendarReminders() {
               {canManageShared && <label className="text-xs font-semibold text-[#374151]">Visibility<select value={form.visibility} onChange={(event) => setForm((current) => ({ ...current, visibility: event.target.value as ReminderInput["visibility"] }))} className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm font-normal"><option value="personal">Personal - only me</option><option value="shared">Shared office</option></select></label>}
               <label className={`text-xs font-semibold text-[#374151] ${canManageShared ? "sm:col-span-2" : "sm:col-span-2"}`}>Notification Timing<select value={form.notification_minutes_before === null ? "none" : String(form.notification_minutes_before)} onChange={(event) => setForm((current) => ({ ...current, notification_minutes_before: event.target.value === "none" ? null : Number(event.target.value) }))} className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm font-normal">{NOTIFICATION_CHOICES.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select></label>
             </div>
-            <div className="flex justify-end gap-2 border-t border-[#E5E7EB] px-5 py-4"><button type="button" onClick={() => setFormOpen(false)} className="h-9 rounded-md border border-[#D1D5DB] px-4 text-sm font-semibold text-[#4B5563]">Cancel</button><button type="submit" disabled={saving || !form.title.trim()} className="h-9 rounded-md bg-[#704389] px-4 text-sm font-semibold text-white hover:bg-[#5F3675] disabled:opacity-50">{saving ? "Saving..." : editingReminder ? "Save Changes" : "Add Reminder"}</button></div>
+            <div className="flex justify-end gap-2 border-t border-[#E5E7EB] px-5 py-4"><button type="button" onClick={() => void closeDialog()} className="h-9 rounded-md border border-[#D1D5DB] px-4 text-sm font-semibold text-[#4B5563]">Cancel</button><button type="submit" disabled={saving || !form.title.trim()} className="h-9 rounded-md bg-[#704389] px-4 text-sm font-semibold text-white hover:bg-[#5F3675] disabled:opacity-50">{saving ? "Saving..." : editingReminder ? "Save Changes" : "Add Reminder"}</button></div>
           </form> : activeReminder ? <div className="w-full max-w-lg rounded-md bg-white shadow-xl">
             <div className="flex items-start justify-between border-b border-[#E5E7EB] px-5 py-4"><div><p className="text-[11px] font-semibold uppercase text-[#704389]">{activeReminder.visibility === "shared" ? "Shared Office Reminder" : "Personal Reminder"}</p><h2 className="mt-1 text-lg font-bold text-[#2B3642]">{activeReminder.title}</h2></div><button type="button" onClick={() => setActiveReminder(null)} aria-label="Close" className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><X className="h-4 w-4" /></button></div>
             <div className="space-y-4 p-5">

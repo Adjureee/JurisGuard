@@ -382,7 +382,7 @@ export default function RegisterPage() {
                 </label>
               </div>
 
-              <label className="flex items-center gap-2 text-sm font-medium text-[#111827]">
+              <label className="flex min-h-6 items-center gap-2 text-sm font-medium text-[#111827]">
                 <input
                   type="checkbox"
                   checked={showPassword}

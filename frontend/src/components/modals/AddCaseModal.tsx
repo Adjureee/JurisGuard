@@ -66,7 +66,7 @@ export default function AddCaseModal({
   };
 
   return (
-    <ModalPortal>
+    <ModalPortal onEscape={() => void handleCancel()}>
     <div className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm transition-opacity duration-200" role="dialog" aria-modal="true" aria-label={`Add ${caseLabel}`}>
       <div className="jurisguard-modal-surface flex max-h-[92vh] w-full max-w-6xl animate-[modalIn_200ms_ease-out] flex-col overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F8FAFC] shadow-xl">
         <header className="shrink-0 border-b border-[#5F3675] bg-[#704389] px-6 py-4 text-white">

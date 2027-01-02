@@ -24,7 +24,7 @@ ReactDOM.createRoot(root).render(
       <ConfirmationProvider>
       <App />
       <Toaster
-        position="bottom-right"
+        position="top-center"
         reverseOrder={true}
         containerStyle={{ zIndex: 11000 }}
         toastOptions={{ style: { zIndex: 11000 } }}

@@ -576,7 +576,7 @@ export default function AnalyticsPage() {
     <MainLayout>
       <PageHeader
         eyebrow="Analytics Workspace"
-        title="Deep Analytics & Export"
+        title="Analytics"
         description="Review intake trends, case categories, closure patterns, client locations, and export-ready operational datasets."
         actions={
           <button
