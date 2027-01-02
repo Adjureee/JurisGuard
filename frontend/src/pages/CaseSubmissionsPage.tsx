@@ -405,6 +405,12 @@ export default function CaseSubmissionsPage() {
 
   const submitDraft = async (submission: CaseSubmission) => {
     if (loading) return;
+    if (!(await confirm({
+      title: "Submit this report?",
+      message: `"${submission.title}" will go to the administrator. You cannot edit it unless it is returned for correction.`,
+      confirmLabel: "Submit report",
+      tone: "primary",
+    }))) return;
     setLoading(true);
     try {
       const updated = await submitCaseSubmission(submission.submission_id);
@@ -477,10 +483,18 @@ export default function CaseSubmissionsPage() {
 
   const approveSubmission = async () => {
     if (!selected || loading) return;
+    if (!(await confirm({
+      title: "Approve this report?",
+      message: `"${selected.title}" by ${selected.staff_name} will be marked as approved. An approved report cannot be returned for correction.${feedbackText.trim() ? " The correction notes you typed have not been sent and will be discarded." : ""}`,
+      confirmLabel: "Approve report",
+      tone: "primary",
+    }))) return;
     setLoading(true);
     try {
       const updated = await approveCaseSubmission(selected.submission_id);
       toast.success("Report approved");
+      setFeedbackText("");
+      setFeedbackError("");
       addNotification({
         type: "workflow",
         userId: updated.staff_id,

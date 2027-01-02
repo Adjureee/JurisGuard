@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import {
   Activity,
   Archive,
-  BarChart3,
   BriefcaseBusiness,
   CalendarDays,
   CheckCircle2,
@@ -161,7 +160,7 @@ export default function AdminDashboard() {
         <OfficePersonnelOverview />
         <IntelligenceBrief compact />
       </div>
-      <div className="mt-6 grid gap-6 xl:grid-cols-[0.42fr_0.58fr]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,0.42fr)_minmax(0,0.58fr)]">
         <section className="rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
           <div className="border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
             <h2 className="text-xl font-bold text-white">Recent Case Updates</h2>
@@ -219,7 +218,7 @@ export default function AdminDashboard() {
             ) : recentSubmissions.length === 0 ? (
               <div className="p-5"><EmptyState message="No recent staff submissions yet." /></div>
             ) : (
-              <table className="w-full min-w-[640px] text-sm">
+              <table className="w-full min-w-[560px] text-sm">
                 <tbody className="divide-y divide-[#E5E7EB]">
                   {recentSubmissions.map((submission) => {
                     return (
@@ -251,17 +250,6 @@ export default function AdminDashboard() {
           </div>
         </section>
       </div>
-
-      <Link
-        to="/analytics"
-        className="mt-6 flex items-center justify-between rounded-2xl border border-[#E7D7EE] bg-white px-6 py-5 text-[#111827] shadow-[0_4px_20px_rgba(0,0,0,0.04)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:text-[#704389] hover:shadow-[0_12px_28px_rgba(17,24,39,0.07)]"
-      >
-        <div>
-          <h2 className="text-xl font-bold">Open Analytics Workspace -&gt;</h2>
-          <p className="mt-1 text-sm font-medium text-[#6B7280]">Proceed to GIS hotspot analysis, category distributions, and deeper operational trends.</p>
-        </div>
-        <BarChart3 className="h-6 w-6" />
-      </Link>
     </MainLayout>
   );
 }

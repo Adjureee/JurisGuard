@@ -594,20 +594,20 @@ export default function CriminalCasesPage({
           <div
             tabIndex={0}
             role="region"
-            aria-label="Case records table. Scroll horizontally for all columns."
+            aria-label="Case records"
             className="records-table-scroll relative min-h-0 max-w-full flex-1 overflow-auto rounded-lg border border-[#CBD5E1]"
           >
-            <table className="records-table w-full min-w-[1040px] text-sm">
+            <table className="records-table records-cards w-full min-w-[980px] text-sm">
               <thead className="sticky top-0 z-10 border-b border-[#D1D5DB] bg-[#E5E7EB] text-xs uppercase tracking-wide text-[#374151]">
                 <tr>
+                  <th className="px-3 py-3 text-left font-semibold">
+                    Client Name
+                  </th>
                   <th className="px-3 py-3 text-left font-semibold">
                     Control No.
                   </th>
                   <th className="px-3 py-3 text-left font-semibold">
                     Party Represented
-                  </th>
-                  <th className="px-3 py-3 text-left font-semibold">
-                    Gender / Sex
                   </th>
                   <th className="px-3 py-3 text-left font-semibold">Title</th>
                   <th className="px-3 py-3 text-left font-semibold">
@@ -642,32 +642,41 @@ export default function CriminalCasesPage({
                   </tr>
                 ) : (
                   filteredRows.map(({ record }) => {
-                    const representedParties = record.participants
-                      .map(
-                        (participant) =>
-                          participant.party_represented ||
-                          participant.applicant_role ||
-                          "",
-                      )
-                      .filter(Boolean);
+                    // With several clients, name each one: lines in two columns cannot be matched by position.
+                    const representedParties = record.participants.flatMap((participant) => {
+                      const party = participant.party_represented || participant.applicant_role;
+                      if (!party) return [];
+                      return record.participants.length > 1
+                        ? `${participant.name || "Name not recorded"}: ${party}`
+                        : party;
+                    });
                     if (
                       representedParties.length === 0 &&
                       record.party_represented
                     ) {
                       representedParties.push(record.party_represented);
                     }
-                    const sexes = record.participants
-                      .map((participant) => participant.sex)
-                      .filter(Boolean);
                     return (
                       <tr
                         key={record.case_id}
                         className="odd:bg-white even:bg-[#F9FAFB] transition duration-200 hover:bg-[#F3F7FB]"
                       >
-                        <td className="px-3 py-4 text-[#2B3642]">
+                        <td data-label="Client Name" className="px-3 py-4 font-medium text-[#2B3642]">
+                          <div className="space-y-1">
+                            {record.participants.length
+                              ? record.participants.map((participant) => (
+                                  <div key={participant.client_id}>
+                                    {participant.name || "Name not recorded"}
+                                    {participant.sex && <span className="whitespace-nowrap font-normal text-[#4B5563]"> · {participant.sex}</span>}
+                                  </div>
+                                ))
+                              : "Name not recorded"}
+                          </div>
+                        </td>
+                        <td data-label="Control No." className="whitespace-nowrap px-3 py-4 text-[#4B5563]">
                           {record.control_no}
                         </td>
-                        <td className="px-3 py-4 text-[#4B5563]">
+                        <td data-label="Party Represented" className="px-3 py-4 text-[#4B5563]">
                           <div className="space-y-1">
                             {representedParties.length
                               ? representedParties.map((party, index) => (
@@ -676,22 +685,13 @@ export default function CriminalCasesPage({
                               : "-"}
                           </div>
                         </td>
-                        <td className="px-3 py-4 text-[#4B5563]">
-                          <div className="space-y-1">
-                            {sexes.length
-                              ? sexes.map((sex, index) => (
-                                  <div key={`${sex}-${index}`}>{sex}</div>
-                                ))
-                              : "-"}
-                          </div>
-                        </td>
-                        <td className="px-3 py-4 text-[#4B5563]">
+                        <td data-label="Title" className="px-3 py-4 text-[#4B5563]">
                           {record.title_of_case}
                         </td>
-                        <td className="px-3 py-4 text-[#4B5563]">
+                        <td data-label="Case No." className="md:whitespace-nowrap px-3 py-4 text-[#4B5563]">
                           {record.case_no}
                         </td>
-                        <td className="px-3 py-4 text-[#4B5563]">
+                        <td data-label="Court / Body" className="px-3 py-4 text-[#4B5563]">
                           {record.court_body}
                         </td>
                         <td className="px-3 py-4">

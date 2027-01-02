@@ -89,7 +89,7 @@ export default function OfficePersonnelOverview({ staffLayout = false }: { staff
         <h2 className="flex items-center gap-2 text-base font-bold text-white"><Users className="h-4 w-4" /> Office Personnel</h2>
         <div className="flex items-center gap-3">
           {messagePeers.length > 0 && <button type="button" onClick={() => setWorkspace({ peerId: messagePeers[0].user_id, mode: "expanded" })} className="text-xs font-semibold text-white underline-offset-2 hover:underline">View All</button>}
-          <Link to="/admin/verification" className="flex min-h-6 min-w-6 items-center justify-center gap-1 text-xs font-semibold text-white/85 underline-offset-2 hover:text-white hover:underline" title="Open personnel verification"><ShieldCheck className="h-3.5 w-3.5" /><span className="hidden sm:inline">Verification</span></Link>
+          {!staffLayout && <Link to="/admin/verification" className="flex min-h-6 min-w-6 items-center justify-center gap-1 text-xs font-semibold text-white/85 underline-offset-2 hover:text-white hover:underline" title="Open personnel verification"><ShieldCheck className="h-3.5 w-3.5" /><span className="hidden sm:inline">Verification</span></Link>}
         </div>
       </div>
 
@@ -106,7 +106,7 @@ export default function OfficePersonnelOverview({ staffLayout = false }: { staff
               const presence: PersonnelPresence | undefined = person.presence ?? (person.is_self ? "Online" : undefined);
               return <li key={person.user_id} className="flex min-h-[62px] items-center gap-3 px-4 py-2.5">
                 <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-visible rounded-full bg-[#F3F4F6] text-xs font-bold text-[#475569]">
-                  <div className="h-full w-full overflow-hidden rounded-full"><ProtectedProfileImage path={person.profile_image_path} alt={person.full_name} className="h-full w-full object-cover" fallback={initials(person.full_name)} /></div>
+                  <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full"><ProtectedProfileImage path={person.profile_image_path} alt={person.full_name} className="h-full w-full object-cover" fallback={initials(person.full_name)} /></div>
                   {person.unread_count > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white">{person.unread_count > 99 ? "99+" : person.unread_count}</span>}
                 </div>
                 <div className="min-w-0 flex-1">

@@ -142,23 +142,19 @@ export default function StaffDashboard() {
   const pendingCount = workload?.pending_case_work ?? 0;
   const reportsNeedingCorrection = (submissions ?? []).filter((submission) => CORRECTION_STATUSES.has(submission.status));
 
-  // Returned reports are work waiting on this person, so they move above the calendar when there are any.
+  // Returned reports are work waiting on this person. With none, the section is left out.
   const returnedReports = (
       <section className="my-6 min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
-          <h2 className="text-xl font-bold text-white">Reports Returned for Correction</h2>
+          <h2 className="text-xl font-bold text-white">Reports Returned for Correction{submissionsUnavailable ? "" : ` (${reportsNeedingCorrection.length})`}</h2>
           <Link to="/case-submissions" className="inline-flex min-h-6 items-center text-sm font-semibold text-white underline underline-offset-2">Open reports</Link>
         </div>
         <div className="p-5">
-          {submissions === null ? (
-            <div className="space-y-3"><SkeletonBlock className="h-14" /><SkeletonBlock className="h-14" /></div>
-          ) : submissionsUnavailable ? (
+          {submissionsUnavailable ? (
             <p className="text-sm text-[#6B7280]">Your submissions are temporarily unavailable. Open Case Submissions to retry.</p>
-          ) : reportsNeedingCorrection.length === 0 ? (
-            <EmptyState message="No reports have been returned for correction." />
           ) : (
             <ul className="divide-y divide-[#E5E7EB]">
-              {reportsNeedingCorrection.slice(0, 5).map((submission) => (
+              {reportsNeedingCorrection.slice(0, 3).map((submission) => (
                 <li key={submission.submission_id}>
                   <Link to={`/case-submissions?submission=${encodeURIComponent(submission.submission_id)}`} className="flex min-h-14 items-center justify-between gap-3 py-3 hover:text-[#704389]">
                     <span className="min-w-0"><span className="block truncate font-semibold">{submission.title}</span><span className="mt-1 block text-sm text-[#6B7280]">{submission.status} · {formatDate(submission.updated_at)}</span></span>
@@ -192,7 +188,14 @@ export default function StaffDashboard() {
         </div>
       )}
 
-      {reportsNeedingCorrection.length > 0 && returnedReports}
+      <nav aria-label="Quick actions" className="mt-5 grid min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <ActionCard to="/cases?action=intake" label="Scan interview sheet" description="Review and extract a PAO interview sheet." icon={<FileScan className="h-5 w-5" />} />
+        <ActionCard to="/cases?action=client" label="Add Client" description="Create a client intake record." icon={<UserPlus className="h-5 w-5" />} />
+        <ActionCard to="/cases?action=case" label="Add Case" description="Attach a case to an existing client." icon={<Plus className="h-5 w-5" />} />
+        <ActionCard to="/cases" label="Search Records" description="Find clients and criminal case records." icon={<Search className="h-5 w-5" />} />
+      </nav>
+
+      {(submissionsUnavailable || reportsNeedingCorrection.length > 0) && returnedReports}
 
       <CalendarReminders />
       <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
@@ -200,19 +203,7 @@ export default function StaffDashboard() {
         <IntelligenceBrief compact emphasized fitContent />
       </div>
 
-      <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,0.38fr)_minmax(0,0.62fr)]">
-        <section className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-          <div className="border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
-            <h2 className="text-xl font-bold text-white">Quick Actions</h2>
-          </div>
-          <div className="grid gap-3 p-5">
-            <ActionCard to="/cases?action=intake" label="Scan interview sheet" description="Review and extract a PAO interview sheet." icon={<FileScan className="h-5 w-5" />} />
-            <ActionCard to="/cases?action=client" label="Add Client" description="Create a client intake record." icon={<UserPlus className="h-5 w-5" />} />
-            <ActionCard to="/cases?action=case" label="Add Case" description="Attach a case to an existing client." icon={<Plus className="h-5 w-5" />} />
-            <ActionCard to="/cases" label="Search Records" description="Find clients and criminal case records." icon={<Search className="h-5 w-5" />} />
-          </div>
-        </section>
-
+      <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,0.64fr)_minmax(0,0.36fr)]">
         <section className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
           <div className="border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
             <h2 className="text-xl font-bold text-white">My Recent Assigned Cases</h2>
@@ -221,7 +212,7 @@ export default function StaffDashboard() {
             {recentCases.length === 0 ? (
               <div className="p-5"><EmptyState message="No assigned cases are available yet." /></div>
             ) : (
-              <table className="w-full min-w-[720px] text-sm">
+              <table className="w-full min-w-[640px] text-sm">
                 <thead className="border-b border-[#D1D5DB] bg-[#E5E7EB] text-xs uppercase tracking-wide text-[#374151]">
                   <tr>
                     <th className="px-4 py-3 text-left font-semibold">Client Name</th>
@@ -248,35 +239,35 @@ export default function StaffDashboard() {
             )}
           </div>
         </section>
+
+        <section className="min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
+          <div className="border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
+            <h2 className="text-xl font-bold text-white">Recent Clients</h2>
+          </div>
+          <div className="grid max-h-[360px] gap-2 overflow-y-auto p-4 sm:grid-cols-2 xl:grid-cols-1">
+            {recentClients.length === 0 ? (
+              <div className="sm:col-span-2 xl:col-span-1"><EmptyState message="No recent clients are available yet." /></div>
+            ) : (
+              recentClients.map((client) => (
+                <Link
+                  key={client.client_id}
+                  to={`/cases?client=${encodeURIComponent(client.client_id)}`}
+                  className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 transition hover:bg-[#F9FAFB]"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F7F0FA] text-[#704389]">
+                    <UserRound className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#111827]">{client.client.name}</p>
+                    <p className="truncate text-xs text-[#6B7280]">{client.client_details.contact_no || client.client_details.address || "No contact encoded"}</p>
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+        </section>
       </div>
 
-      {reportsNeedingCorrection.length === 0 && returnedReports}
-      <section className="mt-6 min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-        <div className="border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
-          <h2 className="text-xl font-bold text-white">Recent Clients</h2>
-        </div>
-        <div className="grid max-h-[290px] gap-3 overflow-y-auto p-5 sm:grid-cols-2 xl:grid-cols-3">
-          {recentClients.length === 0 ? (
-            <div className="sm:col-span-2 xl:col-span-3"><EmptyState message="No recent clients are available yet." /></div>
-          ) : (
-            recentClients.map((client) => (
-              <Link
-                key={client.client_id}
-                to={`/cases?client=${encodeURIComponent(client.client_id)}`}
-                className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white px-3 py-3 transition hover:bg-[#F9FAFB]"
-              >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F7F0FA] text-[#704389]">
-                  <UserRound className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#111827]">{client.client.name}</p>
-                  <p className="truncate text-xs text-[#6B7280]">{client.client_details.contact_no || client.client_details.address || "No contact encoded"}</p>
-                </div>
-              </Link>
-            ))
-          )}
-        </div>
-      </section>
     </MainLayout>
   );
 }

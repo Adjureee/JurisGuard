@@ -35,6 +35,7 @@ import {
   type ReminderInput,
   type ReminderPriority,
 } from "../../services/reminderService";
+import { useRememberedState } from "../../utils/rememberedState";
 
 type CalendarView = "day" | "week" | "month";
 type ReminderFormState = ReminderInput;
@@ -163,7 +164,7 @@ export default function CalendarReminders() {
   const [holidays, setHolidays] = useState<CalendarHoliday[]>([]);
   const [canManageShared, setCanManageShared] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [calendarView, setCalendarView] = useState<CalendarView>("month");
+  const [calendarView, setCalendarView] = useRememberedState<CalendarView>("dashboard.calendar-view", "week");
   const [anchorDate, setAnchorDate] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [filterDate, setFilterDate] = useState<string | null>(null);
@@ -203,7 +204,9 @@ export default function CalendarReminders() {
     );
     return () => window.clearTimeout(timer);
   }, [completionClock, reminders]);
-  const anchorYear = anchorDate.getFullYear();
+  // A week can run from one year into the next, and holidays are loaded by year.
+  const firstHolidayYear = startOfWeek(anchorDate).getFullYear();
+  const lastHolidayYear = addDays(startOfWeek(anchorDate), 6).getFullYear();
 
   useEffect(() => {
     let cancelled = false;
@@ -227,13 +230,13 @@ export default function CalendarReminders() {
 
   useEffect(() => {
     let cancelled = false;
-    listCalendarHolidays(anchorYear).then((items) => {
-      if (!cancelled) setHolidays(items);
+    Promise.all([...new Set([firstHolidayYear, lastHolidayYear])].map(listCalendarHolidays)).then((years) => {
+      if (!cancelled) setHolidays(years.flat());
     }).catch(() => {
       if (!cancelled) toast.error("Unable to load official holiday records");
     });
     return () => { cancelled = true; };
-  }, [anchorYear, user?.user_id]);
+  }, [firstHolidayYear, lastHolidayYear, user?.user_id]);
 
   const todayKey = dateKey(new Date());
   const remindersByDate = useMemo(() => {
@@ -586,11 +589,11 @@ export default function CalendarReminders() {
 
   const renderWeekCalendar = () => (
     <div className="overflow-x-auto">
-      <div className="grid min-w-[700px] grid-cols-[repeat(7,minmax(0,1fr))] border-l border-t border-[#E5E7EB]">
+      <div className="grid min-w-[620px] grid-cols-[repeat(7,minmax(0,1fr))] border-l border-t border-[#E5E7EB]">
         {weekDates.map((date) => (
           <div key={dateKey(date)} className="flex min-h-[390px] min-w-0 flex-col overflow-hidden border-r border-b border-[#E5E7EB] bg-white">
             <button type="button" onClick={() => chooseDate(date)} className={`!min-h-0 w-full shrink-0 border-b border-[#E5E7EB] px-2 py-3 text-center ${dateKey(date) === dateKey(selectedDate) ? "bg-[#F7F0FA]" : "bg-[#F8FAFC]"}`}>
-              <span className="block text-xs font-semibold uppercase text-[#6B7280]">{formatDate(date, { weekday: "short" })}</span>
+              <span className="block text-xs font-semibold uppercase text-[#4B5563]">{formatDate(date, { weekday: "short" })}</span>
               <span className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${dateKey(date) === todayKey ? "bg-[#704389] text-white" : "text-[#2B3642]"}`}>{date.getDate()}</span>
             </button>
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-1.5">
@@ -655,7 +658,7 @@ export default function CalendarReminders() {
   return (
     <section className="mt-6 overflow-hidden rounded-lg border border-[#E5E7EB] bg-white">
       <div className="grid min-w-0 lg:grid-cols-[minmax(270px,0.34fr)_minmax(0,0.66fr)]">
-        <section className="flex min-h-[600px] min-w-0 flex-col border-b border-[#E5E7EB] lg:border-b-0 lg:border-r">
+        <section className="flex min-w-0 flex-col lg:min-h-[480px] border-b border-[#E5E7EB] lg:border-b-0 lg:border-r">
           <header className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
             <div><h2 className="text-lg font-bold text-white">Upcoming Events</h2><p className="mt-0.5 text-sm text-[#F0EAF4]">Don't miss your schedule</p></div>
             <button type="button" onClick={openCreate} title="Add reminder" aria-label="Add reminder" className="!min-h-0 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white/10 text-white hover:bg-white/20"><Plus className="h-4 w-4" /></button>
