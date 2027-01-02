@@ -1,4 +1,5 @@
 import axios from "axios";
+import { requestErrorMessage } from "./errorMessage";
 
 const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim();
 const isSecurePage = typeof window !== "undefined" && window.location.protocol === "https:";
@@ -41,6 +42,10 @@ apiClient.interceptors.response.use(
       ) {
         window.dispatchEvent(new Event("jurisguard:unauthorized"));
       }
+    }
+    // Screens show error.message, so replace axios wording such as "Request failed with status code 500".
+    if (axios.isAxiosError(error) && !axios.isCancel(error)) {
+      error.message = requestErrorMessage(error.response?.status, error.response?.data?.detail, error.code);
     }
     return Promise.reject(error);
   },

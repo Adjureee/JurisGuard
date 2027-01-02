@@ -194,7 +194,8 @@ export function CaseWorkflow({
   useEffect(() => {
     let isCurrent = true;
     partySelectionTouched.current = false;
-    setValue("intake_record.applicant_role", "", { shouldValidate: true });
+    // Resetting must not report an empty field the user has not reached yet.
+    setValue("intake_record.applicant_role", "", { shouldValidate: false });
     setValue("intake_record.applicant_role_other", "", {
       shouldValidate: false,
     });
@@ -258,13 +259,14 @@ export function CaseWorkflow({
 
   useEffect(() => {
     if (hasLockedSelection) return;
+    const shouldValidate = selectedClientIds.length > 0;
     setValue("client_id", selectedClientIds[0] ?? "", {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate,
     });
     setValue("client_ids", selectedClientIds, {
       shouldDirty: true,
-      shouldValidate: true,
+      shouldValidate,
     });
   }, [hasLockedSelection, selectedClientIds, setValue]);
 
@@ -378,26 +380,23 @@ export function CaseWorkflow({
   };
 
   const continueFromClient = async () => {
+    const valid = await trigger("client_id");
     if (selectedClientIds.length === 0) {
       toast.error("Select at least one client before continuing.");
       return;
     }
-    const valid = await trigger("client_id");
     if (!valid) return;
     setStep(1);
   };
 
-  const continueFromDetails = async () => {
-    const valid = await trigger();
-    if (!valid) {
+  const continueFromDetails = handleSubmit(
+    () => setStep(classificationStep),
+    (invalidFields) =>
       toast.error(
-        getFirstValidationMessage(errors) ??
+        getFirstValidationMessage(invalidFields) ??
           "Please resolve validation errors before reviewing.",
-      );
-      return;
-    }
-    setStep(classificationStep);
-  };
+      ),
+  );
 
   const continueToReview = () => setStep(reviewStep);
 
@@ -582,9 +581,9 @@ export function CaseWorkflow({
 
   return (
     <form
-      onSubmit={handleSubmit(submitCase, () =>
+      onSubmit={handleSubmit(submitCase, (invalidFields) =>
         toast.error(
-          getFirstValidationMessage(errors) ??
+          getFirstValidationMessage(invalidFields) ??
             "Please resolve validation errors before saving.",
         ),
       )}

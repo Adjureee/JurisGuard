@@ -263,7 +263,7 @@ export default function StaffAnalyticsPage() {
                   <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 288 }}>
                     <BarChart data={weeklyIntake}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis dataKey="week" stroke="#475569" tick={{ fill: "#475569" }} fontSize={11} />
+                      <XAxis dataKey="week" stroke="#475569" tick={{ fill: "#475569" }} fontSize={12} />
                       <YAxis allowDecimals={false} stroke="#475569" tick={{ fill: "#475569" }} fontSize={12} />
                       <Tooltip />
                       <Bar dataKey="total_cases" name="Intake" radius={[8, 8, 0, 0]} fill={CHART_COLORS[0]} />
@@ -321,7 +321,7 @@ export default function StaffAnalyticsPage() {
                   <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 288 }}>
                     <AreaChart data={displayTerminatedMonthly}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis dataKey="month" stroke="#475569" tick={{ fill: "#475569" }} fontSize={11} />
+                      <XAxis dataKey="month" stroke="#475569" tick={{ fill: "#475569" }} fontSize={12} />
                       <YAxis allowDecimals={false} stroke="#475569" tick={{ fill: "#475569" }} fontSize={12} />
                       <Tooltip />
                       <Area type="linear" dataKey="total_cases" name="Closed cases" stroke="#B91C1C" fill="#FEE2E2" />

@@ -417,7 +417,7 @@ function LegacyGeoAnalyticsMap({
                       <p className="text-base font-bold text-[#2563EB]">
                         {barangay.total_cases}
                       </p>
-                      <p className="text-[10px] uppercase text-[#1D4ED8]">
+                      <p className="text-xs uppercase text-[#1D4ED8]">
                         Total
                       </p>
                     </div>
@@ -425,7 +425,7 @@ function LegacyGeoAnalyticsMap({
                       <p className="text-base font-bold text-[#2563EB]">
                         {barangay.active_cases}
                       </p>
-                      <p className="text-[10px] uppercase text-[#2563EB]">
+                      <p className="text-xs uppercase text-[#2563EB]">
                         Clients
                       </p>
                     </div>
@@ -433,7 +433,7 @@ function LegacyGeoAnalyticsMap({
                       <p className="text-base font-bold text-[#991B1B]">
                         {barangay.terminated_cases}
                       </p>
-                      <p className="text-[10px] uppercase text-[#991B1B]">
+                      <p className="text-xs uppercase text-[#991B1B]">
                         Not classified
                       </p>
                     </div>
@@ -481,20 +481,20 @@ function LegacyGeoAnalyticsMap({
                         </p>
                       </div>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${style.badge}`}
+                        className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${style.badge}`}
                       >
                         {style.label}
                       </span>
                     </div>
                     <div className="mt-3 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] p-3">
-                      <p className="text-[11px] font-semibold uppercase text-[#6B7280]">
+                      <p className="text-xs font-semibold uppercase text-[#6B7280]">
                         Case Type
                       </p>
                       <p className="mt-1 text-sm font-semibold text-[#2B3642]">
                         {point.caseType}
                       </p>
                     </div>
-                    <p className="mt-2 text-[11px] text-[#6B7280]">
+                    <p className="mt-2 text-xs text-[#6B7280]">
                       Coordinate source:{" "}
                       {point.source === "coordinates"
                         ? "encoded coordinates"

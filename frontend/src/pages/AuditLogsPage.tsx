@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import DateFilterSelect from "../components/DateFilterSelect";
+import { useRememberedState } from "../utils/rememberedState";
 import { useAuth } from "../contexts/AuthContext";
 import {
   useAuditLogStore,
@@ -73,15 +74,26 @@ export default function AuditLogsPage() {
   const cachedLogs = useAuditLogStore((state) => state.logs);
   const setLogsForViewer = useAuditLogStore((state) => state.setLogsForViewer);
   const scopeToViewer = useAuditLogStore((state) => state.scopeToViewer);
-  const [selectedUserId, setSelectedUserId] = useState("all");
-  const [userType, setUserType] = useState("all");
-  const [actionType, setActionType] = useState("all");
-  const [dateFilter, setDateFilter] = useState<DateFilterValue>("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedUserId, setSelectedUserId] = useRememberedState("audit.selectedUserId", "all");
+  const [userType, setUserType] = useRememberedState("audit.userType", "all");
+  const [actionType, setActionType] = useRememberedState("audit.actionType", "all");
+  const [dateFilter, setDateFilter] = useRememberedState<DateFilterValue>("audit.dateFilter", "all");
+  const [dateFrom, setDateFrom] = useRememberedState("audit.dateFrom", "");
+  const [dateTo, setDateTo] = useRememberedState("audit.dateTo", "");
+  const [search, setSearch] = useRememberedState("audit.search", "");
+  const [debouncedSearch, setDebouncedSearch] = useState(search.trim());
   const [page, setPage] = useState(1);
+  const hasActiveFilters = Boolean(search || dateFrom || dateTo) || [selectedUserId, userType, actionType, dateFilter].some((value) => value !== "all");
+  const clearFilters = () => {
+    setSearch("");
+    setSelectedUserId("all");
+    setUserType("all");
+    setActionType("all");
+    setDateFilter("all");
+    setDateFrom("");
+    setDateTo("");
+    setPage(1);
+  };
   const [pageItems, setPageItems] = useState<AuditLogEntry[]>([]);
   const [totalLogs, setTotalLogs] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -415,6 +427,11 @@ export default function AuditLogsPage() {
                 {effectiveTotalLogs.toLocaleString()}
               </span>
             </div>
+            {hasActiveFilters && (
+            <button type="button" onClick={clearFilters} className="inline-flex h-9 items-center px-2 text-sm font-semibold text-[#704389] underline underline-offset-2">
+              Clear filters
+            </button>
+          )}
           </div>
           <div className="relative min-h-0 max-w-full flex-1 overflow-y-auto overflow-x-auto rounded-lg border border-[#CBD5E1]">
             <table className="w-full min-w-[860px] text-sm">
@@ -439,7 +456,7 @@ export default function AuditLogsPage() {
                     >
                       {isLoading
                         ? "Loading audit logs…"
-                        : "No audit logs recorded yet."}
+                        : hasActiveFilters ? "No audit logs match these filters." : "No audit logs recorded yet."}
                     </td>
                   </tr>
                 ) : (

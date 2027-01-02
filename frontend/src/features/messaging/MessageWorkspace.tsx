@@ -316,7 +316,7 @@ export default function MessageWorkspace({ people, peopleError, onRetryPeople, v
               <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-3">
                 {mode === "expanded" && <button type="button" onClick={() => selectPeer(-1)} className="rounded-md p-1 text-gray-600 hover:bg-gray-100 md:hidden" aria-label="Back to personnel"><ArrowLeft className="h-5 w-5" /></button>}
                 <Avatar person={selectedPerson} />
-                <div className="min-w-0"><p className="truncate text-sm font-bold text-gray-900">{selectedPerson.full_name}</p><p className="text-xs text-gray-500">{selectedPerson.designation}{selectedPerson.presence ? ` · ${selectedPerson.presence}` : ""}</p>{viewerDesignation === "Attorney" && selectedPerson.designation === "Attorney" && <p className="mt-0.5 text-[11px] font-medium text-[#704389]">Private attorney chat · administrators cannot view this conversation</p>}</div>
+                <div className="min-w-0"><p className="truncate text-sm font-bold text-gray-900">{selectedPerson.full_name}</p><p className="text-xs text-gray-500">{selectedPerson.designation}{selectedPerson.presence ? ` · ${selectedPerson.presence}` : ""}</p>{viewerDesignation === "Attorney" && selectedPerson.designation === "Attorney" && <p className="mt-0.5 text-xs font-medium text-[#704389]">Private attorney chat · administrators cannot view this conversation</p>}</div>
               </div>
               {!isOnline && <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">You’re offline. New messages will appear after you reconnect.</p>}
               <div ref={scrollRef} aria-live="polite" aria-relevant="additions" aria-busy={isConversationLoading} className="max-h-[55vh] min-h-[230px] flex-1 space-y-3 overflow-y-auto bg-gray-50 px-4 py-4 sm:px-5">
@@ -327,7 +327,7 @@ export default function MessageWorkspace({ people, peopleError, onRetryPeople, v
                   <div key={message.message_id} className={`flex ${message.is_mine ? "justify-end" : "justify-start"}`}>
                     <div className={`flex max-w-[85%] flex-col ${message.is_mine ? "items-end" : "items-start"}`}>
                       <div className={`rounded-2xl px-3.5 py-2.5 ${message.is_mine ? "rounded-br-sm bg-[#604477] text-white" : "rounded-bl-sm border border-gray-200 bg-white text-gray-800"}`}>
-                        <p className="whitespace-pre-wrap break-words text-sm">{message.content}</p><p className={`mt-1 text-right text-[10px] ${message.is_mine ? "text-white/70" : "text-gray-400"}`}>{displayTime(message.created_at)}</p>
+                        <p className="whitespace-pre-wrap break-words text-sm">{message.content}</p><p className={`mt-1 text-right text-xs ${message.is_mine ? "text-white/70" : "text-gray-400"}`}>{displayTime(message.created_at)}</p>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1" role="group" aria-label="Message reactions">
                         {(message.reactions ?? []).map((reaction) => {
@@ -354,7 +354,7 @@ export default function MessageWorkspace({ people, peopleError, onRetryPeople, v
                   <div className="min-w-0 flex-1">
                     <label className="sr-only" htmlFor="private-message-draft">Write a message</label>
                     <textarea id="private-message-draft" value={draft} onChange={(event) => { setDraft(event.target.value.slice(0, 2000)); setSendError(null); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} rows={2} maxLength={2000} placeholder="Write a message…" className="max-h-32 min-h-12 w-full resize-y rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-[#80589A] focus:ring-2 focus:ring-purple-100" />
-                    <p className="mt-1 text-right text-[11px] text-gray-500">{draft.length}/2000</p>
+                    <p className="mt-1 text-right text-xs text-gray-500">{draft.length}/2000</p>
                   </div>
                   <button type="submit" disabled={!draft.trim() || sending || !isOnline} className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[#604477] px-4 text-sm font-semibold text-white hover:bg-[#704F89] disabled:cursor-not-allowed disabled:opacity-50"><Send className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">{sending ? "Sending…" : "Send"}</span></button>
                 </div>
@@ -376,5 +376,5 @@ function Avatar({ person }: { person: MessagingPerson }) {
 }
 
 function UnreadBadge({ count }: { count: number }) {
-  return <span aria-label={`${count} unread messages`} className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white">{count > 99 ? "99+" : count}</span>;
+  return <span aria-label={`${count} unread messages`} className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold leading-none text-white">{count > 99 ? "99+" : count}</span>;
 }

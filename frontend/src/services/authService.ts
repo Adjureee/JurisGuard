@@ -14,7 +14,8 @@ const MFA_TRUSTED_DEVICES_KEY = "jurisguard_mfa_trusted_devices";
 function getErrorMessage(error: unknown, fallback: string) {
   if (error instanceof AxiosError) {
     const detail = error.response?.data?.detail;
-    return typeof detail === "string" ? detail : fallback;
+    if (typeof detail === "string") return detail;
+    return error.response ? fallback : error.message;
   }
 
   return error instanceof Error ? error.message : fallback;

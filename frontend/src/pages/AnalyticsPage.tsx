@@ -725,7 +725,7 @@ export default function AnalyticsPage() {
                       </YAxis>
                       <Tooltip content={<ChartTooltip />} />
                       <Line type="monotone" dataKey="total_cases" name="Cases" stroke={CHART_COLORS[0]} strokeWidth={3} dot={{ r: 4, fill: CHART_COLORS[0], stroke: CHART_COLORS[0] }} activeDot={{ r: 7, fill: CHART_COLORS[0], stroke: CHART_COLORS[0] }}>
-                        <LabelList dataKey="total_cases" position="top" fill="#475569" fontSize={10} />
+                        <LabelList dataKey="total_cases" position="top" fill="#475569" fontSize={12} />
                       </Line>
                     </LineChart>
                   </ResponsiveContainer>
@@ -769,7 +769,7 @@ export default function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 288 }}>
                   <BarChart data={intakeLoad?.weekly ?? []}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="day" stroke="#475569" tick={{ fill: "#475569" }} fontSize={11}>
+                    <XAxis dataKey="day" stroke="#475569" tick={{ fill: "#475569" }} fontSize={12}>
                       <Label value="Day of Week" offset={-4} position="insideBottom" fill="#475569" />
                     </XAxis>
                     <YAxis stroke="#475569" tick={{ fill: "#475569" }} fontSize={12} allowDecimals={false}>
@@ -777,7 +777,7 @@ export default function AnalyticsPage() {
                     </YAxis>
                     <Tooltip content={<ChartTooltip />} />
                     <Bar dataKey="total_cases" name="Cases" radius={[8, 8, 0, 0]} fill={CHART_COLORS[0]}>
-                      <LabelList dataKey="total_cases" position="top" fill="#475569" fontSize={10} />
+                      <LabelList dataKey="total_cases" position="top" fill="#475569" fontSize={12} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
@@ -941,7 +941,7 @@ export default function AnalyticsPage() {
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis dataKey="month" stroke="#475569" tick={{ fill: "#475569" }} fontSize={11}>
+                        <XAxis dataKey="month" stroke="#475569" tick={{ fill: "#475569" }} fontSize={12}>
                           <Label value="Month" offset={-4} position="insideBottom" fill="#475569" />
                         </XAxis>
                         <YAxis allowDecimals={false} stroke="#475569" tick={{ fill: "#475569" }} fontSize={12}>
@@ -949,7 +949,7 @@ export default function AnalyticsPage() {
                         </YAxis>
                         <Tooltip content={<ChartTooltip />} />
                         <Area type="monotone" dataKey="total_cases" name="Terminated" stroke="#DC2626" strokeWidth={2.5} fill="url(#terminatedGradient)">
-                          <LabelList dataKey="total_cases" position="top" fill="#475569" fontSize={10} />
+                          <LabelList dataKey="total_cases" position="top" fill="#475569" fontSize={12} />
                         </Area>
                       </AreaChart>
                     </ResponsiveContainer>

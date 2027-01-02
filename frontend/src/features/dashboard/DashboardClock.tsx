@@ -37,7 +37,7 @@ export default function DashboardClock() {
         <time dateTime={now.toISOString()} className="whitespace-nowrap text-lg font-bold leading-6 tabular-nums tracking-tight text-[#243344] sm:text-xl">
           {timeFormat.format(now)}
         </time>
-        <span className="whitespace-nowrap text-[11px] font-medium text-[#64748B]">Manila · UTC+8</span>
+        <span className="whitespace-nowrap text-xs font-medium text-[#64748B]">Manila · UTC+8</span>
       </div>
     </div>
   );

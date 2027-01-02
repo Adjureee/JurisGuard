@@ -466,7 +466,7 @@ export default function CalendarReminders() {
         key={key}
         data-calendar-date={key}
         className={`flex min-w-0 flex-col overflow-hidden border-r border-b border-[#E5E7EB] bg-white ${
-          compact ? "h-[112px] p-1.5" : "min-h-[118px] p-2"
+          compact ? "h-[124px] p-1.5" : "min-h-[118px] p-2"
         }`}
       >
         <button
@@ -492,7 +492,7 @@ export default function CalendarReminders() {
                 setCalendarView("day");
               }}
               title={holidayEvents.map((holiday) => `${holiday.name} - ${holiday.classification}`).join(", ")}
-              className={`!min-h-0 flex h-5 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-[10px] leading-4 ${
+              className={`!min-h-0 flex h-6 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-xs leading-4 ${
                 holidayEvents.every((holiday) => holiday.coverage === "National")
                   ? "border-red-200 bg-red-50 text-[#B91C1C] hover:bg-red-100"
                   : holidayEvents.every((holiday) => holiday.coverage !== "National")
@@ -518,7 +518,7 @@ export default function CalendarReminders() {
                   setActiveHoliday(holiday);
                 }}
                 title={`${holiday.name} - ${holiday.classification} (${holiday.geographic_scope})`}
-                className={`!min-h-0 flex h-5 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-[10px] leading-4 ${
+                className={`!min-h-0 flex h-6 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-xs leading-4 ${
                   holiday.coverage === "National"
                     ? "border-red-200 bg-red-50 text-[#B91C1C] hover:bg-red-100"
                     : "border-green-200 bg-green-50 text-[#15803D] hover:bg-green-100"
@@ -534,7 +534,7 @@ export default function CalendarReminders() {
               type="button"
               onClick={() => setActiveReminder(reminder)}
               title={reminder.title}
-              className={`!min-h-0 flex h-5 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-[10px] leading-4 ${
+              className={`!min-h-0 flex h-6 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-xs leading-4 ${
                 reminder.status === "Done"
                   ? "border-[#E5E7EB] bg-[#F8FAFC] text-[#374151] opacity-50"
                   : reminder.status === "Overdue"
@@ -553,7 +553,7 @@ export default function CalendarReminders() {
             <button
               type="button"
               onClick={() => chooseDate(date)}
-              className="!min-h-0 flex h-4 shrink-0 items-center px-1 text-left text-[10px] font-semibold leading-none text-[#704389] hover:underline"
+              className="!min-h-0 flex h-6 shrink-0 items-center px-1 text-left text-xs font-semibold leading-none text-[#704389] hover:underline"
             >
               +{hiddenEventCount} more
             </button>
@@ -568,15 +568,15 @@ export default function CalendarReminders() {
       <div className="min-w-[620px]">
         <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-t border-l border-[#E5E7EB] bg-[#F8FAFC]">
           {(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).map((day) => (
-            <div key={day} className="min-w-0 border-r border-b border-[#E5E7EB] px-2 py-2 text-center text-[11px] font-semibold text-[#6B7280]">{day}</div>
+            <div key={day} className="min-w-0 border-r border-b border-[#E5E7EB] px-2 py-2 text-center text-xs font-semibold text-[#6B7280]">{day}</div>
           ))}
         </div>
-        <div className="grid auto-rows-[112px] grid-cols-[repeat(7,minmax(0,1fr))] border-l border-[#E5E7EB]">
+        <div className="grid auto-rows-[124px] grid-cols-[repeat(7,minmax(0,1fr))] border-l border-[#E5E7EB]">
           {monthDates.map((date, index) => (
             date ? (
               dateForCell(date, true)
             ) : (
-              <div key={`blank-${index}`} aria-hidden="true" className="h-[112px] min-w-0 border-r border-b border-[#E5E7EB] bg-[#F8FAFC]/40" />
+              <div key={`blank-${index}`} aria-hidden="true" className="h-[124px] min-w-0 border-r border-b border-[#E5E7EB] bg-[#F8FAFC]/40" />
             )
           ))}
         </div>
@@ -590,17 +590,17 @@ export default function CalendarReminders() {
         {weekDates.map((date) => (
           <div key={dateKey(date)} className="flex min-h-[390px] min-w-0 flex-col overflow-hidden border-r border-b border-[#E5E7EB] bg-white">
             <button type="button" onClick={() => chooseDate(date)} className={`!min-h-0 w-full shrink-0 border-b border-[#E5E7EB] px-2 py-3 text-center ${dateKey(date) === dateKey(selectedDate) ? "bg-[#F7F0FA]" : "bg-[#F8FAFC]"}`}>
-              <span className="block text-[10px] font-semibold uppercase text-[#6B7280]">{formatDate(date, { weekday: "short" })}</span>
+              <span className="block text-xs font-semibold uppercase text-[#6B7280]">{formatDate(date, { weekday: "short" })}</span>
               <span className={`mx-auto mt-1 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${dateKey(date) === todayKey ? "bg-[#704389] text-white" : "text-[#2B3642]"}`}>{date.getDate()}</span>
             </button>
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-1.5">
               {(holidaysByDate.get(dateKey(date)) ?? []).map((holiday) => (
-                <button key={holiday.holiday_id} type="button" onClick={() => { setActiveReminder(null); setActiveHoliday(holiday); }} className={`!min-h-0 flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm border p-1.5 text-left text-[10px] leading-4 ${holiday.coverage === "National" ? "border-red-200 bg-red-50 text-[#B91C1C]" : "border-green-200 bg-green-50 text-[#15803D]"}`}>
+                <button key={holiday.holiday_id} type="button" onClick={() => { setActiveReminder(null); setActiveHoliday(holiday); }} className={`!min-h-0 flex w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm border p-1.5 text-left text-xs leading-4 ${holiday.coverage === "National" ? "border-red-200 bg-red-50 text-[#B91C1C]" : "border-green-200 bg-green-50 text-[#15803D]"}`}>
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{holiday.name}</span><span className="block truncate">{holiday.classification}</span></span>
                 </button>
               ))}
               {(remindersByDate.get(dateKey(date)) ?? []).map((reminder) => (
-                <button key={reminder.reminder_id} type="button" onClick={() => setActiveReminder(reminder)} className={`!min-h-0 flex w-full min-w-0 items-start gap-1.5 overflow-hidden rounded-sm border border-[#E5E7EB] bg-white p-1.5 text-left text-[10px] leading-4 text-[#374151] hover:bg-[#F7F0FA] ${reminder.status === "Done" ? "opacity-50" : reminder.status === "Overdue" ? "border-[#FECACA] bg-[#FFF1F2] text-[#9F1239]" : ""}`}>
+                <button key={reminder.reminder_id} type="button" onClick={() => setActiveReminder(reminder)} className={`!min-h-0 flex w-full min-w-0 items-start gap-1.5 overflow-hidden rounded-sm border border-[#E5E7EB] bg-white p-1.5 text-left text-xs leading-4 text-[#374151] hover:bg-[#F7F0FA] ${reminder.status === "Done" ? "opacity-50" : reminder.status === "Overdue" ? "border-[#FECACA] bg-[#FFF1F2] text-[#9F1239]" : ""}`}>
                   <span className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${CATEGORY_TONES[reminder.category]}`} />
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{reminder.title}</span><span className="block truncate text-[#6B7280]">{reminder.status === "Overdue" ? "Overdue · " : ""}{reminder.start_time ? formatTime(reminder.start_time) : "All day"}</span></span>
                 </button>
@@ -672,11 +672,11 @@ export default function CalendarReminders() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2 pr-7">
                             <p className="truncate text-sm font-semibold text-[#2B3642]">{reminder.title}</p>
-                            <span className="flex shrink-0 items-center gap-1"><span className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold ${toneForPriority(reminder.priority)}`}>{reminder.priority}</span>{reminder.status === "Overdue" && <span className="rounded-sm border border-[#FECACA] bg-[#FFF1F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#9F1239]">Overdue</span>}</span>
+                            <span className="flex shrink-0 items-center gap-1"><span className={`rounded-sm border px-1.5 py-0.5 text-xs font-semibold ${toneForPriority(reminder.priority)}`}>{reminder.priority}</span>{reminder.status === "Overdue" && <span className="rounded-sm border border-[#FECACA] bg-[#FFF1F2] px-1.5 py-0.5 text-xs font-semibold text-[#9F1239]">Overdue</span>}</span>
                           </div>
                           <p className="mt-1 text-xs font-medium text-[#704389]">{formatDate(parseDate(reminder.date), { month: "short", day: "numeric", year: "numeric" })} · {reminderTimeLabel(reminder)}</p>
                           {reminder.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#6B7280]">{reminder.description}</p>}
-                          <p className="mt-2 text-[10px] font-semibold text-[#6B7280]">{reminder.category} · {reminder.visibility === "shared" ? "Shared office" : "Personal"}</p>
+                          <p className="mt-2 text-xs font-semibold text-[#6B7280]">{reminder.category} · {reminder.visibility === "shared" ? "Shared office" : "Personal"}</p>
                         </div>
                       </div>
                     </button>
@@ -779,7 +779,7 @@ export default function CalendarReminders() {
             </div>
           </header>
           {calendarView === "month" ? renderMonthCalendar() : calendarView === "week" ? renderWeekCalendar() : renderDayCalendar()}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-[#6B7280]">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#6B7280]">
             {CATEGORIES.slice(0, 6).map((category) => <span key={category} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${CATEGORY_TONES[category]}`} />{category}</span>)}
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-[#DC2626]" />National Holiday</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-[#16A34A]" />Local Holiday</span>
@@ -804,7 +804,7 @@ export default function CalendarReminders() {
             </div>
             <div className="flex justify-end gap-2 border-t border-[#E5E7EB] px-5 py-4"><button type="button" onClick={() => void closeDialog()} className="h-9 rounded-md border border-[#D1D5DB] px-4 text-sm font-semibold text-[#4B5563]">Cancel</button><button type="submit" disabled={saving || !form.title.trim()} className="h-9 rounded-md bg-[#704389] px-4 text-sm font-semibold text-white hover:bg-[#5F3675] disabled:opacity-50">{saving ? "Saving..." : editingReminder ? "Save Changes" : "Add Reminder"}</button></div>
           </form> : activeReminder ? <div className="w-full max-w-lg rounded-md bg-white shadow-xl">
-            <div className="flex items-start justify-between border-b border-[#E5E7EB] px-5 py-4"><div><p className="text-[11px] font-semibold uppercase text-[#704389]">{activeReminder.visibility === "shared" ? "Shared Office Reminder" : "Personal Reminder"}</p><h2 className="mt-1 text-lg font-bold text-[#2B3642]">{activeReminder.title}</h2></div><button type="button" onClick={() => setActiveReminder(null)} aria-label="Close" className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><X className="h-4 w-4" /></button></div>
+            <div className="flex items-start justify-between border-b border-[#E5E7EB] px-5 py-4"><div><p className="text-xs font-semibold uppercase text-[#704389]">{activeReminder.visibility === "shared" ? "Shared Office Reminder" : "Personal Reminder"}</p><h2 className="mt-1 text-lg font-bold text-[#2B3642]">{activeReminder.title}</h2></div><button type="button" onClick={() => setActiveReminder(null)} aria-label="Close" className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><X className="h-4 w-4" /></button></div>
             <div className="space-y-4 p-5">
               <div className="grid grid-cols-2 gap-3 text-sm"><p className="flex items-center gap-2 text-[#374151]"><CalendarDays className="h-4 w-4 text-[#704389]" />{formatDate(parseDate(activeReminder.date), { dateStyle: "full" })}</p><p className="flex items-center gap-2 text-[#374151]"><Clock3 className="h-4 w-4 text-[#704389]" />{reminderTimeLabel(activeReminder)}</p></div>
               <div className="flex flex-wrap gap-2"><span className="rounded-sm bg-[#F8FAFC] px-2 py-1 text-xs text-[#4B5563]">{activeReminder.category}</span><span className={`rounded-sm border px-2 py-1 text-xs font-semibold ${toneForPriority(activeReminder.priority)}`}>{activeReminder.priority}</span><span className={`rounded-sm border px-2 py-1 text-xs font-semibold ${activeReminder.status === "Overdue" ? "border-[#FECACA] bg-[#FFF1F2] text-[#9F1239]" : activeReminder.status === "Done" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-[#D8C7E2] bg-[#F7F0FA] text-[#704389]"}`}>{activeReminder.status}</span></div>
@@ -813,7 +813,7 @@ export default function CalendarReminders() {
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-[#E5E7EB] px-5 py-4"><button type="button" onClick={() => setActiveReminder(null)} className="h-9 rounded-md border border-[#D1D5DB] px-4 text-sm font-semibold text-[#4B5563]">Close</button>{canManage(activeReminder) && <><button type="button" onClick={() => openEdit(activeReminder)} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#704389] px-3 text-sm font-semibold text-[#704389]"><Pencil className="h-3.5 w-3.5" />Edit</button>{isReminderCompletionEligible(activeReminder, completionClock) && <button type="button" onClick={() => void markComplete(activeReminder)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#704389] px-3 text-sm font-semibold text-white"><Check className="h-3.5 w-3.5" />Complete</button>}<button type="button" onClick={() => void removeReminder(activeReminder)} aria-label="Delete reminder" className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-red-200 text-red-700 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button></>}</div>
           </div> : activeHoliday && <div className="w-full max-w-lg rounded-md bg-white shadow-xl">
-            <div className="flex items-start justify-between border-b border-[#E5E7EB] px-5 py-4"><div><p className={`text-[11px] font-semibold uppercase ${activeHoliday.coverage === "National" ? "text-[#DC2626]" : "text-[#16A34A]"}`}>{activeHoliday.coverage} Holiday · {activeHoliday.geographic_scope}</p><h2 className="mt-1 text-lg font-bold text-[#2B3642]">{activeHoliday.name}</h2></div><button type="button" onClick={() => setActiveHoliday(null)} aria-label="Close" className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><X className="h-4 w-4" /></button></div>
+            <div className="flex items-start justify-between border-b border-[#E5E7EB] px-5 py-4"><div><p className={`text-xs font-semibold uppercase ${activeHoliday.coverage === "National" ? "text-[#DC2626]" : "text-[#16A34A]"}`}>{activeHoliday.coverage} Holiday · {activeHoliday.geographic_scope}</p><h2 className="mt-1 text-lg font-bold text-[#2B3642]">{activeHoliday.name}</h2></div><button type="button" onClick={() => setActiveHoliday(null)} aria-label="Close" className="rounded p-1 text-[#6B7280] hover:bg-[#F3F4F6]"><X className="h-4 w-4" /></button></div>
             <div className="space-y-3 p-5 text-sm"><p className="flex items-center gap-2 text-[#374151]"><CalendarDays className="h-4 w-4 text-[#704389]" />{formatDate(parseDate(activeHoliday.date), { dateStyle: "full" })}</p><p><span className="font-semibold text-[#374151]">Classification: </span><span className="text-[#4B5563]">{activeHoliday.classification}</span></p><p><span className="font-semibold text-[#374151]">Official reference: </span><span className="text-[#4B5563]">{activeHoliday.reference}</span></p><a href={activeHoliday.source_url} target="_blank" rel="noreferrer" className="inline-flex text-sm font-semibold text-[#704389] underline decoration-[#D8C7E2] underline-offset-2 hover:text-[#5F3675]">View official source</a></div>
             <div className="flex justify-end border-t border-[#E5E7EB] px-5 py-4"><button type="button" onClick={() => setActiveHoliday(null)} className="h-9 rounded-md border border-[#D1D5DB] px-4 text-sm font-semibold text-[#4B5563]">Close</button></div>
           </div>}

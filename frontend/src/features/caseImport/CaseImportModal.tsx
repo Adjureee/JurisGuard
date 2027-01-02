@@ -169,7 +169,7 @@ function SelectField({ label, value, options, onChange }: {
         {!recognized && <option value={value}>Review: {value}</option>}
         {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
-      {!recognized && <span className="mt-1 block text-[11px] font-medium text-amber-700">Unrecognized source value; choose a listed option.</span>}
+      {!recognized && <span className="mt-1 block text-xs font-medium text-amber-700">Unrecognized source value; choose a listed option.</span>}
     </label>
   );
 }
@@ -187,7 +187,7 @@ function ComboField({ label, value, options, listId, onChange }: {
       <span className="text-xs font-semibold text-[#4B5563]">{label}</span>
       <input list={listId} value={value} onChange={(event) => onChange(event.target.value)} className="mt-1 h-9 w-full rounded-md border border-[#D1D5DB] bg-white px-2.5 text-sm text-[#2B3642]" />
       <datalist id={listId}>{options.map((option) => <option key={option} value={option} />)}</datalist>
-      {value && !recognized && <span className="mt-1 block text-[11px] font-medium text-amber-700">Unrecognized source value; review or choose a listed value.</span>}
+      {value && !recognized && <span className="mt-1 block text-xs font-medium text-amber-700">Unrecognized source value; review or choose a listed value.</span>}
     </label>
   );
 }
@@ -571,7 +571,7 @@ export default function CaseImportModal({ caseType, existingClients, onClose, on
             </div>
             {result && <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[["Cases imported", result.cases_imported], ["New clients created", result.clients_created], ["Existing clients linked", result.existing_clients_linked], ["Skipped records", skippedRecords], ["Failed records", result.failed_records]].map(([label, value]) => <div key={label} className="rounded-lg border border-[#E5E7EB] bg-white p-4"><p className="text-xs font-semibold text-[#6B7280]">{label}</p><p className="mt-1 text-2xl font-bold text-[#2B3642]">{value}</p>{label === "Failed records" && result.failed_records > 0 && <p className="mt-1 text-[11px] text-[#6B7280]">Failures may also be included in held records.</p>}</div>)}
+                {[["Cases imported", result.cases_imported], ["New clients created", result.clients_created], ["Existing clients linked", result.existing_clients_linked], ["Skipped records", skippedRecords], ["Failed records", result.failed_records]].map(([label, value]) => <div key={label} className="rounded-lg border border-[#E5E7EB] bg-white p-4"><p className="text-xs font-semibold text-[#6B7280]">{label}</p><p className="mt-1 text-2xl font-bold text-[#2B3642]">{value}</p>{label === "Failed records" && result.failed_records > 0 && <p className="mt-1 text-xs text-[#6B7280]">Failures may also be included in held records.</p>}</div>)}
               </div>
               <p className="text-xs text-[#6B7280]">Cases held for review: {result.cases_held} · Duplicate records skipped: {result.duplicate_cases_skipped}</p>
               {result.failures.length > 0 && <div className={`rounded-lg p-4 ${importOutcome === "failed" ? "border border-red-200 bg-red-50" : "border border-amber-200 bg-amber-50"}`}><p className="text-sm font-bold text-[#2B3642]">Records needing attention</p><ul className="mt-2 space-y-1 text-xs text-[#4B5563]">{result.failures.map((failure, index) => <li key={`${failure.control_no}-${index}`}>{failure.control_no}: {failure.reason}</li>)}</ul></div>}

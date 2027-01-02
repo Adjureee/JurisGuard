@@ -75,7 +75,7 @@ export default function OfficeMessagesButton({ onLaunch }: OfficeMessagesButtonP
       title={!messagePeers.length && error ? error : "Open messages"}
     >
       <MessageCircle className="h-5 w-5" aria-hidden="true" />
-      {unreadCount > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-[#DC2626] px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+      {unreadCount > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-[#DC2626] px-1.5 py-0.5 text-xs font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
     </button>
     {workspaceOpen && <MessageWorkspace
       key={`office-messages:${initialPeerId}`}

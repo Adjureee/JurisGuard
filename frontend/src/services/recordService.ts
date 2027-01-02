@@ -13,9 +13,6 @@ function getRecordErrorMessage(error: unknown, fallback: string) {
         .filter(Boolean)
         .join(", ") || fallback;
     }
-    if (error.message === "Network Error") {
-      return "Cannot reach the backend server. Make sure FastAPI is running, then refresh and try again.";
-    }
     return error.message || fallback;
   }
 

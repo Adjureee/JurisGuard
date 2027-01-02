@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import MainLayout from "../layouts/MainLayout";
 import DateFilterSelect from "../components/DateFilterSelect";
+import { useRememberedState } from "../utils/rememberedState";
 import PageHeader from "../components/PageHeader";
 import ModalPortal from "../components/modals/ModalPortal";
 import { listCaseRecords, listClientRecords } from "../services/recordService";
@@ -107,12 +108,18 @@ export default function TerminatedCasesPage() {
   const navigate = useNavigate();
   const [cases, setCases] = useState<CriminalCaseRecord[]>([]);
   const [clients, setClients] = useState<ClientRecord[]>([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useRememberedState("terminated.search", "");
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [resolutionFilter, setResolutionFilter] = useState("all");
-  const [dateFilter, setDateFilter] = useState<DateFilterValue>("all");
+  const [resolutionFilter, setResolutionFilter] = useRememberedState("terminated.resolution", "all");
+  const [dateFilter, setDateFilter] = useRememberedState<DateFilterValue>("terminated.date", "all");
+  const hasActiveFilters = Boolean(search) || resolutionFilter !== "all" || dateFilter !== "all";
+  const clearFilters = () => {
+    setSearch("");
+    setResolutionFilter("all");
+    setDateFilter("all");
+  };
   const [selectedRecord, setSelectedRecord] =
     useState<CriminalCaseRecord | null>(null);
   const [sortBy, setSortBy] = useState<TerminatedSortColumn>("date");
@@ -319,12 +326,17 @@ return (
               {filteredRows.length}
             </span>
           </div>
+          {hasActiveFilters && (
+            <button type="button" onClick={clearFilters} className="inline-flex h-9 items-center px-2 text-sm font-semibold text-[#704389] underline underline-offset-2">
+              Clear filters
+            </button>
+          )}
           {user?.role === "admin" && <button
             type="button"
             onClick={exportExcel}
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-[#704389] px-3.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-[#5F3675]"
           >
-            Export Excel
+            {hasActiveFilters ? "Export Excel (filtered)" : "Export Excel"}
           </button>}
         </div>
 
@@ -394,10 +406,10 @@ return (
                   >
                     {isLoading ? "Loading terminated cases…" : loadError ? <div role="alert">
                             <p className="font-semibold text-[#9F1239]">Unable to load terminated cases.</p>
-                            <p className="mt-1 text-sm text-[#4B5563]">Your search and filters are kept. Check the connection, then retry.</p>
-                            <p className="mt-1 text-xs text-[#4B5563]">Details: {loadError}</p>
+                            <p className="mt-1 text-sm text-[#4B5563]">{loadError}</p>
+                            <p className="mt-1 text-sm text-[#4B5563]">Your search and filters are kept.</p>
                             <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 rounded-lg bg-[#704389] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5F3675]">Retry</button>
-                          </div> : "No terminated cases found."}
+                          </div> : hasActiveFilters ? "No terminated cases match these filters." : "No terminated cases found."}
                   </td>
                 </tr>
               ) : (

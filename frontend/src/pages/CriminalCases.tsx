@@ -6,6 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 import MainLayout from "../layouts/MainLayout";
 import DateFilterSelect from "../components/DateFilterSelect";
 import PageHeader from "../components/PageHeader";
+import { useRememberedState } from "../utils/rememberedState";
 import AddCaseModal from "../components/modals/AddCaseModal";
 import AddClientModal from "../components/modals/AddClientModal";
 import {
@@ -73,16 +74,17 @@ export default function CriminalCasesPage({
   const setClients = useCriminalCasesStore((state) => state.setClients);
   const upsertClient = useCriminalCasesStore((state) => state.upsertClient);
   const upsertCase = useCriminalCasesStore((state) => state.upsertCase);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useRememberedState(`${caseType}-cases.search`, "");
   const [reloadKey, setReloadKey] = useState(0);
-  const [genderFilter, setGenderFilter] = useState<"All" | "Male" | "Female">(
+  const [genderFilter, setGenderFilter] = useRememberedState<"All" | "Male" | "Female">(
+    `${caseType}-cases.gender`,
     "All",
   );
-  const [locationFilter, setLocationFilter] = useState<
+  const [locationFilter, setLocationFilter] = useRememberedState<
     "All" | "Urban" | "Rural"
-  >("All");
-  const [courtFilter, setCourtFilter] = useState("All Courts");
-  const [dateFilter, setDateFilter] = useState<DateFilterValue>("all");
+  >(`${caseType}-cases.location`, "All");
+  const [courtFilter, setCourtFilter] = useRememberedState(`${caseType}-cases.court`, "All Courts");
+  const [dateFilter, setDateFilter] = useRememberedState<DateFilterValue>(`${caseType}-cases.date`, "all");
   const [showCaseModal, setShowCaseModal] = useState(false);
   const [showClientModal, setShowClientModal] = useState(false);
   const [showManualInputModal, setShowManualInputModal] = useState(false);
@@ -581,7 +583,7 @@ export default function CriminalCasesPage({
                     disabled={exportLoading || isLoading}
                     className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-[#704389] px-3.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-[#5F3675]"
                   >
-                    {exportLoading ? "Preparing export…" : "Export Excel"}
+                    {exportLoading ? "Preparing export…" : hasActiveFilters ? "Export Excel (filtered)" : "Export Excel"}
                   </button>
                 )}
               </div>
@@ -629,11 +631,13 @@ export default function CriminalCasesPage({
                         : loadError
                           ? <div role="alert">
                             <p className="font-semibold text-[#9F1239]">Unable to load case records.</p>
-                            <p className="mt-1 text-sm text-[#4B5563]">Your search and filters are kept. Check the connection, then retry.</p>
-                            <p className="mt-1 text-xs text-[#4B5563]">Details: {loadError}</p>
+                            <p className="mt-1 text-sm text-[#4B5563]">{loadError}</p>
+                            <p className="mt-1 text-sm text-[#4B5563]">Your search and filters are kept.</p>
                             <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 rounded-lg bg-[#704389] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5F3675]">Retry</button>
                           </div>
-                          : `No ${caseType.toLowerCase()} cases found.`}
+                          : hasActiveFilters
+                            ? `No ${caseType.toLowerCase()} cases match these filters.`
+                            : `No ${caseType.toLowerCase()} cases found.`}
                     </td>
                   </tr>
                 ) : (

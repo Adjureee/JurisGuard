@@ -187,7 +187,7 @@ export default function AdminDashboard() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-bold leading-5 text-[#111827]">{activity.title || activity.action}</p>
-                          {activity.status && <span className="rounded-full bg-[#F7F0FA] px-2 py-0.5 text-[11px] font-semibold text-[#704389]">{activity.status}</span>}
+                          {activity.status && <span className="rounded-full bg-[#F7F0FA] px-2 py-0.5 text-xs font-semibold text-[#704389]">{activity.status}</span>}
                         </div>
                         <p className="mt-1 text-sm leading-5 text-[#2B3642]">{description}</p>
                         <p className="mt-2 text-xs font-medium text-[#6B7280]">{activity.user || "System"} · {activity.role || "User"} · {formatLegalDateTime(activity.timestamp)}</p>
