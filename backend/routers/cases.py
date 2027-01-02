@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 import models
 from classification_evidence import reviewed_flag_input
-from schemas import CaseClientPayload, CasePayload, ClientPayload, TerminationPayload
+from routers.messaging import create_user_notification
+from schemas import CaseClientPayload, CasePayload, ClientPayload, ReopenPayload, TerminationPayload
 
 
 def template_path(language: str) -> Path:
@@ -30,6 +31,7 @@ def register_case_and_client_routes(
     app: FastAPI,
     *,
     current_user,
+    admin_user,
     get_db,
     scoped_client_query,
     scoped_case_query,
@@ -413,6 +415,80 @@ def register_case_and_client_routes(
         db.commit()
         return payload
 
+    @app.get("/api/cases/hearings")
+    def list_case_hearings(
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        rows = (
+            scoped_case_query(db, user)
+            .filter(
+                models.Case.is_terminated.isnot(True),
+                models.Case.status_of_case != "Terminated",
+                # Older records hold typed text such as "next Monday"; only picked dates are hearings.
+                models.Case.hearing_schedule.like("____-__-__T__:__"),
+            )
+            .order_by(models.Case.hearing_schedule, models.Case.case_id)
+            .with_entities(
+                models.Case.case_id,
+                models.Case.case_type,
+                models.Case.title_of_case,
+                models.Case.case_no,
+                models.Case.court_body,
+                models.Case.hearing_schedule,
+            )
+            .all()
+        )
+        hearings = []
+        for case_id, case_type, title, case_no, court_body, schedule in rows:
+            try:
+                scheduled_at = datetime.strptime(schedule, "%Y-%m-%dT%H:%M")
+            except ValueError:
+                continue
+            hearings.append(
+                {
+                    "case_id": str(case_id),
+                    "case_type": normalize_case_type(case_type),
+                    "title_of_case": title or "",
+                    "case_no": case_no or "",
+                    "court_body": court_body or "",
+                    "date": scheduled_at.strftime("%Y-%m-%d"),
+                    "start_time": scheduled_at.strftime("%H:%M"),
+                }
+            )
+        return hearings
+
+    @app.get("/api/cases/{case_id}/history")
+    def list_case_history(
+        case_id: int,
+        request: Request,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        record = ensure_case_access(db.get(models.Case, case_id), user)
+        rows = (
+            db.query(models.CaseHistory, models.User)
+            .outerjoin(models.User, models.User.user_id == models.CaseHistory.updated_by)
+            .filter(models.CaseHistory.case_id == record.case_id)
+            .order_by(models.CaseHistory.created_at.desc(), models.CaseHistory.history_id.desc())
+            .all()
+        )
+        payload = [
+            {
+                "history_id": entry.history_id,
+                "created_at": entry.created_at.isoformat() if entry.created_at else None,
+                "updated_by": (actor.full_name or actor.username) if actor else "",
+                "previous_status": entry.previous_status or "",
+                "new_status": entry.new_status,
+                "action_taken": entry.action_taken,
+                "remarks": entry.remarks or "",
+            }
+            for entry, actor in rows
+        ]
+        write_audit(db, user.user_id, "Read Case History", "case", entity_id=str(case_id), request=request)
+        db.commit()
+        return payload
+
     @app.get("/api/cases/terminated")
     def list_terminated_cases(
         request: Request,
@@ -793,6 +869,15 @@ def register_case_and_client_routes(
                     else "This case was reopened after you opened it. Close this form and refresh the page before editing it."
                 ),
             )
+        if new_status != current_status:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "To close this case, use Terminate and give a reason."
+                    if new_status == "Terminated"
+                    else "This case is closed. Ask an administrator to reopen it from Terminated Cases."
+                ),
+            )
         created_by_user_id = record.intake.interviewer_id if record.intake else None
         previous_status = record.status_of_case
         try:
@@ -859,7 +944,11 @@ def register_case_and_client_routes(
         if existing:
             raise HTTPException(status_code=409, detail="Client is already attached to this case")
 
-        applicant_role = payload.applicant_role or payload.party_represented or "Accused"
+        applicant_role = (payload.applicant_role or payload.party_represented or "").strip()
+        if not applicant_role:
+            raise HTTPException(status_code=422, detail="Select how the client is involved in this case.")
+        if applicant_role == "Others" and not (payload.applicant_role_other or "").strip():
+            raise HTTPException(status_code=422, detail="Specify the client's role in this case.")
         represented_party = payload.party_represented or represented_party_from_role(
             applicant_role,
             payload.applicant_role_other,
@@ -881,7 +970,8 @@ def register_case_and_client_routes(
                 user.user_id,
                 "Attach Client to Case",
                 "case",
-                f"{user.full_name or user.email or user.username} attached client #{client.client_id} to Criminal Case #{record.case_id}",
+                f"{user.full_name or user.email or user.username} attached client #{client.client_id} "
+                f"to {normalize_case_type(record.case_type)} Case #{record.case_id}",
                 str(record.case_id),
                 request,
             )
@@ -927,9 +1017,10 @@ def register_case_and_client_routes(
         record.date_of_termination = terminated_at
         record.termination_reason = reason
         record.cause_of_termination = reason
-        if payload.final_remarks is not None:
-            record.termination_remarks = payload.final_remarks
-            record.remarks = payload.final_remarks
+        final_remarks = (payload.final_remarks or "").strip()
+        if final_remarks:
+            record.termination_remarks = final_remarks
+            record.remarks = final_remarks
         record.resolution_type = limit_text(payload.resolution_type, 100)
         record.terminated_by = user.user_id
         record.handled_by = limit_text(payload.handled_by or user.full_name or user.email or user.username, 255)
@@ -956,5 +1047,92 @@ def register_case_and_client_routes(
         )
         write_audit(db, user.user_id, "Terminate Case", "case", description, str(record.case_id), request)
         commit_or_case_error(db, "terminate")
+        db.refresh(record)
+        return get_case_payload(record)
+
+    @app.post("/api/cases/{case_id}/reopen")
+    def reopen_case(
+        case_id: int,
+        payload: ReopenPayload,
+        request: Request,
+        user: models.User = Depends(admin_user),
+        db: Session = Depends(get_db),
+    ):
+        locked_record = (
+            db.query(models.Case)
+            .filter(models.Case.case_id == case_id)
+            .with_for_update()
+            .first()
+        )
+        record = ensure_case_access(locked_record, user)
+        if normalize_case_status(record.status_of_case) != "Terminated" and not record.is_terminated:
+            raise HTTPException(status_code=409, detail="This case is already open.")
+        reason = payload.reason.strip()
+        if not reason:
+            raise HTTPException(status_code=422, detail="Enter the reason for reopening this case.")
+
+        closed_by = db.get(models.User, record.terminated_by) if record.terminated_by else None
+        closed_at = record.terminated_at or record.date_of_termination
+        # The closing details are cleared below, so the history keeps the only copy.
+        closing_details = (
+            ("Closed on", closed_at.strftime("%Y-%m-%d") if closed_at else None),
+            ("Closed by", (closed_by.full_name or closed_by.username) if closed_by else None),
+            ("Handled by", record.handled_by),
+            ("Closing reason", record.termination_reason or record.cause_of_termination),
+            ("Resolution", record.resolution_type),
+            ("Final remarks", record.termination_remarks),
+            ("Supporting document", record.supporting_document_path),
+        )
+        remarks = "\n".join([reason, *(f"{label}: {value}" for label, value in closing_details if value)])
+        previous_status = record.status_of_case
+        record.status_of_case = "Pending"
+        record.case_status = "Pending"
+        record.is_terminated = False
+        record.pending_in_court = True
+        record.terminated_at = None
+        record.date_of_termination = None
+        record.termination_reason = None
+        record.cause_of_termination = None
+        record.termination_remarks = None
+        record.resolution_type = None
+        record.terminated_by = None
+        record.handled_by = None
+        record.supporting_document_path = None
+        record.last_updated = datetime.now()
+
+        entry = models.CaseHistory(
+            case_id=record.case_id,
+            updated_by=user.user_id,
+            previous_status=previous_status,
+            new_status="Pending",
+            action_taken="Case reopened",
+            remarks=remarks,
+        )
+        db.add(entry)
+        db.flush()
+        case_type = normalize_case_type(record.case_type)
+        actor_name = user.full_name or user.email or user.username
+        write_audit(
+            db,
+            user.user_id,
+            "Reopen Case",
+            "case",
+            f"{actor_name} reopened {case_type} Case #{record.case_id}",
+            str(record.case_id),
+            request,
+        )
+        owner_id = record.intake.interviewer_id if record.intake else None
+        if owner_id and owner_id != user.user_id:
+            create_user_notification(
+                db,
+                owner_id,
+                f"case:{record.case_id}:reopened:{entry.history_id}",
+                "Case Reopened",
+                f"{actor_name} reopened '{record.title_of_case}'. Open the case to see the reason in its history.",
+                f"/{case_type.lower()}-cases?case={record.case_id}",
+                "case",
+                str(record.case_id),
+            )
+        commit_or_case_error(db, "reopen")
         db.refresh(record)
         return get_case_payload(record)

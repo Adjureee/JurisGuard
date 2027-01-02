@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useConfirmation } from "../../../components/ConfirmationProvider";
 import ModalPortal from "../../../components/modals/ModalPortal";
+import { useGuardedClose } from "../../../components/modals/useGuardedClose";
 import {
   attachClientToCase,
   terminateCaseRecord,
@@ -38,6 +39,7 @@ import {
   urbanBarangays,
 } from "../locationOptions";
 import type { CaseFormValues, ClientFormValues } from "../schemas";
+import { CaseHistorySection } from "./CaseHistorySection";
 import { StatusBadge } from "./StatusBadge";
 
 const accordionBorderClass: Record<CaseStatus, string> = {
@@ -64,13 +66,16 @@ function TextField({
   onChange,
   type = "text",
   list,
+  hint,
 }: {
   label: string;
   value: string | number;
   onChange: (value: string) => void;
   type?: string;
   list?: string;
+  hint?: string;
 }) {
+  const hintId = useId();
   return (
     <label className="block">
       <span className="text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
@@ -80,10 +85,53 @@ function TextField({
         type={type}
         list={list}
         value={value}
+        aria-describedby={hint ? hintId : undefined}
         onChange={(event) => onChange(event.target.value)}
         className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm text-[#2B3642] outline-none transition focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
       />
+      {hint && (
+        <span id={hintId} className="mt-1 block text-xs text-[#4B5563]">
+          {hint}
+        </span>
+      )}
     </label>
+  );
+}
+
+/** Picked dates reach the calendar. Text typed in older records is kept until a date replaces it. */
+function HearingField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const isPicked = (schedule: string) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(schedule);
+  const [typedText] = useState(isPicked(value) ? "" : value);
+  return (
+    <div>
+      <TextField
+        label="Hearing Schedule"
+        type="datetime-local"
+        value={isPicked(value) ? value : ""}
+        onChange={(next) => onChange(next || typedText)}
+        hint="Shown on the calendar of the staff member who has this case."
+      />
+      {value && !isPicked(value) && (
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-[#92400E]">
+          <span className="break-words">
+            Typed earlier: {value}. Pick a date and time to put it on the calendar.
+          </span>
+          <button
+            type="button"
+            onClick={() => onChange("")}
+            className="font-semibold text-[#704389] underline"
+          >
+            Remove text
+          </button>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -116,9 +164,12 @@ function CaseAccordion({
   fallbackClient,
   showInterviewSheets = false,
   onInterviewSheet,
+  linked = false,
 }: {
   record: CriminalCaseRecord;
   fallbackClient?: ClientRecord;
+  /** Reached through a link to this case: starts open and in view. */
+  linked?: boolean;
   showInterviewSheets?: boolean;
   onInterviewSheet?: (
     record: CriminalCaseRecord,
@@ -127,14 +178,21 @@ function CaseAccordion({
 }) {
   const participants = caseParticipants(record, fallbackClient);
   const isMultiParty = participants.length > 1;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(linked);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (linked) cardRef.current?.scrollIntoView({ block: "start" });
+  }, [linked]);
 
   return (
     <div
+      ref={cardRef}
       className={`overflow-hidden rounded-xl border bg-white shadow-sm ${accordionBorderClass[record.cases.status_of_case]}`}
     >
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
         className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-[#F9FAFB]"
       >
@@ -349,6 +407,8 @@ function CaseAccordion({
               )}
             </div>
           </section>
+
+          <CaseHistorySection record={record} />
         </div>
       )}
     </div>
@@ -380,26 +440,6 @@ function UpdateClientInfoModal({
       onSaved={onSaved}
     />
   );
-}
-
-/** Closes at once when nothing changed; asks first when it did. */
-function useGuardedClose(values: unknown, onClose: () => void) {
-  const confirm = useConfirmation();
-  const current = JSON.stringify(values);
-  const [initial] = useState(current);
-  return async () => {
-    if (
-      current !== initial &&
-      !(await confirm({
-        title: "Discard changes?",
-        message: "These changes have not been saved. Closing will discard them.",
-        confirmLabel: "Discard changes",
-      }))
-    ) {
-      return;
-    }
-    onClose();
-  };
 }
 
 function LegacyUpdateClientInfoModal({
@@ -780,24 +820,17 @@ function UpdateCaseModal({
                   ))}
                 </select>
               </label>
-              <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
                   Case Status
-                </span>
-                <select
-                  value={values.cases.status_of_case}
-                  onChange={(event) =>
-                    updateCase(
-                      "status_of_case",
-                      event.target.value as CaseStatus,
-                    )
-                  }
-                  className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm text-[#2B3642] outline-none focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
-                >
-                  <option>Pending</option>
-                  <option>Terminated</option>
-                </select>
-              </label>
+                </p>
+                <div className="mt-2">
+                  <StatusBadge status={record.cases.status_of_case} />
+                </div>
+                <p className="mt-1 text-xs text-[#4B5563]">
+                  To close this case, use Terminate.
+                </p>
+              </div>
               <label className="flex h-10 items-center gap-3 self-end rounded-md border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-sm font-medium text-[#4B5563]">
                 <input
                   type="checkbox"
@@ -832,6 +865,7 @@ function UpdateCaseModal({
                 label="Assigned PAO"
                 value={values.cases.assigned_pao ?? ""}
                 onChange={(value) => updateCase("assigned_pao", value)}
+                hint="For reference only. To move this case to another lawyer, use Case Transfer."
               />
               <TextField
                 label="Filing Date"
@@ -848,8 +882,7 @@ function UpdateCaseModal({
                   }))
                 }
               />
-              <TextField
-                label="Hearing Schedule"
+              <HearingField
                 value={values.cases.hearing_schedule ?? ""}
                 onChange={(value) => updateCase("hearing_schedule", value)}
               />
@@ -1135,10 +1168,8 @@ function AttachClientModal({
   const availableClients = clients.filter(
     (client) => !attachedIds.has(client.client_id),
   );
-  const [clientId, setClientId] = useState(
-    availableClients[0]?.client_id ?? "",
-  );
-  const [applicantRole, setApplicantRole] = useState("Accused");
+  const [clientId, setClientId] = useState("");
+  const [applicantRole, setApplicantRole] = useState("");
   const [applicantRoleOther, setApplicantRoleOther] = useState("");
   const [saving, setSaving] = useState(false);
   const close = useGuardedClose({ clientId, applicantRole, applicantRoleOther }, onClose);
@@ -1146,6 +1177,14 @@ function AttachClientModal({
   const submit = async () => {
     if (!clientId) {
       toast.error("Select a client to attach");
+      return;
+    }
+    if (!applicantRole) {
+      toast.error("Select the applicant's case involvement");
+      return;
+    }
+    if (applicantRole === "Others" && !applicantRoleOther.trim()) {
+      toast.error("Specify the role");
       return;
     }
     setSaving(true);
@@ -1206,6 +1245,7 @@ function AttachClientModal({
                   onChange={(event) => setClientId(event.target.value)}
                   className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm text-[#2B3642] outline-none focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
                 >
+                  <option value="">Select client</option>
                   {availableClients.map((client) => (
                     <option key={client.client_id} value={client.client_id}>
                       {client.client.name}
@@ -1223,6 +1263,7 @@ function AttachClientModal({
                 onChange={(event) => setApplicantRole(event.target.value)}
                 className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm text-[#2B3642] outline-none focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
               >
+                <option value="">Select involvement</option>
                 {applicantRoleOptions.map((role) => (
                   <option key={role}>{role}</option>
                 ))}
@@ -1257,7 +1298,7 @@ function AttachClientModal({
             <button
               type="button"
               onClick={submit}
-              disabled={saving || !clientId}
+              disabled={saving || !clientId || !applicantRole}
               className="rounded-md bg-[#704389] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5F3675] disabled:opacity-60"
             >
               {saving ? "Attaching..." : "Attach Client"}
@@ -1272,6 +1313,7 @@ function AttachClientModal({
 export function ClientRecordModal({
   client,
   cases,
+  linkedCaseId,
   clients,
   mode,
   caseType,
@@ -1283,6 +1325,7 @@ export function ClientRecordModal({
 }: {
   client: ClientRecord | null;
   cases: CriminalCaseRecord[];
+  linkedCaseId: string | null;
   clients: ClientRecord[];
   mode: "view" | "update";
   caseType: CaseType;
@@ -1454,6 +1497,7 @@ export function ClientRecordModal({
                     <CaseAccordion
                       record={record}
                       fallbackClient={client}
+                      linked={record.case_id === linkedCaseId}
                       showInterviewSheets={mode === "view"}
                       onInterviewSheet={openInterviewSheet}
                     />

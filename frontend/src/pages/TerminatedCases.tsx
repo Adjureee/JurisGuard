@@ -9,6 +9,8 @@ import PageHeader from "../components/PageHeader";
 import ModalPortal from "../components/modals/ModalPortal";
 import { listCaseRecords, listClientRecords } from "../services/recordService";
 import { createAuditLog } from "../services/auditService";
+import { CaseHistorySection } from "../features/criminalCases/components/CaseHistorySection";
+import { ReopenCaseModal } from "../features/criminalCases/components/ReopenCaseModal";
 import type { ClientRecord, CriminalCaseRecord } from "../types";
 import {
   buildCriminalCasesExcelHtml,
@@ -121,6 +123,8 @@ export default function TerminatedCasesPage() {
     setDateFilter("all");
   };
   const [selectedRecord, setSelectedRecord] =
+    useState<CriminalCaseRecord | null>(null);
+  const [reopenRecord, setReopenRecord] =
     useState<CriminalCaseRecord | null>(null);
   const [sortBy, setSortBy] = useState<TerminatedSortColumn>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
@@ -510,8 +514,20 @@ return (
                   value={selectedRecord.cases.termination_remarks}
                 />
               </div>
+              <div className="md:col-span-2">
+                <CaseHistorySection record={selectedRecord} />
+              </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
+              {user?.role === "admin" && (
+                <button
+                  type="button"
+                  onClick={() => setReopenRecord(selectedRecord)}
+                  className="rounded-md border border-[#704389] bg-white px-4 py-2 text-sm font-semibold text-[#704389] transition hover:bg-[#F7F0FA] sm:mr-auto"
+                >
+                  Reopen case
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>
@@ -538,6 +554,19 @@ return (
           </div>
         </div>
         </ModalPortal>
+      )}
+      {reopenRecord && (
+        <ReopenCaseModal
+          record={reopenRecord}
+          onClose={() => setReopenRecord(null)}
+          onReopened={(reopened) => {
+            setCases((current) =>
+              current.filter((record) => record.case_id !== reopened.case_id),
+            );
+            setReopenRecord(null);
+            setSelectedRecord(null);
+          }}
+        />
       )}
     </MainLayout>
   );

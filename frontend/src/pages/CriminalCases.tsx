@@ -105,6 +105,7 @@ export default function CriminalCasesPage({
   const [casePage, setCasePage] = useState(1);
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
+  const [linkedCaseId, setLinkedCaseId] = useState<string | null>(null);
   const [activeClientCases, setActiveClientCases] = useState<
     CriminalCaseRecord[]
   >([]);
@@ -153,6 +154,7 @@ export default function CriminalCasesPage({
           upsertClient(client);
           setActiveClientCases(relatedCases);
           setActiveClientId(record.client_id);
+          setLinkedCaseId(record.case_id);
           setActionMode("view");
         } else if (clientId) {
           const client =
@@ -841,9 +843,11 @@ export default function CriminalCasesPage({
         caseType={caseType}
         client={activeClient}
         cases={activeClientCases}
+        linkedCaseId={linkedCaseId}
         clients={visibleClients}
         onClose={() => {
           setActiveClientId(null);
+          setLinkedCaseId(null);
           setActiveClientCases([]);
         }}
         onClientUpdated={upsertClient}
