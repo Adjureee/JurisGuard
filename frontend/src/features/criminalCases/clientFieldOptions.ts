@@ -69,6 +69,12 @@ export const relationshipOptions = [
 
 export const sexOptions = ["Female", "Male"];
 
+export const opposingPartyRoleOptions = [
+  "Plaintiff/Complainant",
+  "Defendant/Respondent/Accused",
+  "Oppositor/Others",
+];
+
 export const applicantRoleOptions = [
   "Plaintiff",
   "Defendant",

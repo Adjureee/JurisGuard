@@ -6,8 +6,10 @@ import {
   generatedCaseTitle,
   selectedClassificationNames,
 } from "../caseWorkflowHelpers";
+import { NOT_ASSIGNED } from "../caseRecordHelpers";
 import {
   civilStatusOptions,
+  opposingPartyRoleOptions,
   relationshipOptions,
 } from "../clientFieldOptions";
 import type { AddCaseFormInput } from "../schemas";
@@ -17,6 +19,7 @@ import {
   SelectedClientCard,
   TextInput,
 } from "./CaseWorkflowPrimitives";
+import { NameCheckNotice } from "./NameCheckNotice";
 
 export function ClientSelectionStep({
   query,
@@ -146,6 +149,55 @@ export function ClientSelectionStep({
         </div>
       </div>
     </div>
+  );
+}
+
+export function OpposingPartySection({
+  register,
+  name,
+}: {
+  register: UseFormRegister<AddCaseFormInput>;
+  name: string;
+}) {
+  return (
+    <section className="rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm">
+      <h3 className="text-base font-semibold text-[#1F2937]">
+        Opposing party (optional)
+      </h3>
+      <p className="mt-1 text-sm text-[#4B5563]">
+        Who the client is up against. The name is checked for a possible
+        conflict of interest. Separate several names with a semicolon.
+      </p>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <TextInput
+          label="Opposing party name"
+          registration={register("adverse_party.name")}
+        />
+        <label className="block">
+          <span className="text-sm font-medium text-[#4B5563]">
+            Opposing party role
+          </span>
+          <select
+            {...register("adverse_party.role")}
+            className="mt-1 w-full rounded-md border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#2B3642] outline-none transition duration-200 focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
+          >
+            <option value="">Select role</option>
+            {opposingPartyRoleOptions.map((role) => (
+              <option key={role}>{role}</option>
+            ))}
+          </select>
+        </label>
+        <div className="md:col-span-2">
+          <TextInput
+            label="Opposing party address"
+            registration={register("adverse_party.address")}
+          />
+        </div>
+        <div className="md:col-span-2">
+          <NameCheckNotice opposingParty={name} />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -417,10 +469,13 @@ export function CaseReviewStep({
             label="Case Title"
             value={generatedCaseTitle(selectedClients, caseType)}
           />
-          <ReviewField label="Case No." value={reviewValues.cases.case_no} />
+          <ReviewField
+            label="Case No."
+            value={reviewValues.cases.case_no || NOT_ASSIGNED}
+          />
           <ReviewField
             label="Court / Body"
-            value={reviewValues.cases.court_body}
+            value={reviewValues.cases.court_body || NOT_ASSIGNED}
           />
           <ReviewField
             label="Nature of Case"
@@ -433,6 +488,18 @@ export function CaseReviewStep({
                 ? reviewValues.intake_record.applicant_role_other
                 : reviewValues.intake_record.applicant_role
             }
+          />
+          <ReviewField
+            label="Opposing Party"
+            value={reviewValues.adverse_party.name}
+          />
+          <ReviewField
+            label="Opposing Party Role"
+            value={reviewValues.adverse_party.role}
+          />
+          <ReviewField
+            label="Opposing Party Address"
+            value={reviewValues.adverse_party.address}
           />
           <ReviewField
             label="Status"

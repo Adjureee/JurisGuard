@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Scale,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -42,6 +43,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         { label: "Analytics & Reports", path: "/staff/analytics", icon: <ChartColumn aria-hidden="true" className={iconClass} /> },
       ];
   const manageNavigation = [
+    { label: "Clients", path: "/clients", icon: <Users aria-hidden="true" className={iconClass} /> },
     navigation[1],
     navigation[2],
     navigation[3],

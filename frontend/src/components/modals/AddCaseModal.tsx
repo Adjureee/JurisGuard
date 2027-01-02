@@ -8,13 +8,15 @@ import { useAuditLogStore } from "../../features/auditLogs/auditLogStore";
 import { useCriminalCasesStore } from "../../features/criminalCases/criminalCasesStore";
 import { useNotificationStore } from "../../features/notifications/notificationStore";
 import { createCaseRecord, listClientRecords } from "../../services/recordService";
-import type { CaseType } from "../../types";
+import type { CaseType, ClientRecord } from "../../types";
 
 interface AddCaseModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCaseSaved: () => void;
   caseType?: CaseType;
+  /** Start the case for this client, without the client search step. */
+  client?: ClientRecord;
 }
 
 export default function AddCaseModal({
@@ -22,6 +24,7 @@ export default function AddCaseModal({
   onClose,
   onCaseSaved,
   caseType = "Criminal",
+  client,
 }: AddCaseModalProps) {
   const confirm = useConfirmation();
   const { user } = useAuth();
@@ -90,6 +93,7 @@ export default function AddCaseModal({
         <div className="min-h-0 flex-1">
           <CaseWorkflow
             clients={visibleClients}
+            lockedClient={client}
             caseType={caseType}
             requireReviewBeforeSubmit={caseType === "Civil"}
             submitLabel={`Save ${caseLabel}`}

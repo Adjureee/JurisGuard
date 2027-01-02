@@ -1,6 +1,7 @@
 import { apiClient } from "../api/client";
 import { AxiosError } from "axios";
 import type { CaseListItem, CaseStatus, CaseType, ClientRecord, CriminalCaseRecord } from "../types";
+import type { NameMatch } from "../features/criminalCases/nameCheck";
 import type { AddCaseFormValues, CaseFormValues, ClientFormValues } from "../features/criminalCases/schemas";
 
 function getRecordErrorMessage(error: unknown, fallback: string) {
@@ -22,6 +23,51 @@ function getRecordErrorMessage(error: unknown, fallback: string) {
 export async function listClientRecords(): Promise<ClientRecord[]> {
   const response = await apiClient.get<ClientRecord[]>("/clients/");
   return response.data;
+}
+
+export interface ClientListItem {
+  client_id: string;
+  name: string;
+  age: number | null;
+  sex: string;
+  contact_no: string;
+  address: string;
+  /** Cases this person can open. */
+  criminal_cases: number;
+  civil_cases: number;
+  /** True when any case exists, even one another lawyer handles. */
+  has_case: boolean;
+}
+
+export interface ClientPage {
+  items: ClientListItem[];
+  total: number;
+}
+
+export async function listClientsPage(params: {
+  page: number;
+  page_size: number;
+  search?: string;
+  without_case?: boolean;
+}): Promise<ClientPage> {
+  try {
+    const response = await apiClient.get<ClientPage>("/clients/paged", { params });
+    return response.data;
+  } catch (error) {
+    throw new Error(getRecordErrorMessage(error, "Unable to load clients"));
+  }
+}
+
+export async function checkNames(values: {
+  new_client: string;
+  client_ids: number[];
+  opposing_party: string;
+}): Promise<NameMatch[]> {
+  const response = await apiClient.post<{ matches: NameMatch[] }>(
+    "/clients/name-check",
+    values,
+  );
+  return response.data.matches;
 }
 
 export async function getClientRecord(clientId: string): Promise<ClientRecord> {

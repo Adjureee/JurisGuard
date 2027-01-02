@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { ScanViewer } from './ScanViewer';
 import { isScanBox } from './scanGeometry';
 import { useConfirmation } from '../../components/ConfirmationProvider';
+import { NameCheckNotice } from '../criminalCases/components/NameCheckNotice';
 import { PaperDocumentSetup, type IntakeStage } from './PaperDocumentSetup';
 import { useExtractionRequest } from './useExtractionRequest';
 import { extractPaper, getPaperScan, getPaperSchema, rereadPaper, savePaper, type PaperExtraction,
@@ -355,6 +356,7 @@ export function PaperIntakeReview({ onSaved, saved, initialExtraction, batchCont
       <button type="button" onClick={onCancel} className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-sm font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50">Cancel</button>
     </div>}
     {!readOnly && sections && <div className="shrink-0 space-y-1.5 border-t border-slate-200 bg-white px-4 py-2.5 sm:px-5">
+      {!clientId && <NameCheckNotice newClient={sections.applicant_personal_circumstances.name ?? ''} />}
       {saveError && <div ref={errorRef} tabIndex={-1} role="alert" className="rounded border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800 focus:outline focus:outline-2 focus:outline-rose-700 sm:text-sm">{saveError}</div>}
       {success && <p role="status" className="rounded bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 sm:text-sm">{success}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-600 sm:text-sm">Compare both sections with the scan before saving.</p>

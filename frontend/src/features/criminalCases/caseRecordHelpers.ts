@@ -45,6 +45,9 @@ export function participantPartyRepresented(participant: CaseParticipant) {
   return participant.applicant_role || "";
 }
 
+/** Shown while a case has no case number or court yet. Exports keep the cell blank. */
+export const NOT_ASSIGNED = "Not yet assigned";
+
 export function toCaseListItem(record: CriminalCaseRecord): CaseListItem {
   return {
     case_id: record.case_id,

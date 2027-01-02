@@ -72,6 +72,14 @@ class ClientPayload(BaseModel):
     client_classification: dict[str, Any]
 
 
+class NameCheckPayload(BaseModel):
+    """Names being entered now. They are compared and never stored."""
+
+    new_client: str = Field(default="", max_length=255)
+    client_ids: list[int] = Field(default=[], max_length=50)
+    opposing_party: str = Field(default="", max_length=1000)
+
+
 class PaperIntakePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     document_id: int
