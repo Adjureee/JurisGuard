@@ -61,6 +61,7 @@ export interface BarangayStat {
   city: string;
   total_cases: number;
   active_cases: number;
+  active_case_ids?: number[];
   terminated_cases: number;
   most_common_category: string;
   latitude: number | null;
@@ -126,6 +127,18 @@ export interface IntakeLoadAnalytics {
   busiest_hour: { hour: string; total_cases: number } | null;
   average_daily_intake?: number;
   total_weekly_cases?: number;
+}
+
+export interface OutputTotals {
+  applications: number;
+  documents: number;
+}
+
+export interface OutputSummary {
+  today: OutputTotals;
+  week: OutputTotals;
+  month: OutputTotals;
+  daily: Array<OutputTotals & { date: string }>;
 }
 
 export interface OcrAnalytics {
@@ -413,6 +426,10 @@ export async function getTerminatedCaseStats(range?: DashboardDateRange) {
 export async function getRecentActivities() {
   const response = await apiClient.get<RecentActivity[]>("/dashboard/recent-activities", { timeout: 20000 });
   return response.data;
+}
+
+export async function getOutputSummary(): Promise<OutputSummary> {
+  return (await apiClient.get<OutputSummary>("/dashboard/output-summary")).data;
 }
 
 export async function getOcrAnalytics(range?: DashboardDateRange) {

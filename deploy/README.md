@@ -53,7 +53,7 @@ Debian 12 is chosen because its Python is 3.11, the version the project was test
      full_name = "Synthetic Admin"; email = "admin@your.domain.example"; password = "<choose a strong password>"
      employee_id_path = "synthetic"; bootstrap_key = $key } | ConvertTo-Json)
    ```
-6. **Create the staff account**: register it on the website, then sign in as the administrator and approve it under Verification.
+6. **Create the staff account**: fill in the `SMTP_*` lines in `/etc/jurisguard/jurisguard.env` and restart the API, because registration emails a 6-digit code. Then register the account on the website, then sign in as the administrator and approve it under Verification.
 7. **Verify from outside the server** and record the evidence for the document:
 
    ```powershell

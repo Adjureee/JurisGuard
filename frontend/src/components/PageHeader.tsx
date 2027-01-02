@@ -32,7 +32,7 @@ export default function PageHeader({
         </h1>
         {description ? (
           <p
-            className={`max-w-3xl text-sm text-[#6B7280] ${
+            className={`max-w-3xl text-sm text-[#4B5563] ${
               compact ? "mt-1 leading-snug" : "mt-2"
             }`}
           >

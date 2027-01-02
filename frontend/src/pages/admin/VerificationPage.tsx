@@ -238,7 +238,7 @@ export default function VerificationPage() {
 
   return (
     <MainLayout>
-      <div className="flex h-[calc(100vh-110px)] min-w-0 max-w-full flex-col gap-4 overflow-hidden">
+      <div className="flex h-[calc(100vh-110px)] min-h-[38rem] min-w-0 max-w-full flex-col gap-4 overflow-hidden">
         <div className="shrink-0">
           <PageHeader
             eyebrow="Application Review"
@@ -379,7 +379,7 @@ export default function VerificationPage() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-5 py-10 text-center text-[#2B3642]/50"
+                    className="px-5 py-10 text-center text-[#4B5563]"
                   >
                     Loading applications...
                   </td>
@@ -388,7 +388,7 @@ export default function VerificationPage() {
                 <tr>
                   <td
                     colSpan={5}
-                    className="px-5 py-10 text-center text-[#2B3642]/50"
+                    className="px-5 py-10 text-center text-[#4B5563]"
                   >
                     No applications found.
                   </td>
@@ -474,8 +474,8 @@ export default function VerificationPage() {
       </div>
 
       {selectedUser && (
-        <ModalPortal>
-        <div className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <ModalPortal onEscape={() => setSelectedUser(null)}>
+        <div className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Registration request: ${selectedUser.full_name || "Name not provided"}`}>
           <div className="jurisguard-modal-surface max-h-[92vh] w-full max-w-5xl animate-[modalIn_200ms_ease-out] overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
             <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#E5E7EB] bg-[#F8FAFC] px-6 py-4">
               <div>

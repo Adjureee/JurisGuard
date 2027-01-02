@@ -142,6 +142,36 @@ export default function StaffDashboard() {
   const pendingCount = workload?.pending_case_work ?? 0;
   const reportsNeedingCorrection = (submissions ?? []).filter((submission) => CORRECTION_STATUSES.has(submission.status));
 
+  // Returned reports are work waiting on this person, so they move above the calendar when there are any.
+  const returnedReports = (
+      <section className="my-6 min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
+          <h2 className="text-xl font-bold text-white">Reports Returned for Correction</h2>
+          <Link to="/case-submissions" className="inline-flex min-h-6 items-center text-sm font-semibold text-white underline underline-offset-2">Open reports</Link>
+        </div>
+        <div className="p-5">
+          {submissions === null ? (
+            <div className="space-y-3"><SkeletonBlock className="h-14" /><SkeletonBlock className="h-14" /></div>
+          ) : submissionsUnavailable ? (
+            <p className="text-sm text-[#6B7280]">Your submissions are temporarily unavailable. Open Case Submissions to retry.</p>
+          ) : reportsNeedingCorrection.length === 0 ? (
+            <EmptyState message="No reports have been returned for correction." />
+          ) : (
+            <ul className="divide-y divide-[#E5E7EB]">
+              {reportsNeedingCorrection.slice(0, 5).map((submission) => (
+                <li key={submission.submission_id}>
+                  <Link to={`/case-submissions?submission=${encodeURIComponent(submission.submission_id)}`} className="flex min-h-14 items-center justify-between gap-3 py-3 hover:text-[#704389]">
+                    <span className="min-w-0"><span className="block truncate font-semibold">{submission.title}</span><span className="mt-1 block text-sm text-[#6B7280]">{submission.status} · {formatDate(submission.updated_at)}</span></span>
+                    <span className="shrink-0 text-sm font-semibold">Review</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+  );
+
   return (
     <MainLayout>
       <DashboardGreeting
@@ -161,6 +191,8 @@ export default function StaffDashboard() {
           <StaffMetricCard label="OCR Usage" value={workload?.my_ocr_usage ?? 0} detail="Personal document scans" icon={<FileScan className="h-5 w-5" />} tone="bg-[#F5F3FF] text-[#5B21B6]" />
         </div>
       )}
+
+      {reportsNeedingCorrection.length > 0 && returnedReports}
 
       <CalendarReminders />
       <div className="mt-6 grid items-stretch gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
@@ -218,32 +250,7 @@ export default function StaffDashboard() {
         </section>
       </div>
 
-      <section className="mt-6 min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
-          <h2 className="text-xl font-bold text-white">Reports Returned for Correction</h2>
-          <Link to="/case-submissions" className="text-sm font-semibold text-white underline underline-offset-2">Open reports</Link>
-        </div>
-        <div className="p-5">
-          {submissions === null ? (
-            <div className="space-y-3"><SkeletonBlock className="h-14" /><SkeletonBlock className="h-14" /></div>
-          ) : submissionsUnavailable ? (
-            <p className="text-sm text-[#6B7280]">Your submissions are temporarily unavailable. Open Report Management to retry.</p>
-          ) : reportsNeedingCorrection.length === 0 ? (
-            <EmptyState message="No reports have been returned for correction." />
-          ) : (
-            <ul className="divide-y divide-[#E5E7EB]">
-              {reportsNeedingCorrection.slice(0, 5).map((submission) => (
-                <li key={submission.submission_id}>
-                  <Link to={`/case-submissions?submission=${encodeURIComponent(submission.submission_id)}`} className="flex min-h-14 items-center justify-between gap-3 py-3 hover:text-[#704389]">
-                    <span className="min-w-0"><span className="block truncate font-semibold">{submission.title}</span><span className="mt-1 block text-sm text-[#6B7280]">{submission.status} · {formatDate(submission.updated_at)}</span></span>
-                    <span className="shrink-0 text-sm font-semibold">Review</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+      {reportsNeedingCorrection.length === 0 && returnedReports}
       <section className="mt-6 min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.04)]">
         <div className="border-b border-[#E5E7EB] bg-[#604477] px-5 py-4">
           <h2 className="text-xl font-bold text-white">Recent Clients</h2>

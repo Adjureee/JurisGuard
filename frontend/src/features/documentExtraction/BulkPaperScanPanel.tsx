@@ -19,11 +19,13 @@ import {
   cancelBulkScanBatch,
   getBulkScanBatch,
   getPaperDraft,
+  listWaitingBulkBatches,
   retryBulkScanBatch,
   uploadBulkPaper,
   type BulkScanBatch,
   type BulkScanItem,
   type PaperExtraction,
+  type WaitingBulkBatch,
 } from '../../services/paperIntakeService';
 import type { ClientRecord } from '../../types';
 
@@ -100,6 +102,8 @@ export function BulkPaperScanPanel({
   const [activeItemId, setActiveItemId] = useState<number | null>(null);
   const [activeDraft, setActiveDraft] = useState<PaperExtraction | null>(null);
   const [loadingDraft, setLoadingDraft] = useState(false);
+  const [waiting, setWaiting] = useState<WaitingBulkBatch[]>([]);
+  const [waitingError, setWaitingError] = useState('');
 
   const isRunning = batch?.status === 'queued' || batch?.status === 'processing';
 
@@ -108,6 +112,20 @@ export function BulkPaperScanPanel({
   }, [activeDraft, onReviewActiveChange]);
 
   const activeBatchId = batch?.batch_id ?? null;
+
+  useEffect(() => {
+    if (activeBatchId) return;
+    const controller = new AbortController();
+    listWaitingBulkBatches(controller.signal)
+      .then((rows) => {
+        setWaiting(rows);
+        setWaitingError('');
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setWaitingError(errorText(error));
+      });
+    return () => controller.abort();
+  }, [activeBatchId]);
 
   useEffect(() => {
     if (!activeBatchId || !isRunning) return;
@@ -299,6 +317,50 @@ export function BulkPaperScanPanel({
 
         {!batch && (
           <>
+            {waitingError && (
+              <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                Earlier scans could not be listed. {waitingError}
+              </p>
+            )}
+            {waiting.length > 0 && (
+              <section aria-labelledby="waiting-scans" className="rounded-xl border border-slate-200 bg-white">
+                <div className="border-b border-slate-200 px-4 py-3">
+                  <h3 id="waiting-scans" className="text-sm font-semibold text-slate-900">Scanned earlier, waiting for you</h3>
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    Scan at the receiving area, then open the batch here to review it on any computer with the same account.
+                  </p>
+                </div>
+                <ul className="divide-y divide-slate-200">
+                  {waiting.map((row) => {
+                    const ready = row.items.filter((item) => item.status === 'completed' && !item.reviewed).length;
+                    const scanning = row.queued_files + row.processing_files;
+                    return (
+                      <li key={row.batch_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium text-slate-900">
+                            {row.created_at ? new Date(row.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Earlier batch'}
+                            {row.scanned_by && ` · ${row.scanned_by}`}
+                          </p>
+                          <p className="mt-0.5 text-xs text-slate-600">
+                            {ready} ready to review
+                            {scanning > 0 && ` · ${scanning} still scanning`}
+                            {row.failed_files > 0 && ` · ${row.failed_files} failed`}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setBatch(row)}
+                          aria-label={`Open batch scanned ${row.created_at ? new Date(row.created_at).toLocaleString('en-US') : 'earlier'}`}
+                          className="min-h-11 rounded-lg border border-[#704389]/40 bg-white px-3.5 text-sm font-semibold text-[#704389] hover:bg-[#FAF7FC]"
+                        >
+                          Open
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
             <button
               type="button"
               disabled={submitting}
@@ -318,6 +380,13 @@ export function BulkPaperScanPanel({
                 </span>
               </span>
             </button>
+            <p className="text-sm text-slate-600">
+              Clearer handwriting scans better.{' '}
+              <a href="/writing-guide.html" target="_blank" rel="noreferrer" className="font-semibold text-[#704389] underline hover:text-[#542F69]">
+                Print the “bold capital letters” slips
+              </a>{' '}
+              and attach one to each form.
+            </p>
             <input
               ref={inputRef}
               type="file"
@@ -479,7 +548,7 @@ export function BulkPaperScanPanel({
 
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-[#F8FAFC] px-5 py-3">
         <div>
-          {batch && !isRunning && (
+          {batch && (
             <button
               type="button"
               onClick={() => {
@@ -489,7 +558,7 @@ export function BulkPaperScanPanel({
               }}
               className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Start another batch
+              {isRunning ? 'Scan another batch now' : 'Start another batch'}
             </button>
           )}
         </div>

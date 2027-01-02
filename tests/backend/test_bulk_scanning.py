@@ -19,7 +19,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import models
-from bulk_scan_queue import process_bulk_batch
+from bulk_scan_queue import fail_interrupted_batches, process_bulk_batch
 from extraction_runtime import ExtractionBusy, ExtractionTimeout
 from paper_checkboxes import unknown_boxes
 from paper_intake import APPLICANT, extract_paper_intake
@@ -144,6 +144,60 @@ class BulkScanningTests(unittest.TestCase):
         res["extraction_mode"] = "OFFLINE_PAPER_INTAKE"
         res["checkbox_states"] = unknown_boxes()
         return res
+
+    def _upload(self, *names):
+        resp = self.client.post(
+            "/api/pao-intakes/bulk-upload",
+            files=[("files", (name, _png_bytes(), "image/png")) for name in names],
+        )
+        self.assertEqual(resp.status_code, 202, resp.text)
+        return resp.json()["batch_id"]
+
+    def _waiting(self):
+        resp = self.client.get("/api/pao-intakes/bulk-batches")
+        self.assertEqual(resp.status_code, 200, resp.text)
+        return resp.json()
+
+    def test_earlier_scans_wait_for_their_owner_until_reviewed(self):
+        batch_id = self._upload("sheet1.png")
+        kwargs = self.dispatched_batches[0][1]
+        process_bulk_batch(batch_id, **kwargs)
+
+        waiting = self._waiting()
+        self.assertEqual([row["batch_id"] for row in waiting], [batch_id])
+        self.assertEqual(waiting[0]["scanned_by"], "Synthetic Staff")
+        item = waiting[0]["items"][0]
+        self.assertEqual(self.client.get(f"/api/pao-intakes/drafts/{item['draft_id']}").status_code, 200)
+
+        self.active_user = SimpleNamespace(user_id=8, role=SimpleNamespace(role_name="staff"))
+        self.assertEqual(self._waiting(), [])
+        self.active_user = SimpleNamespace(user_id=8, role=SimpleNamespace(role_name="admin"))
+        self.assertEqual(len(self._waiting()), 1)
+
+        with self.SessionLocal() as db:
+            db.add(models.Client(client_id=50, name="SYNTHETIC CLIENT"))
+            db.add(models.ReviewedPaperIntake(
+                client_id=50, document_id=item["document_id"], reviewed_by=7, sections={}, unreadable_fields=[],
+            ))
+            db.commit()
+        self.assertEqual(self._waiting(), [])
+
+    def test_sheets_cut_off_by_a_restart_can_be_retried(self):
+        batch_id = self._upload("sheet1.png", "sheet2.png")
+        with self.SessionLocal() as db:
+            db.get(models.BulkScanBatch, batch_id).status = "processing"
+            db.query(models.BulkScanItem).filter_by(batch_id=batch_id, position=0).one().status = "processing"
+            db.commit()
+
+        self.assertEqual(fail_interrupted_batches(self.SessionLocal), 2)
+        self.assertEqual(fail_interrupted_batches(self.SessionLocal), 0)
+        batch = self._waiting()[0]
+        self.assertEqual((batch["status"], batch["failed_files"]), ("completed_with_errors", 2))
+
+        retried = self.client.post(f"/api/pao-intakes/bulk-batches/{batch_id}/retry-failed").json()
+        self.assertEqual(retried["queued_files"], 2)
+        process_bulk_batch(batch_id, **self.dispatched_batches[-1][1])
+        self.assertEqual(self.client.get(f"/api/pao-intakes/bulk-batches/{batch_id}").json()["completed_files"], 2)
 
     def test_bulk_upload_processes_valid_files_and_isolates_invalid_and_failing_items(self):
         calls = []

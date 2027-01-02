@@ -86,6 +86,8 @@ export type BulkScanBatch = {
   items: BulkScanItem[];
 };
 
+export type WaitingBulkBatch = BulkScanBatch & { scanned_by: string };
+
 export async function uploadBulkPaper(files: File[], signal?: AbortSignal): Promise<BulkScanBatch> {
   const form = new FormData();
   for (const file of files) {
@@ -96,6 +98,11 @@ export async function uploadBulkPaper(files: File[], signal?: AbortSignal): Prom
 
 export async function getBulkScanBatch(batchId: string, signal?: AbortSignal): Promise<BulkScanBatch> {
   return (await apiClient.get<BulkScanBatch>(`/pao-intakes/bulk-batches/${batchId}`, { signal })).data;
+}
+
+/** Batches scanned earlier that still have sheets to scan or review. */
+export async function listWaitingBulkBatches(signal?: AbortSignal): Promise<WaitingBulkBatch[]> {
+  return (await apiClient.get<WaitingBulkBatch[]>('/pao-intakes/bulk-batches', { signal })).data;
 }
 
 export async function cancelBulkScanBatch(batchId: string): Promise<BulkScanBatch> {

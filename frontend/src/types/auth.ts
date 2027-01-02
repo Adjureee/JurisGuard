@@ -25,10 +25,16 @@ export interface RegisterPayload {
   email: string;
   password: string;
   employee_id_path: string;
+  email_code?: string;
 }
 
 export interface RegisterResponse {
   message: string;
+}
+
+export interface RegistrationCodeResponse {
+  message: string;
+  code_required: boolean;
 }
 
 export interface LoginPayload {

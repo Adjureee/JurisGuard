@@ -35,6 +35,8 @@ SECRET_KEY=<private random value of at least 32 characters>
 VITE_API_BASE_URL=http://localhost:8000/api
 ```
 
+New staff must enter a 6-digit code sent to their email when they register. Fill in the `SMTP_*` settings from `.env.example` (for Gmail, use an app password). Registration stays closed until they are set. An office with no outgoing email can set `REQUIRE_EMAIL_VERIFICATION=false`. The first administrator uses `ADMIN_BOOTSTRAP_KEY` and needs no code.
+
 There are additional optional settings used by the OCR and services (PaddleOCR, Mistral keys, etc.). Check the existing `.env` in this workspace for full examples.
 
 ## Backend — run locally

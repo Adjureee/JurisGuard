@@ -380,7 +380,7 @@ export default function CaseImportModal({ caseType, existingClients, onClose, on
   };
 
   return (
-    <ModalPortal>
+    <ModalPortal onEscape={() => void handleClose()}>
       <div className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="case-import-title">
         <div className="jurisguard-modal-surface flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
           <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[#E5E7EB] bg-[#604477] px-5 py-4 text-white sm:px-6">

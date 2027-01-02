@@ -55,6 +55,12 @@ body {
 .loading-state__spinner { width:28px;height:28px;border:3px solid #e7d7ee;border-top-color:#704389;border-radius:50%;animation:loadingSpin 800ms linear infinite; }
 .loading-state__track { display:block;width:min(180px,55vw);height:3px;overflow:hidden;border-radius:999px;background:#e7d7ee; }
 .loading-state__bar { display:block;width:38%;height:100%;border-radius:inherit;background:#704389;animation:loadingSweep 1.15s ease-in-out infinite; }
+/* Mouse on a desktop: fit more records on screen. Touch and small screens keep 44px controls. */
+@media (min-width:1024px) and (pointer:fine) {
+  .app-shell main .records-workspace :is(button,select,input:not([type=checkbox]):not([type=radio]):not([type=range])) { min-height:36px; }
+  .app-shell main table td :is(button,select,input:not([type=checkbox]):not([type=radio]):not([type=range])) { min-height:32px; }
+  .app-shell main .records-workspace .records-table td:not([colspan]) { padding-top:6px;padding-bottom:6px; }
+}
 @media (max-width:1100px) { .records-workspace .records-toolbar { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:767px) {
   .records-workspace { height:auto;min-height:0;overflow:visible; }

@@ -382,6 +382,26 @@ function UpdateClientInfoModal({
   );
 }
 
+/** Closes at once when nothing changed; asks first when it did. */
+function useGuardedClose(values: unknown, onClose: () => void) {
+  const confirm = useConfirmation();
+  const current = JSON.stringify(values);
+  const [initial] = useState(current);
+  return async () => {
+    if (
+      current !== initial &&
+      !(await confirm({
+        title: "Discard changes?",
+        message: "These changes have not been saved. Closing will discard them.",
+        confirmLabel: "Discard changes",
+      }))
+    ) {
+      return;
+    }
+    onClose();
+  };
+}
+
 function LegacyUpdateClientInfoModal({
   client,
   onClose,
@@ -395,6 +415,7 @@ function LegacyUpdateClientInfoModal({
     toClientFormValues(client),
   );
   const [saving, setSaving] = useState(false);
+  const close = useGuardedClose(values, onClose);
 
   const updateClient = (
     field: keyof ClientFormValues["client"],
@@ -450,11 +471,12 @@ function LegacyUpdateClientInfoModal({
   };
 
   return (
-    <ModalPortal>
+    <ModalPortal onEscape={() => void close()}>
       <div
         className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
+        aria-label="Update Client Info"
       >
         <div className="jurisguard-modal-surface max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
@@ -463,7 +485,7 @@ function LegacyUpdateClientInfoModal({
             </h3>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md px-3 py-1.5 text-sm font-semibold text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Close
@@ -611,7 +633,7 @@ function LegacyUpdateClientInfoModal({
           <div className="flex justify-end gap-2 border-t border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Cancel
@@ -644,6 +666,7 @@ function UpdateCaseModal({
     toCaseFormValues(record),
   );
   const [saving, setSaving] = useState(false);
+  const close = useGuardedClose(values, onClose);
   const filteredBarangays =
     values.cases.location_type === "Urban"
       ? urbanBarangays
@@ -715,18 +738,19 @@ function UpdateCaseModal({
   };
 
   return (
-    <ModalPortal>
+    <ModalPortal onEscape={() => void close()}>
       <div
         className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
+        aria-label="Update Case"
       >
         <div className="jurisguard-modal-surface max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
             <h3 className="text-base font-bold text-[#2B3642]">Update Case</h3>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md px-3 py-1.5 text-sm font-semibold text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Close
@@ -923,7 +947,7 @@ function UpdateCaseModal({
           <div className="flex justify-end gap-2 border-t border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Cancel
@@ -962,6 +986,7 @@ function TerminationModal({
     supporting_document_path: "",
   });
   const [saving, setSaving] = useState(false);
+  const close = useGuardedClose(values, onClose);
 
   const submit = async () => {
     if (!values.termination_reason.trim()) {
@@ -994,11 +1019,12 @@ function TerminationModal({
   };
 
   return (
-    <ModalPortal>
+    <ModalPortal onEscape={() => void close()}>
       <div
         className="jurisguard-modal-overlay bg-black/75 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
+        aria-label="Terminate Case"
       >
         <div className="jurisguard-modal-surface w-full max-w-2xl overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
@@ -1007,7 +1033,7 @@ function TerminationModal({
             </h3>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md px-3 py-1.5 text-sm font-semibold text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Close
@@ -1068,7 +1094,7 @@ function TerminationModal({
           <div className="flex justify-end gap-2 border-t border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Cancel
@@ -1115,6 +1141,7 @@ function AttachClientModal({
   const [applicantRole, setApplicantRole] = useState("Accused");
   const [applicantRoleOther, setApplicantRoleOther] = useState("");
   const [saving, setSaving] = useState(false);
+  const close = useGuardedClose({ clientId, applicantRole, applicantRoleOther }, onClose);
 
   const submit = async () => {
     if (!clientId) {
@@ -1144,11 +1171,12 @@ function AttachClientModal({
   };
 
   return (
-    <ModalPortal>
+    <ModalPortal onEscape={() => void close()}>
       <div
         className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
+        aria-label="Attach Client / Party"
       >
         <div className="jurisguard-modal-surface w-full max-w-xl overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
@@ -1157,7 +1185,7 @@ function AttachClientModal({
             </h3>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md px-3 py-1.5 text-sm font-semibold text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Close
@@ -1221,7 +1249,7 @@ function AttachClientModal({
           <div className="flex justify-end gap-2 border-t border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => void close()}
               className="rounded-md border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#4B5563] hover:bg-[#F8FAFC]"
             >
               Cancel
@@ -1300,11 +1328,12 @@ export function ClientRecordModal({
   };
 
   return (
-    <ModalPortal>
+    <ModalPortal onEscape={onClose}>
       <div
         className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm transition-opacity duration-200"
         role="dialog"
         aria-modal="true"
+        aria-labelledby="client-record-title"
       >
         <div className="jurisguard-modal-surface max-h-[92vh] w-full max-w-5xl animate-[modalIn_200ms_ease-out] overflow-hidden rounded-2xl border border-[#CBD5E1] bg-[#F9FAFB] shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E5E7EB] bg-white px-6 py-5">
@@ -1312,7 +1341,7 @@ export function ClientRecordModal({
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#704389]">
                 {caseType} Cases
               </p>
-              <h2 className="mt-1 break-words text-2xl font-bold text-[#111827]">
+              <h2 id="client-record-title" className="mt-1 break-words text-2xl font-bold text-[#111827]">
                 {mode === "view"
                   ? showCombinedParticipantTitle && titleNames.length
                     ? titleNames.map((name) => (

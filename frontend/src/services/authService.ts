@@ -5,6 +5,7 @@ import type {
   LoginPayload,
   RegisterPayload,
   RegisterResponse,
+  RegistrationCodeResponse,
   TokenResponse,
 } from "../types/auth";
 
@@ -56,6 +57,15 @@ export async function register(payload: RegisterPayload): Promise<RegisterRespon
     return response.data;
   } catch (error) {
     throw new Error(getErrorMessage(error, "Registration failed"));
+  }
+}
+
+export async function requestRegistrationCode(email: string): Promise<RegistrationCodeResponse> {
+  try {
+    const response = await apiClient.post<RegistrationCodeResponse>("/auth/register/email-code", { email });
+    return response.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Unable to send the verification code"));
   }
 }
 

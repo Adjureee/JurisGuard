@@ -1,0 +1,5 @@
+ts	id	event	commit	hash	note	result
+2027-01-02T12:09:59Z	email-code-required	add	bdc7190	d36fb8a904232b6e	No staff account is created or resubmitted without the unexpired, unused code sent to that one address; five wrong tries cancel it	unchecked
+2027-01-02T12:10:00Z	email-code-required	run	bdc7190	d36fb8a904232b6e	exit 0, 3 s	holds
+2027-01-02T12:10:45Z	email-code-required	run	bdc7190	d36fb8a904232b6e	exit 0, 3.5 s	holds
+2027-01-02T12:15:07Z	email-code-required	run	bdc7190	d36fb8a904232b6e	exit 0, 3.1 s	holds

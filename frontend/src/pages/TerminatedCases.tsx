@@ -92,9 +92,12 @@ function SortHeader({
       className="inline-flex items-center gap-1 font-semibold leading-none text-[#4B5563] hover:text-[#2B3642]"
     >
       {label}
-      <span className="text-[10px] leading-none">
-        {sortBy === column ? (sortDirection === "asc" ? "UP" : "DOWN") : ""}
-      </span>
+      {sortBy === column && (
+        <>
+          <span aria-hidden="true" className="text-xs leading-none">{sortDirection === "asc" ? "▲" : "▼"}</span>
+          <span className="sr-only">{sortDirection === "asc" ? "sorted ascending" : "sorted descending"}</span>
+        </>
+      )}
     </button>
   );
 }
@@ -105,6 +108,9 @@ export default function TerminatedCasesPage() {
   const [cases, setCases] = useState<CriminalCaseRecord[]>([]);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [search, setSearch] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [resolutionFilter, setResolutionFilter] = useState("all");
   const [dateFilter, setDateFilter] = useState<DateFilterValue>("all");
   const [selectedRecord, setSelectedRecord] =
@@ -115,6 +121,8 @@ export default function TerminatedCasesPage() {
   useEffect(() => {
     let cancelled = false;
     async function loadRecords() {
+      setIsLoading(true);
+      setLoadError("");
       try {
         const [clientRows, caseRows] = await Promise.all([
           listClientRecords(),
@@ -132,18 +140,18 @@ export default function TerminatedCasesPage() {
         }
       } catch (error) {
         if (!cancelled)
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : "Unable to load terminated cases",
+          setLoadError(
+            error instanceof Error ? error.message : "Check the connection.",
           );
+      } finally {
+        if (!cancelled) setIsLoading(false);
       }
     }
     void loadRecords();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   const clientById = useMemo(
     () => new Map(clients.map((client) => [client.client_id, client])),
@@ -261,12 +269,12 @@ export default function TerminatedCasesPage() {
 
 return (
     <MainLayout>
-      <div className="flex h-[calc(100vh-110px)] min-w-0 max-w-full flex-col gap-4 overflow-hidden">
+      <div className="flex h-[calc(100vh-110px)] min-h-[38rem] min-w-0 max-w-full flex-col gap-4 overflow-hidden">
         <div className="shrink-0">
           <PageHeader
             eyebrow="Case Archive"
             title="Terminated Cases"
-            description="Review closed criminal case records, termination reasons, and archive details."
+            description="Review closed criminal and civil cases, termination reasons, and archive details."
             compact
           />
         </div>
@@ -382,9 +390,14 @@ return (
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-5 py-10 text-center text-[#2B3642]/50"
+                    className="px-5 py-10 text-center text-[#4B5563]"
                   >
-                    No terminated cases found.
+                    {isLoading ? "Loading terminated cases…" : loadError ? <div role="alert">
+                            <p className="font-semibold text-[#9F1239]">Unable to load terminated cases.</p>
+                            <p className="mt-1 text-sm text-[#4B5563]">Your search and filters are kept. Check the connection, then retry.</p>
+                            <p className="mt-1 text-xs text-[#4B5563]">Details: {loadError}</p>
+                            <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="mt-3 rounded-lg bg-[#704389] px-4 py-2 text-sm font-semibold text-white hover:bg-[#5F3675]">Retry</button>
+                          </div> : "No terminated cases found."}
                   </td>
                 </tr>
               ) : (
@@ -435,8 +448,8 @@ return (
 
       {/* Modal logic remains completely untouched */}
       {selectedRecord && (
-        <ModalPortal>
-        <div className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <ModalPortal onEscape={() => setSelectedRecord(null)}>
+        <div className="jurisguard-modal-overlay bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Terminated Case Details">
           <div className="jurisguard-modal-surface max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl border border-[#CBD5E1] bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F8FAFC] px-5 py-4">
               <h2 className="text-base font-bold text-[#2B3642]">

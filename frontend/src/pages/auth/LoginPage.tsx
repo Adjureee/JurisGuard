@@ -144,7 +144,7 @@ export default function LoginPage() {
                 />
               </label>
 
-              <label className="flex items-center gap-2 text-sm font-medium text-[#111827]">
+              <label className="flex min-h-6 items-center gap-2 text-sm font-medium text-[#111827]">
                 <input
                   type="checkbox"
                   checked={showPassword}
@@ -218,7 +218,7 @@ export default function LoginPage() {
               </AnimatePresence>
 
               {error && (
-                <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+                <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
                   {error}
                 </div>
               )}

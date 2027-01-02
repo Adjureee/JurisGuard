@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { ClientRecord } from '../../types';
 import type { ClientFormValues } from '../criminalCases/schemas';
 import {
@@ -173,8 +174,8 @@ export function ManualClientCreation({ onSaved, onDirtyChange, onReviewChange, o
 
   function reviewClient() {
     const nextErrors = validate();
-    setErrors(nextErrors);
-    setError('');
+    // Render the errors first, so the first invalid field can be found and focused.
+    flushSync(() => { setErrors(nextErrors); setError(''); });
     if (Object.keys(nextErrors).length) {
       formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       return;
@@ -264,7 +265,7 @@ export function ManualClientCreation({ onSaved, onDirtyChange, onReviewChange, o
 
   return <div ref={formRef} className="flex min-h-full flex-col">
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-      <p className="text-sm leading-6 text-slate-600">Create a client without uploading a document. Enter known information and leave unknown details empty. This does not perform OCR or create a paper-intake verification.</p>
+      <p className="text-sm leading-6 text-slate-600">Create a client without uploading a document. Fields marked * are required. This does not perform OCR or create a paper-intake verification.</p>
       {error && <p role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
 
       {!review ? <div className="space-y-5">
@@ -283,9 +284,9 @@ export function ManualClientCreation({ onSaved, onDirtyChange, onReviewChange, o
           {textField('individual_monthly_income', 'Individual monthly income', { required: true, numeric: 'income' })}
           <div className="sm:col-span-2"><h4 className="border-t border-slate-200 pt-4 font-semibold text-[#1F2937]">Spouse information</h4></div>
           <label className={labelClass} htmlFor="manual-spouse">Spouse{!spouseNone && <span aria-hidden="true"> *</span>}
-            <input id="manual-spouse" className={inputClass} value={fields.spouse} disabled={spouseNone || saving} aria-invalid={!!errors.spouse}
+            <input id="manual-spouse" className={inputClass} value={fields.spouse} disabled={spouseNone || saving} aria-invalid={!!errors.spouse} aria-describedby={errors.spouse ? 'manual-spouse-error' : undefined}
               onChange={event => updateField('spouse', event.target.value)} />
-            {errors.spouse && <span role="alert" className="mt-1 block text-xs text-rose-700">{errors.spouse}</span>}
+            {errors.spouse && <span id="manual-spouse-error" role="alert" className="mt-1 block text-xs text-rose-700">{errors.spouse}</span>}
           </label>
           <label className="flex min-h-11 items-center gap-2 self-end rounded-md border border-slate-200 px-3 py-2 text-sm font-medium text-[#4B5563]">
             <input type="checkbox" checked={spouseNone} disabled={fields.civil_status === 'Single' || saving}
@@ -293,14 +294,14 @@ export function ManualClientCreation({ onSaved, onDirtyChange, onReviewChange, o
               className="h-4 w-4 accent-[#704389]" />None
           </label>
           <label className={labelClass} htmlFor="manual-address_of_spouse">Spouse address{!spouseNone && <span aria-hidden="true"> *</span>}
-            <input id="manual-address_of_spouse" className={inputClass} value={fields.address_of_spouse} disabled={spouseNone || saving} aria-invalid={!!errors.address_of_spouse}
+            <input id="manual-address_of_spouse" className={inputClass} value={fields.address_of_spouse} disabled={spouseNone || saving} aria-invalid={!!errors.address_of_spouse} aria-describedby={errors.address_of_spouse ? 'manual-address_of_spouse-error' : undefined}
               onChange={event => updateField('address_of_spouse', event.target.value)} />
-            {errors.address_of_spouse && <span role="alert" className="mt-1 block text-xs text-rose-700">{errors.address_of_spouse}</span>}
+            {errors.address_of_spouse && <span id="manual-address_of_spouse-error" role="alert" className="mt-1 block text-xs text-rose-700">{errors.address_of_spouse}</span>}
           </label>
           <label className={labelClass} htmlFor="manual-contact_no_of_spouse">Spouse contact number{!spouseNone && <span aria-hidden="true"> *</span>}
-            <input id="manual-contact_no_of_spouse" className={inputClass} value={fields.contact_no_of_spouse} disabled={spouseNone || saving} inputMode="numeric" maxLength={11} aria-invalid={!!errors.contact_no_of_spouse}
+            <input id="manual-contact_no_of_spouse" className={inputClass} value={fields.contact_no_of_spouse} disabled={spouseNone || saving} inputMode="numeric" maxLength={11} aria-invalid={!!errors.contact_no_of_spouse} aria-describedby={errors.contact_no_of_spouse ? 'manual-contact_no_of_spouse-error' : undefined}
               onChange={event => { const value = event.target.value; if (/\D/.test(value)) { setErrors(current => ({ ...current, contact_no_of_spouse: 'Use digits only.' })); return; } updateField('contact_no_of_spouse', value.slice(0, 11)); }} />
-            {errors.contact_no_of_spouse && <span role="alert" className="mt-1 block text-xs text-rose-700">{errors.contact_no_of_spouse}</span>}
+            {errors.contact_no_of_spouse && <span id="manual-contact_no_of_spouse-error" role="alert" className="mt-1 block text-xs text-rose-700">{errors.contact_no_of_spouse}</span>}
           </label>
         </Section>
 
