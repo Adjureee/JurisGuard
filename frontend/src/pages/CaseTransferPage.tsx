@@ -38,6 +38,7 @@ export default function CaseTransferPage() {
   const confirm = useConfirmation();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedReportId = searchParams.get("report");
+  const requestedSourceId = searchParams.get("from");
   const [reports, setReports] = useState<CaseTransfer[]>([]);
   const [attorneys, setAttorneys] = useState<TransferAttorney[]>([]);
   const [selected, setSelected] = useState<CaseTransfer | null>(null);
@@ -126,6 +127,17 @@ export default function CaseTransferPage() {
 
   const openCreate = () => { setSelected(null); setEditingReportId(null); setEditingEntryIndex(null); setSelectedIds([]); setEntries([]); setRecipient(""); setSourceAttorney(user?.role === "admin" ? "" : String(user?.user_id || "")); setSearch({ Criminal: "", Civil: "" }); setTitle("Transfer of Cases"); setReportDate(new Date().toISOString().slice(0, 10)); setModal("create"); };
   const openEdit = (report: CaseTransfer) => { setEditingReportId(report.report_id); setSelectedIds(report.items.map((item) => item.case_id)); setEntries(report.administrative_entries); setRecipient(String(report.to_user_id)); setSourceAttorney(String(report.from_user_id)); setSearch({ Criminal: "", Civil: "" }); setCases({ Criminal: [], Civil: [] }); setCasesLoading({ Criminal: false, Civil: false }); setCasesError({ Criminal: null, Civil: null }); setTitle(report.title); setReportDate(report.report_date.slice(0, 10)); setModal("create"); };
+  // The account page links here to move the cases of a suspended person.
+  useEffect(() => {
+    if (!requestedSourceId || user?.role !== "admin") return;
+    const timer = window.setTimeout(() => {
+      openCreate();
+      setSourceAttorney(requestedSourceId);
+      setSearchParams((params) => { params.delete("from"); return params; }, { replace: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- openCreate only resets this form
+  }, [requestedSourceId, setSearchParams, user?.role]);
   const closeDraft = async () => {
     const hasChanges = Boolean(editingReportId || selectedIds.length || entries.length || recipient || title !== "Transfer of Cases" || reportDate !== new Date().toISOString().slice(0, 10) || (user?.role === "admin" && sourceAttorney));
     if (hasChanges) {
@@ -242,6 +254,8 @@ export default function CaseTransferPage() {
 
   const selectedCounts = useMemo(() => ({ Criminal: selectedIds.filter((id) => cases.Criminal.some((item) => item.case_id === id)).length, Civil: selectedIds.filter((id) => cases.Civil.some((item) => item.case_id === id)).length }), [cases, selectedIds]);
   const editable = selected?.status === "Draft" || selected?.status === "Returned for Correction";
+  // An administrator stands in for a sender whose account is suspended.
+  const canSend = Boolean(selected && editable && (selected.from_user_id === user?.user_id || (user?.role === "admin" && selected.from_user_suspended)));
   const canReceive = Boolean(selected && selected.to_user_id === user?.user_id && selected.status === "Pending Receipt");
 
   return <MainLayout><div className="case-transfer-page mx-auto max-w-[1500px] space-y-4">
@@ -289,13 +303,13 @@ export default function CaseTransferPage() {
                 setRecipient((current) => Number(current) === Number(nextSource) ? "" : current);
               }} className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] px-3 font-normal">
                 <option value="">Select transferring attorney</option>
-                {attorneys.map((person) => <option key={person.user_id} value={person.user_id}>{person.full_name}</option>)}
+                {attorneys.map((person) => <option key={person.user_id} value={person.user_id}>{person.full_name}{person.suspended ? " (suspended)" : ""}</option>)}
               </select> : <div className="mt-1 flex h-10 items-center rounded-md border border-[#D1D5DB] bg-[#F8FAFC] px-3 font-normal text-[#374151]">{user?.full_name || "Current attorney"}</div>}
             </label>
             <label className="text-sm font-semibold">To
               <select value={recipient} onChange={(event) => setRecipient(event.target.value)} className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] px-3 font-normal">
                 <option value="">Select receiving attorney</option>
-                {attorneys.filter((person) => person.user_id !== sourceUserId).map((person) => <option key={person.user_id} value={person.user_id}>{person.full_name}</option>)}
+                {attorneys.filter((person) => person.user_id !== sourceUserId && !person.suspended).map((person) => <option key={person.user_id} value={person.user_id}>{person.full_name}</option>)}
               </select>
             </label>
           </div>
@@ -352,7 +366,7 @@ export default function CaseTransferPage() {
           </div>
           <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[#E5E7EB] bg-white px-4 py-3 sm:px-6">
             {user?.role === "admin" && <button type="button" onClick={downloadExcel} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-[#334155] transition hover:bg-[#F8FAFC]">Download Excel report</button>}
-            {editable && selected.from_user_id === user?.user_id && <><button type="button" onClick={() => openEdit(selected)} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-[#334155] transition hover:bg-[#F8FAFC]">Edit report</button><button type="button" disabled={busy} onClick={() => void submit()} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#704389] px-4 text-sm font-semibold text-white transition hover:bg-[#5F3675]">Submit report</button></>}
+            {canSend && <><button type="button" onClick={() => openEdit(selected)} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-4 text-sm font-semibold text-[#334155] transition hover:bg-[#F8FAFC]">Edit report</button><button type="button" disabled={busy} onClick={() => void submit()} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#704389] px-4 text-sm font-semibold text-white transition hover:bg-[#5F3675]">Submit report</button></>}
             {canReceive && <><button type="button" onClick={() => setModal("return")} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-800 transition hover:bg-amber-50">Return for correction</button><button type="button" disabled={busy} onClick={() => void confirmAction()} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white transition hover:bg-emerald-800">Confirm receipt</button></>}
           </div>
         </div>

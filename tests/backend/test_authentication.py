@@ -26,10 +26,10 @@ from auth_limits import AttemptLimiter
 def auth_namespace():
     names = {'hash_password', 'verify_password', 'generate_mfa_secret', '_mfa_secret_bytes',
              'generate_totp', 'verify_totp', 'mfa_otpauth_uri', 'create_mfa_trusted_device_token',
-             'verify_mfa_trusted_device_token', 'b64url', 'b64url_decode', 'create_access_token',
+             'verify_mfa_trusted_device_token', 'b64url', 'b64url_decode', 'password_fingerprint', 'create_access_token',
              'read_access_token', 'current_user', 'setup_mfa', 'enable_mfa', 'disable_mfa', 'login',
-             'logout_access_token', 'is_admin_role', 'admin_user'}
-    handlers = {'current_user', 'setup_mfa', 'enable_mfa', 'disable_mfa', 'login', 'logout_access_token', 'admin_user'}
+             'change_password', 'logout_access_token', 'is_admin_role', 'admin_user'}
+    handlers = {'current_user', 'setup_mfa', 'enable_mfa', 'disable_mfa', 'login', 'change_password', 'logout_access_token', 'admin_user'}
     tree = ast.parse((Path(__file__).resolve().parents[2]/'backend/main.py').read_text(encoding='utf-8'))
     functions = []
     for node in tree.body:
@@ -146,6 +146,7 @@ class AuthenticationTests(unittest.TestCase):
         self.db = Mock()
         self.user = SimpleNamespace(user_id=9, email='synthetic@example.test', username='synthetic',
                                     mfa_secret=None, mfa_enabled=False, is_active=True,
+                                    must_change_password=False,
                                     approval_status='approved', role=None)
         self.user.password_hash = self.auth['hash_password']('synthetic-password')
         self.db.query.return_value.filter.return_value.first.return_value = self.user
@@ -232,6 +233,70 @@ class AuthenticationTests(unittest.TestCase):
         trusted = self.auth['create_mfa_trusted_device_token'](self.user)
         self.user.user_id = 10
         self.assertFalse(self.auth['verify_mfa_trusted_device_token'](self.user, trusted))
+
+    def change(self, token, current, new):
+        return self.auth['change_password'](
+            SimpleNamespace(current_password=current, new_password=new), None, token, self.user, self.db)
+
+    def request(self, method, path):
+        return SimpleNamespace(method=method, url=SimpleNamespace(path=path))
+
+    def test_changing_the_password_ends_every_earlier_session(self):
+        self.db.get.side_effect = lambda model, key: None if model is models.RevokedAccessToken else self.user
+        earlier, current = self.login()['access_token'], self.login()['access_token']
+        fresh = self.change(current, 'synthetic-password', 'another-synthetic-one')['access_token']
+        for token in (earlier, current, self.auth['create_access_token'](9)):
+            with self.assertRaises(HTTPException) as ended:
+                self.auth['current_user'](token, self.db)
+            self.assertEqual(ended.exception.status_code, 401)
+        self.assertIs(self.auth['current_user'](fresh, self.db), self.user)
+        with self.assertRaises(HTTPException):
+            self.login()
+        self.assertTrue(self.login(password='another-synthetic-one'))
+
+    def test_temporary_password_opens_only_the_password_step(self):
+        self.db.get.side_effect = lambda model, key: None if model is models.RevokedAccessToken else self.user
+        self.user.must_change_password = True
+        token = self.login()['access_token']
+        for request in (None, self.request('GET', '/api/cases/'), self.request('POST', '/api/auth/me/mfa/setup')):
+            with self.assertRaises(HTTPException) as refused:
+                self.auth['current_user'](token, self.db, request)
+            self.assertEqual(refused.exception.status_code, 403)
+        for request in (self.request('GET', '/api/auth/me'), self.request('POST', '/api/auth/me/password')):
+            self.assertIs(self.auth['current_user'](token, self.db, request), self.user)
+        fresh = self.change(token, 'synthetic-password', 'another-synthetic-one')['access_token']
+        self.assertFalse(self.user.must_change_password)
+        self.assertIs(self.auth['current_user'](fresh, self.db, self.request('GET', '/api/cases/')), self.user)
+
+    def test_password_change_refuses_wrong_or_repeated_passwords_and_limits_guesses(self):
+        token, stored = self.login()['access_token'], self.user.password_hash
+        for current, new, status in (('wrong-one', 'another-synthetic-one', 400),
+                                     ('synthetic-password', 'synthetic-password', 422)):
+            with self.assertRaises(HTTPException) as refused:
+                self.change(token, current, new)
+            self.assertEqual(refused.exception.status_code, status)
+        self.assertEqual(self.user.password_hash, stored)
+        self.auth['auth_attempts'] = AttemptLimiter(attempts=1)
+        with self.assertRaises(HTTPException):
+            self.change(token, 'wrong-one', 'another-synthetic-one')
+        with self.assertRaises(HTTPException) as limited:
+            self.change(token, 'synthetic-password', 'another-synthetic-one')
+        self.assertEqual(limited.exception.status_code, 429)
+
+    def test_password_change_keeps_the_authenticator_step_it_was_opened_with(self):
+        self.auth['REQUIRE_MFA'] = True
+        self.db.get.side_effect = lambda model, key: None if model is models.RevokedAccessToken else self.user
+        self.user.mfa_secret, self.user.mfa_enabled = self.auth['generate_mfa_secret'](), True
+        token = self.login(self.auth['generate_totp'](self.user.mfa_secret))['access_token']
+        fresh = self.change(token, 'synthetic-password', 'another-synthetic-one')['access_token']
+        self.assertIs(self.auth['current_user'](fresh, self.db), self.user)
+
+    def test_suspended_account_is_told_why_only_after_the_right_password(self):
+        self.user.approval_status = 'suspended'
+        for password, words in (('synthetic-password', 'suspended'), ('incorrect', 'Could not validate')):
+            with self.assertRaises(HTTPException) as refused:
+                self.login(password=password)
+            self.assertIn(words, refused.exception.detail)
 
     def test_revoked_disabled_pending_and_nonadmin_access(self):
         token = self.auth['create_access_token'](9)

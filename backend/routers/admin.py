@@ -1,10 +1,19 @@
 import json
+import secrets
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from sqlalchemy.orm import Session, joinedload
 
 import models
+from routers.transfers import return_transfers_waiting_for, transferable_cases
 from schemas import ApprovalUpdatePayload, ResolveClientOwnerPayload
+
+# Without characters that are easily mistaken for each other when read aloud or copied by hand.
+TEMPORARY_PASSWORD_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+
+def new_temporary_password() -> str:
+    return "-".join("".join(secrets.choice(TEMPORARY_PASSWORD_LETTERS) for _ in range(4)) for _ in range(3))
 
 
 def register_admin_routes(
@@ -12,11 +21,32 @@ def register_admin_routes(
     *,
     admin_user,
     get_db,
+    hash_password,
     is_admin,
     user_to_admin,
     user_to_details,
     write_audit,
 ) -> None:
+    def account_details(db: Session, user: models.User) -> dict:
+        return {**user_to_details(user), "open_case_count": transferable_cases(db, user.user_id).count()}
+
+    def lock_accounts(db: Session, user_id: int, admin: models.User) -> models.User:
+        """Lock both rows, so two administrators cannot suspend each other at the same moment."""
+        people = {
+            person.user_id: person
+            for person in db.query(models.User)
+            .filter(models.User.user_id.in_({user_id, admin.user_id}))
+            .order_by(models.User.user_id)
+            .populate_existing()
+            .with_for_update(key_share=True)
+            .all()
+        }
+        if user_id not in people:
+            raise HTTPException(status_code=404, detail="User not found")
+        if people[admin.user_id].approval_status != "approved":
+            raise HTTPException(status_code=403, detail="Your account can no longer make this change")
+        return people[user_id]
+
     @app.get("/api/admin/clients/unresolved-owners")
     def list_unresolved_client_owners(
         response: Response,
@@ -144,7 +174,7 @@ def register_admin_routes(
         user = db.get(models.User, user_id)
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        return user_to_details(user)
+        return account_details(db, user)
 
     @app.patch("/api/admin/users/{user_id}/approval")
     def update_applicant_approval(
@@ -154,14 +184,19 @@ def register_admin_routes(
         current: models.User = Depends(admin_user),
         db: Session = Depends(get_db),
     ):
-        user = db.get(models.User, user_id)
-        if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+        user = lock_accounts(db, user_id, current)
+        previous_status = user.approval_status
         if user.user_id == current.user_id and payload.approval_status != "approved":
             raise HTTPException(status_code=400, detail="Administrators cannot revoke their own account approval")
         user.approval_status = payload.approval_status
         action = "Update Approval"
-        if payload.approval_status == "approved":
+        subject = "registration for"
+        if payload.approval_status == "suspended":
+            action, subject = "Suspended Account", "the account of"
+            return_transfers_waiting_for(db, user, current, is_admin, write_audit, request)
+        elif payload.approval_status == "approved" and previous_status == "suspended":
+            action, subject = "Restored Account", "the suspended account of"
+        elif payload.approval_status == "approved":
             action = "Approved Registration"
         elif payload.approval_status == "rejected":
             action = "Rejected Registration"
@@ -170,10 +205,40 @@ def register_admin_routes(
             current.user_id,
             action,
             "user",
-            f"{current.full_name or current.email or current.username} {payload.approval_status} registration for {user.full_name or user.email or user.username}",
+            f"{current.full_name or current.email or current.username} {payload.approval_status} {subject} {user.full_name or user.email or user.username}",
             str(user.user_id),
             request,
         )
         db.commit()
         db.refresh(user)
-        return user_to_details(user)
+        return account_details(db, user)
+
+    @app.post("/api/admin/users/{user_id}/reset-password")
+    def reset_password(
+        user_id: int,
+        request: Request,
+        response: Response,
+        current: models.User = Depends(admin_user),
+        db: Session = Depends(get_db),
+    ):
+        if user_id == current.user_id:
+            raise HTTPException(status_code=400, detail="Another administrator must reset your password")
+        user = lock_accounts(db, user_id, current)
+        if user.approval_status != "approved" or not user.is_active:
+            raise HTTPException(status_code=409, detail="Only an approved account can have its password reset")
+        temporary_password = new_temporary_password()
+        user.password_hash = hash_password(temporary_password)
+        user.must_change_password = True
+        write_audit(
+            db,
+            current.user_id,
+            "Reset Password",
+            "user",
+            f"{current.full_name or current.email or current.username} reset the password of {user.full_name or user.email or user.username}",
+            str(user.user_id),
+            request,
+        )
+        db.commit()
+        # Shown to the administrator once. Only its hash is stored.
+        response.headers["Cache-Control"] = "private, no-store"
+        return {"temporary_password": temporary_password}

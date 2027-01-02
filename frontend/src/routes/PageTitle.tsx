@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 const PAGE_TITLES: Array<[path: string, title: string]> = [
   ["/login", "Sign in"],
   ["/register", "Create account"],
+  ["/change-password", "Choose a new password"],
   ["/dashboard", "Dashboard"],
   ["/analytics", "Analytics"],
   ["/staff/analytics", "Analytics & Reports"],

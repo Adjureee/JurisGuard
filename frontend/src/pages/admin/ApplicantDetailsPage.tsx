@@ -36,7 +36,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 }
 
 function isFinalStatus(status: ApprovalStatus) {
-  return status === "approved" || status === "rejected";
+  return status === "approved" || status === "rejected" || status === "suspended";
 }
 
 function resolveEmployeeIdEvidence(user: AdminUserDetails | null) {

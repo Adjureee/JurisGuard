@@ -32,6 +32,7 @@ class User(Base):
     full_name = Column(String(255), default="")
     approval_status = Column(String(30), nullable=False, default="pending")
     is_active = Column(Boolean, nullable=False, default=True)
+    must_change_password = Column(Boolean, nullable=False, default=False)
     last_login_at = Column(DateTime)
     profile_image_path = Column(Text)
     profile_picture_path = Column(Text)

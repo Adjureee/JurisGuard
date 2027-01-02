@@ -129,7 +129,6 @@ class CaseRecordSafetyTests(unittest.TestCase):
         register_transfer_routes(
             app, **common,
             is_admin=lambda user: False,
-            scoped_case_query=lambda db, user: db.query(models.Case),
             ensure_case_access=lambda record, user: record,
             get_case_payload=lambda record: {"intake_record": {}},
         )

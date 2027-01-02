@@ -11,6 +11,78 @@ from routers.messaging import create_user_notification
 from schemas import TransferReportPayload, TransferReturnPayload
 
 
+def person_name(person: models.User) -> str:
+    return person.full_name or person.email or person.username
+
+
+def is_suspended(person: models.User) -> bool:
+    return person.approval_status == "suspended"
+
+
+def transferable_cases(db: Session, user_id: int):
+    """Open cases held by one person; closed cases stay where they are."""
+    return (
+        db.query(models.Case)
+        .join(models.IntakeRecord)
+        .filter(
+            models.IntakeRecord.interviewer_id == user_id,
+            func.lower(func.coalesce(models.Case.status_of_case, "")) != "terminated",
+            or_(models.Case.is_terminated.is_(False), models.Case.is_terminated.is_(None)),
+        )
+    )
+
+
+def notify_sender(db: Session, report: models.CaseTransferReport, is_admin, event: str, title: str, message: str) -> None:
+    """Tell the sender, or the administrators who act for a suspended sender."""
+    if not is_suspended(report.from_user):
+        recipients = [report.from_user_id]
+    elif report.initiated_by_user_id is not None:
+        recipients = [report.initiated_by_user_id]
+    else:
+        people = db.query(models.User).filter(
+            models.User.is_active.is_(True), models.User.approval_status == "approved"
+        )
+        recipients = [person.user_id for person in people if is_admin(person)]
+    for user_id in recipients:
+        create_user_notification(
+            db,
+            user_id,
+            f"case-transfer:{report.report_id}:{event}",
+            title,
+            message,
+            f"/case-transfers?report={report.report_id}",
+            "case_transfer",
+            str(report.report_id),
+        )
+
+
+def return_transfers_waiting_for(db: Session, person: models.User, admin: models.User, is_admin, write_audit, request) -> None:
+    """A suspended person cannot confirm receipt, so their waiting transfers go back to the senders."""
+    reports = (
+        db.query(models.CaseTransferReport)
+        .filter(
+            models.CaseTransferReport.to_user_id == person.user_id,
+            models.CaseTransferReport.status == "Pending Receipt",
+        )
+        .order_by(models.CaseTransferReport.report_id)
+        .with_for_update()
+        .all()
+    )
+    for report in reports:
+        report.status = "Returned for Correction"
+        report.remarks = f"{person_name(person)}'s account was suspended before receipt. Choose another receiving attorney."
+        report.returned_at = report.updated_at = datetime.now()
+        notify_sender(
+            db,
+            report,
+            is_admin,
+            f"returned:{report.returned_at.isoformat()}",
+            "Case Transfer Returned for Correction",
+            f"'{report.title}' was returned. {report.remarks}",
+        )
+        write_audit(db, admin.user_id, "Return Case Transfer", "case_transfer", report.remarks, str(report.report_id), request)
+
+
 def transfer_group_id(report: models.CaseTransferReport) -> int:
     return report.parent_report_id or report.report_id
 
@@ -31,7 +103,8 @@ def build_transfer_payload(report: models.CaseTransferReport, include_items: boo
         "remarks": report.remarks or "",
         "version": report.version,
         "from_user_id": report.from_user_id,
-        "from_user_name": report.from_user.full_name or report.from_user.email or report.from_user.username,
+        "from_user_name": person_name(report.from_user),
+        "from_user_suspended": is_suspended(report.from_user),
         "to_user_id": report.to_user_id,
         "to_user_name": report.to_user.full_name or report.to_user.email or report.to_user.username,
         "initiated_by_user_id": report.initiated_by_user_id,
@@ -79,7 +152,6 @@ def register_transfer_routes(
     current_user,
     get_db,
     is_admin,
-    scoped_case_query,
     ensure_case_access,
     get_case_payload,
     parse_date,
@@ -174,8 +246,15 @@ def register_transfer_routes(
             raise HTTPException(status_code=422, detail="Select an active approved staff recipient")
         return person
 
+    def transfer_source(db: Session, user_id: int) -> models.User:
+        """An administrator may also move the cases of a suspended staff member."""
+        person = db.get(models.User, user_id)
+        if person and is_suspended(person) and not is_admin(person):
+            return person
+        return transfer_user(db, user_id)
+
     def transfer_report_editor(report: models.CaseTransferReport, user: models.User) -> bool:
-        return can_edit_transfer_report(report, user, is_admin(user))
+        return can_edit_transfer_report(report, user, is_admin(user), is_suspended(report.from_user))
 
     def validate_transfer_case_ids(
         db: Session,
@@ -226,8 +305,17 @@ def register_transfer_routes(
             .order_by(models.User.full_name, models.User.user_id)
             .all()
         )
+        if is_admin(user):
+            # Suspended staff can still be a source while they hold open cases.
+            suspended = (
+                db.query(models.User)
+                .join(models.Role)
+                .filter(models.User.approval_status == "suspended")
+                .order_by(models.User.full_name, models.User.user_id)
+            )
+            people += [person for person in suspended if transferable_cases(db, person.user_id).first()]
         return [
-            {"user_id": person.user_id, "full_name": person.full_name or person.email or person.username}
+            {"user_id": person.user_id, "full_name": person_name(person), "suspended": is_suspended(person)}
             for person in people
             if not is_admin(person)
         ]
@@ -243,21 +331,12 @@ def register_transfer_routes(
         if is_admin(user):
             if source_user_id is None:
                 raise HTTPException(status_code=422, detail="Select a transferring attorney before loading cases")
-            source = transfer_user(db, source_user_id)
-            query = (
-                db.query(models.Case)
-                .outerjoin(models.IntakeRecord)
-                .filter(models.IntakeRecord.interviewer_id == source.user_id)
-            )
+            source = transfer_source(db, source_user_id)
         else:
             if source_user_id is not None and source_user_id != user.user_id:
                 raise HTTPException(status_code=403, detail="Staff may only list their own assigned cases")
-            query = scoped_case_query(db, user).filter(models.IntakeRecord.interviewer_id == user.user_id)
-        query = query.filter(
-            models.Case.case_type == case_type,
-            func.lower(func.coalesce(models.Case.status_of_case, "")) != "terminated",
-            or_(models.Case.is_terminated.is_(False), models.Case.is_terminated.is_(None)),
-        )
+            source = user
+        query = transferable_cases(db, source.user_id).filter(models.Case.case_type == case_type)
         if search and search.strip():
             trimmed = search.strip()[:200]
             escaped = trimmed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -298,7 +377,7 @@ def register_transfer_routes(
         user: models.User = Depends(current_user),
         db: Session = Depends(get_db),
     ):
-        source = transfer_user(db, payload.from_user_id) if is_admin(user) and payload.from_user_id else user
+        source = transfer_source(db, payload.from_user_id) if is_admin(user) and payload.from_user_id else user
         if is_admin(user) and payload.from_user_id is None:
             raise HTTPException(status_code=422, detail="Select a transferring attorney")
         recipient = transfer_user(db, payload.to_user_id)
@@ -336,7 +415,7 @@ def register_transfer_routes(
                     **entry_data,
                 )
             )
-        if report.initiated_by_user_id is not None:
+        if report.initiated_by_user_id is not None and not is_suspended(source):
             recipient_name = report.to_user.full_name or report.to_user.email or report.to_user.username
             create_user_notification(
                 db,
@@ -377,7 +456,7 @@ def register_transfer_routes(
         if not transfer_report_editor(report, user) or report.status not in {"Draft", "Returned for Correction"}:
             raise HTTPException(status_code=403, detail="Only editable transfer reports may be changed")
         source = (
-            transfer_user(db, payload.from_user_id)
+            transfer_source(db, payload.from_user_id)
             if is_admin(user) and payload.from_user_id
             else db.get(models.User, report.from_user_id)
         )
@@ -434,11 +513,17 @@ def register_transfer_routes(
         db: Session = Depends(get_db),
     ):
         report = ensure_transfer_access(report_id, user, db, for_update=True)
-        if not can_submit_transfer_report(report, user, is_admin(user)) or report.status not in {
+        if not can_submit_transfer_report(
+            report, user, is_admin(user), is_suspended(report.from_user)
+        ) or report.status not in {
             "Draft",
             "Returned for Correction",
         }:
             raise HTTPException(status_code=403, detail="Only editable transfer reports may be submitted")
+        # Wait for a suspension in progress, so a transfer is never left waiting for a suspended person.
+        db.query(models.User.user_id).filter(
+            models.User.user_id == report.to_user_id
+        ).with_for_update(read=True).first()
         transfer_user(db, report.to_user_id)
         is_resubmission = report.status == "Returned for Correction"
         if not report.items:
@@ -455,13 +540,16 @@ def register_transfer_routes(
         report.status = "Pending Receipt"
         report.submitted_at = datetime.now()
         report.updated_at = datetime.now()
-        source_name = report.from_user.full_name or report.from_user.email or report.from_user.username
+        source_name = person_name(report.from_user)
+        on_behalf = f" on behalf of {source_name}" if is_admin(user) else ""
+        if is_admin(user) and report.initiated_by_user_id is None:
+            report.initiated_by_user_id = user.user_id
         create_user_notification(
             db,
             report.to_user_id,
             f"case-transfer:{report.report_id}:submitted:{report.returned_at.isoformat() if report.returned_at else 'initial'}",
             "Case Transfer Awaiting Receipt",
-            f"{source_name} submitted '{report.title}'. Review the report and confirm receipt.",
+            f"{person_name(user)} submitted '{report.title}'{on_behalf}. Review the report and confirm receipt.",
             f"/case-transfers?report={report.report_id}",
             "case_transfer",
             str(report.report_id),
@@ -471,7 +559,7 @@ def register_transfer_routes(
             user.user_id,
             "Resubmit Case Transfer" if is_resubmission else "Submit Case Transfer",
             "case_transfer",
-            f"Submitted transfer report {report.title}",
+            f"Submitted transfer report {report.title}{on_behalf}",
             str(report.report_id),
             request,
         )
@@ -498,15 +586,13 @@ def register_transfer_routes(
         report.returned_at = datetime.now()
         report.updated_at = datetime.now()
         recipient_name = report.to_user.full_name or report.to_user.email or report.to_user.username
-        create_user_notification(
+        notify_sender(
             db,
-            report.from_user_id,
-            f"case-transfer:{report.report_id}:returned:{report.returned_at.isoformat()}",
+            report,
+            is_admin,
+            f"returned:{report.returned_at.isoformat()}",
             "Case Transfer Returned for Correction",
             f"{recipient_name} returned '{report.title}' for correction: {remarks}",
-            f"/case-transfers?report={report.report_id}",
-            "case_transfer",
-            str(report.report_id),
         )
         write_audit(db, user.user_id, "Return Case Transfer", "case_transfer", remarks, str(report.report_id), request)
         db.commit()

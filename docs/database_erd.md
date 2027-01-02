@@ -75,6 +75,7 @@ erDiagram
         string full_name
         string approval_status
         boolean is_active
+        boolean must_change_password
         datetime last_login_at
         text profile_image_path
         text profile_picture_path

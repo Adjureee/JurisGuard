@@ -63,6 +63,7 @@ from schemas import (
     AuditLogPayload,
     CasePayload,
     ClientPayload,
+    PasswordChangePayload,
     PresenceHeartbeatPayload,
     RegisterPayload,
     RegisterResponse,
@@ -281,13 +282,21 @@ def b64url_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + padding)
 
 
-def create_access_token(user_id: int, mfa_fingerprint: str | None = None) -> str:
+def password_fingerprint(password_hash: str) -> str:
+    """Ties a session to the password it was opened with, so changing the password ends it."""
+    return hmac.new(SECRET_KEY.encode("utf-8"), password_hash.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def create_access_token(
+    user_id: int, mfa_fingerprint: str | None = None, password_hash: str | None = None
+) -> str:
     payload = {
         "purpose": "access",
         "sub": user_id,
         "exp": int((datetime.now(timezone.utc) + timedelta(minutes=TOKEN_TTL_MINUTES)).timestamp()),
         "jti": secrets.token_hex(16),
         "mfa": mfa_fingerprint,
+        "pwd": password_fingerprint(password_hash) if password_hash else None,
     }
     payload_segment = b64url(json.dumps(payload, separators=(",", ":")).encode("utf-8"))
     signature = hmac.new(SECRET_KEY.encode("utf-8"), payload_segment.encode("utf-8"), hashlib.sha256)
@@ -339,25 +348,35 @@ def current_user(
     user = db.get(models.User, user_id)
     if not user or not user.is_active or user.approval_status != "approved":
         raise HTTPException(status_code=401, detail="Could not validate credentials")
+    payload = json.loads(b64url_decode(token.split(".", 1)[0]))
+    if payload.get("pwd") != password_fingerprint(user.password_hash):
+        raise HTTPException(status_code=401, detail="Could not validate credentials")
+    requested = (request.method, request.url.path) if request else None
     if REQUIRE_MFA:
         fingerprint = (
             hashlib.sha256(user.mfa_secret.encode()).hexdigest()
             if user.mfa_enabled and user.mfa_secret
             else None
         )
-        payload = json.loads(b64url_decode(token.split(".", 1)[0]))
         enrollment_routes = {
             ("GET", "/api/auth/me"),
+            ("POST", "/api/auth/me/password"),
             ("POST", "/api/auth/me/mfa/setup"),
             ("POST", "/api/auth/me/mfa/enable"),
             ("POST", "/api/auth/logout"),
         }
-        enrollment_request = request and (request.method, request.url.path) in enrollment_routes
-        if (not fingerprint or payload.get("mfa") != fingerprint) and not enrollment_request:
+        if (not fingerprint or payload.get("mfa") != fingerprint) and requested not in enrollment_routes:
             raise HTTPException(
                 status_code=403,
                 detail="Set up MFA in your profile, then sign in with your authenticator code.",
             )
+    # A temporary password opens nothing except the step that replaces it.
+    if user.must_change_password and requested not in {
+        ("GET", "/api/auth/me"),
+        ("POST", "/api/auth/me/password"),
+        ("POST", "/api/auth/logout"),
+    }:
+        raise HTTPException(status_code=403, detail="Choose a new password before you continue.")
     return user
 
 
@@ -736,6 +755,7 @@ def user_to_auth(user: models.User) -> dict[str, Any]:
         "approval_status": user.approval_status,
         "full_name": user.full_name or "",
         "mfa_enabled": bool(user.mfa_enabled),
+        "must_change_password": bool(user.must_change_password),
         "profile_image_path": user.profile_image_path,
         "profile_picture_path": user.profile_picture_path,
         "employee_id_path": employee_id_path,
@@ -1436,6 +1456,7 @@ def register(payload: RegisterPayload, request: Request, db: Session = Depends(g
         existing_user.password_hash = hash_password(payload.password)
         existing_user.approval_status = "pending"
         existing_user.is_active = True
+        existing_user.must_change_password = False
         existing_user.profile_picture_path = safe_employee_id_path
         existing_user.profile_completed = bool(full_name)
         existing_user.mfa_enabled = False
@@ -1523,7 +1544,12 @@ def login(
         raise HTTPException(status_code=401, detail="Could not validate credentials")
     if not user.is_active or user.approval_status != "approved":
         record_failed_login("Account is inactive or unapproved")
-        raise HTTPException(status_code=401, detail="Account is not approved")
+        raise HTTPException(
+            status_code=401,
+            detail="This account is suspended. Please contact the administrator."
+            if user.approval_status == "suspended"
+            else "Account is not approved",
+        )
     new_trusted_device_token = None
     mfa_fingerprint = None
     if user.mfa_enabled:
@@ -1546,7 +1572,7 @@ def login(
     write_audit(db, user.user_id, "Login", "user", "User signed in", str(user.user_id), request)
     db.commit()
     return {
-        "access_token": create_access_token(user.user_id, mfa_fingerprint),
+        "access_token": create_access_token(user.user_id, mfa_fingerprint, user.password_hash),
         "token_type": "bearer",
         "mfa_trusted_device_token": new_trusted_device_token,
     }
@@ -1555,6 +1581,29 @@ def login(
 @app.get("/api/auth/me")
 def me(user: models.User = Depends(current_user)):
     return user_to_auth(user)
+
+
+@app.post("/api/auth/me/password", response_model=TokenResponse)
+def change_password(
+    payload: PasswordChangePayload,
+    request: Request,
+    token: str = Depends(oauth2_scheme),
+    user: models.User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    auth_attempts.consume(f"password:{user.user_id}")
+    # Read the stored password again under a lock: an administrator may be resetting it right now.
+    db.refresh(user, with_for_update=True)
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="The current password is not correct.")
+    if payload.new_password == payload.current_password:
+        raise HTTPException(status_code=422, detail="Choose a password that is different from the current one.")
+    user.password_hash = hash_password(payload.new_password)
+    user.must_change_password = False
+    write_audit(db, user.user_id, "Change Password", "user", "Password changed", str(user.user_id), request)
+    db.commit()
+    mfa_fingerprint = json.loads(b64url_decode(token.split(".", 1)[0])).get("mfa")
+    return {"access_token": create_access_token(user.user_id, mfa_fingerprint, user.password_hash)}
 
 
 @app.post("/api/auth/logout")
@@ -1962,6 +2011,7 @@ register_admin_routes(
     app,
     admin_user=admin_user,
     get_db=get_db,
+    hash_password=hash_password,
     is_admin=is_admin,
     user_to_admin=user_to_admin,
     user_to_details=user_to_details,
@@ -2056,7 +2106,6 @@ ensure_transfer_access = register_transfer_routes(
     current_user=current_user,
     get_db=get_db,
     is_admin=is_admin,
-    scoped_case_query=scoped_case_query,
     ensure_case_access=ensure_case_access,
     get_case_payload=get_case_payload,
     parse_date=parse_date,

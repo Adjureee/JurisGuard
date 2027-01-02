@@ -13,6 +13,8 @@ export interface AuthUser {
   approval_status: ApprovalStatus;
   full_name: string;
   mfa_enabled: boolean;
+  /** Signed in with a temporary password that must be replaced first. */
+  must_change_password: boolean;
   profile_image_path: string | null;
   profile_picture_path: string | null;
   employee_id_path: string | null;
@@ -73,5 +75,6 @@ export interface UserProfile {
 }
 
 export interface AdminUserDetails extends AdminUserListItem {
+  open_case_count: number;
   profile: UserProfile;
 }

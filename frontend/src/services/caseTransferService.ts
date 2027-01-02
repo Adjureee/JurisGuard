@@ -21,7 +21,7 @@ export function getTransferErrorMessage(error: unknown, fallback: string): strin
 export type TransferStatus = "Draft" | "Pending Receipt" | "Returned for Correction" | "Completed";
 export type TransferSection = "Criminal" | "Civil" | "ADMIN 1" | "ADMIN 2" | "ADMIN 3";
 
-export interface TransferAttorney { user_id: number; full_name: string; }
+export interface TransferAttorney { user_id: number; full_name: string; suspended: boolean; }
 export interface TransferCase {
   case_id: number;
   case_type: "Criminal" | "Civil";
@@ -55,6 +55,7 @@ export interface CaseTransfer {
   version: number;
   from_user_id: number;
   from_user_name: string;
+  from_user_suspended: boolean;
   to_user_id: number;
   to_user_name: string;
   initiated_by_user_id: number | null;
