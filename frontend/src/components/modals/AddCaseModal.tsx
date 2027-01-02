@@ -13,12 +13,14 @@ import type { CaseType } from "../../types";
 interface AddCaseModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onCaseSaved: () => void;
   caseType?: CaseType;
 }
 
 export default function AddCaseModal({
   isOpen,
   onClose,
+  onCaseSaved,
   caseType = "Criminal",
 }: AddCaseModalProps) {
   const confirm = useConfirmation();
@@ -95,6 +97,7 @@ export default function AddCaseModal({
             onSubmit={async (values) => {
               const record = await createCaseRecord(values, caseType);
               upsertCase(record);
+              onCaseSaved();
               try {
                 setClients(await listClientRecords());
               } catch {

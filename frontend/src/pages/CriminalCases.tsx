@@ -391,6 +391,12 @@ export default function CriminalCasesPage({
     }
   };
 
+  // The newest case is listed first, so go back to page 1 to show it.
+  const showNewCase = () => {
+    setCasePage(1);
+    setReloadKey((key) => key + 1);
+  };
+
   const refreshCaseListAfterSave = (record: CriminalCaseRecord) => {
     upsertCase(record);
     setCaseItems((current) =>
@@ -786,13 +792,14 @@ export default function CriminalCasesPage({
         />
       )}
       {showScanWorkflowModal && (
-        <ScanIntakeModal caseType={caseType} onClose={() => setShowScanWorkflowModal(false)} />
+        <ScanIntakeModal caseType={caseType} onCaseSaved={showNewCase} onClose={() => setShowScanWorkflowModal(false)} />
       )}
       {showUploadWorkflowModal && (
-        <UploadIntakeModal caseType={caseType} onClose={() => setShowUploadWorkflowModal(false)} />
+        <UploadIntakeModal caseType={caseType} onCaseSaved={showNewCase} onClose={() => setShowUploadWorkflowModal(false)} />
       )}
       <AddClientModal
         isOpen={showClientModal}
+        onCaseSaved={showNewCase}
         caseType={caseType}
         initialMode={dashboardIntakeMode}
         onClose={() => {
@@ -802,6 +809,7 @@ export default function CriminalCasesPage({
       />
       <AddCaseModal
         isOpen={showCaseModal}
+        onCaseSaved={showNewCase}
         onClose={() => setShowCaseModal(false)}
         caseType={caseType}
       />

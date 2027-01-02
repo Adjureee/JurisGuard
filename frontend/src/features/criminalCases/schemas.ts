@@ -1,7 +1,8 @@
 import { z } from "zod";
 
+// An unselected radio group arrives as null, so the type error needs the same wording.
 const requiredText = (label: string) =>
-  z.string().trim().min(1, `${label} is required`);
+  z.string(`${label} is required`).trim().min(1, `${label} is required`);
 const optionalText = z.string().trim();
 const isValidIsoDate = (value: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -225,7 +226,7 @@ const addCaseFormShape = {
   ...caseFormShape,
   intake_record: caseFormShape.intake_record
     .omit({ nature_of_request: true })
-    .extend({ nature_of_case: optionalText }),
+    .extend({ nature_of_case: z.string("Nature of case is required").trim() }),
 };
 
 const criminalAddCaseFormShape = {

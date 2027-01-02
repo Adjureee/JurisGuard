@@ -13,9 +13,9 @@ import ClientInformationModal from './ClientInformationModal';
 import { useConfirmation } from '../ConfirmationProvider';
 import ModalPortal from './ModalPortal';
 
-interface Props { isOpen: boolean; onClose: () => void; initialMode?: 'manual' | 'scan'; caseType?: CaseType }
+interface Props { isOpen: boolean; onClose: () => void; onCaseSaved: () => void; initialMode?: 'manual' | 'scan'; caseType?: CaseType }
 
-function IntakeSession({ onClose, initialMode, caseType = 'Criminal' }: { onClose: () => void; initialMode?: 'manual' | 'scan'; caseType?: CaseType }) {
+function IntakeSession({ onClose, onCaseSaved, initialMode, caseType = 'Criminal' }: { onClose: () => void; onCaseSaved: () => void; initialMode?: 'manual' | 'scan'; caseType?: CaseType }) {
   const confirm = useConfirmation();
   const [dirty, setDirty] = useState(false);
   const [stage,setStage] = useState<IntakeStage>('select');
@@ -107,7 +107,7 @@ function IntakeSession({ onClose, initialMode, caseType = 'Criminal' }: { onClos
           upsertClient(updated);
           setSessionClients(current => current.map(client => client.client_id === updated.client_id ? updated : client));
         }} onSubmit={async values => {
-          const record = await createCaseRecord(values, caseType); upsertCase(record);
+          const record = await createCaseRecord(values, caseType); upsertCase(record); onCaseSaved();
           try { setStoreClients(await listClientRecords()); } catch { /* Saved records refresh on the next page load. */ }
           toast.success('Case saved'); onClose();
         }} />}
@@ -116,6 +116,6 @@ function IntakeSession({ onClose, initialMode, caseType = 'Criminal' }: { onClos
   </div><ClientInformationModal client={viewing} onClose={() => setViewing(null)} /></ModalPortal>;
 }
 
-export default function AddClientModal({ isOpen, onClose, initialMode, caseType }: Props) {
-  return isOpen ? <IntakeSession onClose={onClose} initialMode={initialMode} caseType={caseType} /> : null;
+export default function AddClientModal({ isOpen, onClose, onCaseSaved, initialMode, caseType }: Props) {
+  return isOpen ? <IntakeSession onClose={onClose} onCaseSaved={onCaseSaved} initialMode={initialMode} caseType={caseType} /> : null;
 }
