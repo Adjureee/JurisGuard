@@ -24,8 +24,10 @@ import {
   CaseReviewStep,
   ClassificationStep,
   ClientSelectionStep,
+  OpposingPartySection,
   RepresentativeFieldsSection,
 } from "../../features/criminalCases/components/CaseWorkflowSteps";
+import { NameCheckNotice } from "../../features/criminalCases/components/NameCheckNotice";
 import { StepIndicator } from "../../features/criminalCases/components/StepIndicator";
 import {
   natureOfCaseOptions,
@@ -520,11 +522,6 @@ export function CaseWorkflow({
               ? values.intake_record.applicant_role_other
               : "",
         },
-        adverse_party: {
-          role: "",
-          name: "",
-          address: "",
-        },
         cases: {
           ...caseValues,
           title_of_case: generatedTitle,
@@ -575,6 +572,9 @@ export function CaseWorkflow({
             }
           />
         ))}
+      </div>
+      <div className="mt-3">
+        <NameCheckNotice clientIds={selectedClientIds.join(",")} />
       </div>
     </section>
   );
@@ -695,6 +695,7 @@ export function CaseWorkflow({
                       {...register("cases.court_body")}
                       className="mt-1 w-full rounded-md border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#2B3642] outline-none transition duration-200 focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
                     >
+                      <option value="">Not yet assigned</option>
                       <option>Branch 4</option>
                       <option>Branch 34</option>
                       <option>MTCC</option>
@@ -707,7 +708,7 @@ export function CaseWorkflow({
                     source="Generated from the selected client records"
                   />
                   <TextInput
-                    label="Case No."
+                    label="Case No. (can be added later)"
                     registration={register("cases.case_no")}
                     error={errors.cases?.case_no?.message}
                   />
@@ -840,6 +841,7 @@ export function CaseWorkflow({
                         {...register("cases.court_body")}
                         className="mt-1 w-full rounded-md border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#2B3642] outline-none transition duration-200 focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
                       >
+                        <option value="">Not yet assigned</option>
                         <option>Branch 4</option>
                         <option>Branch 34</option>
                         <option>MTCC</option>
@@ -852,7 +854,7 @@ export function CaseWorkflow({
                       source="Generated from the selected client records"
                     />
                     <TextInput
-                      label="Case No."
+                      label="Case No. (can be added later)"
                       registration={register("cases.case_no")}
                       error={errors.cases?.case_no?.message}
                     />
@@ -1111,6 +1113,11 @@ export function CaseWorkflow({
                 </section>
               </>
             )}
+
+            <OpposingPartySection
+              register={register}
+              name={reviewValues.adverse_party?.name ?? ""}
+            />
 
             <RepresentativeFieldsSection
               selectedClients={selectedClients}

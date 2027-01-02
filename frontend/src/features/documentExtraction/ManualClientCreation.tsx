@@ -10,6 +10,7 @@ import {
   relationshipOptions,
   sexOptions,
 } from '../criminalCases/clientFieldOptions';
+import { NameCheckNotice } from '../criminalCases/components/NameCheckNotice';
 import { createClientRecord } from '../../services/recordService';
 
 const otherFlags = [
@@ -267,6 +268,7 @@ export function ManualClientCreation({ onSaved, onDirtyChange, onReviewChange, o
     <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
       <p className="text-sm leading-6 text-slate-600">Create a client without uploading a document. Fields marked * are required. This does not perform OCR or create a paper-intake verification.</p>
       {error && <p role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
+      <NameCheckNotice newClient={fields.name} />
 
       {!review ? <div className="space-y-5">
         <Section title="Applicant">

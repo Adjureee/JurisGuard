@@ -24,6 +24,7 @@ import {
   caseParticipants,
   classificationOptions,
   courtBodyOptions,
+  NOT_ASSIGNED,
   participantClassificationLabels,
   participantNames,
   participantPartyRepresented,
@@ -32,6 +33,7 @@ import {
 } from "../caseRecordHelpers";
 import {
   applicantRoleOptions,
+  opposingPartyRoleOptions,
   religionOptions,
 } from "../clientFieldOptions";
 import {
@@ -41,6 +43,7 @@ import {
 } from "../locationOptions";
 import type { CaseFormValues, ClientFormValues } from "../schemas";
 import { CaseHistorySection } from "./CaseHistorySection";
+import { NameCheckNotice } from "./NameCheckNotice";
 import { StatusBadge } from "./StatusBadge";
 
 const accordionBorderClass: Record<CaseStatus, string> = {
@@ -237,8 +240,8 @@ function CaseAccordion({
                   }
                 />
               )}
-              <InfoTile label="Case No" value={record.cases.case_no} />
-              <InfoTile label="Court" value={record.cases.court_body} />
+              <InfoTile label="Case No" value={record.cases.case_no || NOT_ASSIGNED} />
+              <InfoTile label="Court" value={record.cases.court_body || NOT_ASSIGNED} />
               <InfoTile label="Title" value={record.cases.title_of_case} />
               <InfoTile
                 label="Cause of Action"
@@ -246,7 +249,23 @@ function CaseAccordion({
               />
               <InfoTile
                 label="Pending in Court"
-                value={record.cases.pending_in_court ? "Yes" : "No"}
+                value={
+                  !record.cases.pending_in_court
+                    ? "No"
+                    : record.cases.case_no || record.cases.court_body
+                      ? "Yes"
+                      : "Not recorded"
+                }
+              />
+              <InfoTile
+                label="Opposing Party"
+                value={[record.adverse_party.name, record.adverse_party.role]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+              <InfoTile
+                label="Opposing Party Address"
+                value={record.adverse_party.address}
               />
             </div>
           </section>
@@ -727,6 +746,14 @@ function UpdateCaseModal({
       },
     }));
   };
+  const updateOpposingParty = (
+    field: keyof CaseFormValues["adverse_party"],
+    value: string,
+  ) =>
+    setValues((current) => ({
+      ...current,
+      adverse_party: { ...current.adverse_party, [field]: value },
+    }));
   const updateLocationType = (value: "Urban" | "Rural" | "") => {
     const nextBarangays =
       value === "Urban"
@@ -815,7 +842,7 @@ function UpdateCaseModal({
                   }
                   className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm text-[#2B3642] outline-none focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
                 >
-                  <option value="">Select court/body</option>
+                  <option value="">{NOT_ASSIGNED}</option>
                   {courtBodyOptions.map((option) => (
                     <option key={option}>{option}</option>
                   ))}
@@ -887,6 +914,39 @@ function UpdateCaseModal({
                 value={values.cases.hearing_schedule ?? ""}
                 onChange={(value) => updateCase("hearing_schedule", value)}
               />
+              <TextField
+                label="Opposing Party Name"
+                value={values.adverse_party.name}
+                onChange={(value) => updateOpposingParty("name", value)}
+                hint="Separate several names with a semicolon."
+              />
+              <label className="block">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
+                  Opposing Party Role
+                </span>
+                <select
+                  value={values.adverse_party.role}
+                  onChange={(event) =>
+                    updateOpposingParty("role", event.target.value)
+                  }
+                  className="mt-1 h-10 w-full rounded-md border border-[#D1D5DB] bg-white px-3 text-sm text-[#2B3642] outline-none focus:border-[#704389] focus:ring-2 focus:ring-[#704389]/20"
+                >
+                  <option value="">Select role</option>
+                  {opposingPartyRoleOptions.map((role) => (
+                    <option key={role}>{role}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="md:col-span-2">
+                <TextField
+                  label="Opposing Party Address"
+                  value={values.adverse_party.address}
+                  onChange={(value) => updateOpposingParty("address", value)}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <NameCheckNotice opposingParty={values.adverse_party.name} />
+              </div>
               <label className="block">
                 <span className="text-xs font-semibold uppercase tracking-wide text-[#4B5563]">
                   Location Type
@@ -1277,6 +1337,7 @@ function AttachClientModal({
                 onChange={setApplicantRoleOther}
               />
             )}
+            <NameCheckNotice clientIds={clientId} />
             <button
               type="button"
               onClick={() => {

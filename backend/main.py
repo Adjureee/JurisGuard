@@ -50,6 +50,7 @@ from extraction_runtime import (
     ExtractionWorkerError,
     extract_document,
 )
+from name_check import NO_NAME
 from routers.admin import register_admin_routes
 from routers.cases import register_case_and_client_routes
 from routers.dashboard import register_dashboard_routes
@@ -934,8 +935,8 @@ def get_case_payload(record: models.Case) -> dict[str, Any]:
                 if adverse_party and adverse_party.role_oppositor_others
                 else ""
             ),
-            "name": adverse_party.name if adverse_party else "",
-            "address": adverse_party.address if adverse_party else "",
+            "name": adverse_party.name if adverse_party and adverse_party.name != NO_NAME else "",
+            "address": adverse_party.address or "" if adverse_party else "",
         },
         "cases": {
             "title_of_case": generated_case_title_for_case(record),
@@ -1123,6 +1124,24 @@ def commit_or_case_error(db: Session, action: str) -> None:
         ) from exc
 
 
+def apply_adverse_party(intake: models.IntakeRecord, data: dict[str, Any]) -> None:
+    """Save the opposing party. A payload without the fields leaves the record as it is."""
+    if not {"role", "name", "address"} & data.keys():
+        return
+    role, name, address = (str(data.get(field) or "").strip() for field in ("role", "name", "address"))
+    adverse_party = intake.adverse_parties[0] if intake.adverse_parties else None
+    if adverse_party is None:
+        if not (role or name or address):
+            return
+        adverse_party = models.AdverseParty()
+        intake.adverse_parties.append(adverse_party)
+    adverse_party.role_plaintiff_complainant = role == "Plaintiff/Complainant"
+    adverse_party.role_defendant_respondent_accused = role == "Defendant/Respondent/Accused"
+    adverse_party.role_oppositor_others = role == "Oppositor/Others"
+    adverse_party.name = name or NO_NAME
+    adverse_party.address = address or None
+
+
 def apply_case_payload(record: models.Case, payload: CasePayload) -> None:
     intake = record.intake
     if intake is None:
@@ -1164,6 +1183,7 @@ def apply_case_payload(record: models.Case, payload: CasePayload) -> None:
     intake.proof_others_satisfied = bool(intake_data.get("proof_others_satisfied"))
     intake.proof_others_details = intake_data.get("proof_others_details")
     intake.proof_others_date = parse_date(intake_data.get("proof_others_date"))
+    apply_adverse_party(intake, payload.adverse_party)
 
     if representative is None:
         representative = models.Representative(intake_id=intake.intake_id, rep_name="Not applicable")
@@ -2059,6 +2079,7 @@ register_case_and_client_routes(
     get_case_list_item=get_case_list_item,
     apply_client_payload=apply_client_payload,
     apply_case_payload=apply_case_payload,
+    apply_adverse_party=apply_adverse_party,
     commit_or_client_error=commit_or_client_error,
     commit_or_case_error=commit_or_case_error,
     normalize_spouse_details=normalize_spouse_details,

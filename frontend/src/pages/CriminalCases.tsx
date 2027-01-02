@@ -19,6 +19,7 @@ import {
   CASE_PAGE_SIZE,
   caseDateRange,
   courtFilterOptions,
+  NOT_ASSIGNED,
   participantNames,
   toCaseListItem,
 } from "../features/criminalCases/caseRecordHelpers";
@@ -697,10 +698,10 @@ export default function CriminalCasesPage({
                           {record.title_of_case}
                         </td>
                         <td data-label="Case No." className="md:whitespace-nowrap px-3 py-4 text-[#4B5563]">
-                          {record.case_no}
+                          {record.case_no || NOT_ASSIGNED}
                         </td>
                         <td data-label="Court / Body" className="px-3 py-4 text-[#4B5563]">
-                          {record.court_body}
+                          {record.court_body || NOT_ASSIGNED}
                         </td>
                         <td className="px-3 py-4">
                           <div className="flex justify-end gap-2">

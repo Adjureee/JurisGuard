@@ -196,8 +196,9 @@ const caseFormShape = {
     }),
     cases: z.object({
       title_of_case: optionalText,
-      case_no: requiredText("Case number"),
-      court_body: requiredText("Court / body"),
+      // A case may not be filed yet, so both can be added later.
+      case_no: optionalText,
+      court_body: optionalText,
       status_of_case: z.enum(["Pending", "Terminated"]),
       case_status: optionalText,
       incident_barangay: optionalText,

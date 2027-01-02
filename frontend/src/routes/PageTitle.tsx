@@ -11,6 +11,7 @@ const PAGE_TITLES: Array<[path: string, title: string]> = [
   ["/staff/analytics", "Analytics & Reports"],
   ["/criminal-cases/form-view", "Criminal Case Form"],
   ["/civil-cases/form-view", "Civil Case Form"],
+  ["/clients", "Clients"],
   ["/cases", "Criminal Cases"],
   ["/criminal-cases", "Criminal Cases"],
   ["/civil-cases", "Civil Cases"],

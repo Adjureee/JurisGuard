@@ -12,6 +12,7 @@ const AuditLogsPage = lazy(() => import("../pages/AuditLogsPage"));
 const CaseSubmissionsPage = lazy(() => import("../pages/CaseSubmissionsPage"));
 const CaseTransferPage = lazy(() => import("../pages/CaseTransferPage"));
 const CivilCases = lazy(() => import("../pages/CivilCases"));
+const ClientsPage = lazy(() => import("../pages/ClientsPage"));
 const CriminalCases = lazy(() => import("../pages/CriminalCases"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const FormViewPage = lazy(() => import("../pages/FormViewPage"));
@@ -59,6 +60,14 @@ export default function AppRoutes() {
               <Suspense fallback={<RouteLoadingFallback />}>
                 <StaffAnalyticsPage />
               </Suspense>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/clients"
+          element={
+            <ProtectedRoute>
+              <ClientsPage />
             </ProtectedRoute>
           }
         />

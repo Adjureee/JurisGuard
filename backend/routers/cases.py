@@ -9,8 +9,16 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 import models
 from classification_evidence import reviewed_flag_input
+from name_check import find_name_matches
 from routers.messaging import create_user_notification
-from schemas import CaseClientPayload, CasePayload, ClientPayload, ReopenPayload, TerminationPayload
+from schemas import (
+    CaseClientPayload,
+    CasePayload,
+    ClientPayload,
+    NameCheckPayload,
+    ReopenPayload,
+    TerminationPayload,
+)
 
 
 def template_path(language: str) -> Path:
@@ -42,6 +50,7 @@ def register_case_and_client_routes(
     get_case_list_item,
     apply_client_payload,
     apply_case_payload,
+    apply_adverse_party,
     commit_or_client_error,
     commit_or_case_error,
     normalize_spouse_details,
@@ -67,6 +76,91 @@ def register_case_and_client_routes(
         write_audit(db, user.user_id, "Read Clients", "client", f"Loaded {len(clients)} client records", request=request)
         db.commit()
         return payload
+
+    @app.get("/api/clients/paged")
+    def list_clients_paged(
+        request: Request,
+        page: int = Query(default=1, ge=1),
+        page_size: int = Query(default=50, ge=1, le=100),
+        search: str = Query(default="", max_length=200),
+        without_case: bool = Query(default=False),
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        """Clients this person can open, with the cases this person can open."""
+        query = scoped_client_query(db, user)
+        term = search.strip()
+        if term:
+            escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            name_match = models.Client.name.ilike(f"%{escaped}%", escape="\\")
+            # An ID must fit the column, so a long phone number is only searched as text.
+            is_id = term.isascii() and term.isdigit() and len(term) < 10
+            query = query.filter(or_(name_match, models.Client.client_id == int(term)) if is_id else name_match)
+        if without_case:
+            query = query.filter(~models.Client.cases.any(), ~models.Client.case_participations.any())
+        total = query.order_by(None).count()
+        clients = (
+            query.options(selectinload(models.Client.details))
+            .order_by(models.Client.created_at.desc().nullslast(), models.Client.client_id.desc())
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+            .all()
+        )
+        ids = [client.client_id for client in clients]
+        links = set(
+            db.query(models.Case.client_id, models.Case.case_id).filter(models.Case.client_id.in_(ids)).all()
+            + db.query(models.CaseClient.client_id, models.CaseClient.case_id)
+            .filter(models.CaseClient.client_id.in_(ids))
+            .all()
+        )
+        own_cases = {
+            record.case_id: record
+            for record in scoped_case_query(db, user).filter(models.Case.case_id.in_({case_id for _, case_id in links}))
+        }
+        items = []
+        for client in clients:
+            linked = [case_id for client_id, case_id in links if client_id == client.client_id]
+            own = [own_cases[case_id] for case_id in linked if case_id in own_cases]
+            items.append(
+                {
+                    "client_id": str(client.client_id),
+                    "name": client.name,
+                    "age": client.age,
+                    "sex": client.sex or "",
+                    "contact_no": (client.details.contact_no or "") if client.details else "",
+                    "address": (client.details.address or "") if client.details else "",
+                    "criminal_cases": sum(normalize_case_type(record.case_type) == "Criminal" for record in own),
+                    "civil_cases": sum(normalize_case_type(record.case_type) == "Civil" for record in own),
+                    "has_case": bool(linked),
+                }
+            )
+        write_audit(
+            db, user.user_id, "Read Clients", "client",
+            f"Loaded page {page} with {len(items)} of {total} matching client records", request=request,
+        )
+        db.commit()
+        return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+    @app.post("/api/clients/name-check")
+    def check_names(
+        payload: NameCheckPayload,
+        request: Request,
+        user: models.User = Depends(current_user),
+        db: Session = Depends(get_db),
+    ):
+        """Warn about a possible duplicate or conflict. Nothing is saved and nothing is blocked."""
+        clients = [ensure_client_access(db.get(models.Client, item), user, db) for item in payload.client_ids]
+        matches = find_name_matches(
+            db, user.user_id,
+            new_client=payload.new_client, clients=clients, opposing_party=payload.opposing_party,
+        )
+        if matches:
+            write_audit(
+                db, user.user_id, "Name Check", "client",
+                f"Shown {len(matches)} possible name matches during intake", request=request,
+            )
+            db.commit()
+        return {"matches": matches}
 
     @app.get("/api/clients/{client_id}")
     def get_client(
@@ -697,6 +791,7 @@ def register_case_and_client_routes(
                 inv_accused=bool(intake_data.get("inv_accused")),
                 inv_others=intake_data.get("inv_others"),
             )
+            apply_adverse_party(intake, payload.adverse_party)
             db.add(intake)
             db.flush()
 
