@@ -11,6 +11,7 @@ import {
   updateClientRecord,
   type TerminationPayload,
 } from "../../../services/recordService";
+import { localDateInputValue } from "../../../utils/dateFilters";
 import type {
   CaseParticipant,
   CaseStatus,
@@ -1013,7 +1014,7 @@ function TerminationModal({
   const [values, setValues] = useState<TerminationPayload>({
     termination_reason: "",
     resolution_type: "",
-    date_terminated: new Date().toISOString().slice(0, 10),
+    date_terminated: localDateInputValue(),
     final_remarks: "",
     handled_by: "",
     supporting_document_path: "",

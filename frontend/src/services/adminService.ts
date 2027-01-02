@@ -48,6 +48,11 @@ export async function getApplicant(userId: number): Promise<AdminUserDetails> {
   return response.data;
 }
 
+export async function resetUserPassword(userId: number): Promise<string> {
+  const response = await apiClient.post<{ temporary_password: string }>(`/admin/users/${userId}/reset-password`);
+  return response.data.temporary_password;
+}
+
 export async function updateApplicantApproval(
   userId: number,
   approvalStatus: ApprovalStatus

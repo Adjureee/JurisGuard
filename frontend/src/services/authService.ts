@@ -108,6 +108,18 @@ export async function getMe(): Promise<AuthUser> {
   }
 }
 
+export async function changePassword(currentPassword: string, newPassword: string): Promise<TokenResponse> {
+  try {
+    const response = await apiClient.post<TokenResponse>("/auth/me/password", {
+      current_password: currentPassword,
+      new_password: newPassword,
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(getErrorMessage(error, "Unable to change the password"));
+  }
+}
+
 export async function uploadProfileImage(file: File): Promise<AuthUser> {
   const formData = new FormData();
   formData.append("file", file);

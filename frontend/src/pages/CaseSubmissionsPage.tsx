@@ -31,18 +31,15 @@ import {
   type CriminalCaseRow,
 } from "../services/exportService";
 import {
+  localDateInputValue,
   matchesDateFilter,
   type DateFilterValue,
 } from "../utils/dateFilters";
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function monthStart() {
   const date = new Date();
   date.setDate(1);
-  return date.toISOString().slice(0, 10);
+  return localDateInputValue(date);
 }
 
 function formatDate(value?: string | null) {
@@ -135,7 +132,7 @@ export default function CaseSubmissionsPage() {
   const [editingSubmission, setEditingSubmission] =
     useState<CaseSubmission | null>(null);
   const [dateFrom, setDateFrom] = useState(monthStart());
-  const [dateTo, setDateTo] = useState(today());
+  const [dateTo, setDateTo] = useState(localDateInputValue());
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [preview, setPreview] = useState<SubmissionSnapshot[]>([]);
@@ -276,7 +273,7 @@ export default function CaseSubmissionsPage() {
     const saved = editingSubmission;
     const changed = saved
       ? title !== saved.title || notes !== saved.notes || dateFrom !== saved.date_from || dateTo !== saved.date_to
-      : Boolean(title || notes || preview.length) || dateFrom !== monthStart() || dateTo !== today();
+      : Boolean(title || notes || preview.length) || dateFrom !== monthStart() || dateTo !== localDateInputValue();
     if (changed && !(await confirm({
       title: "Discard report changes?",
       message: "This report has not been saved. Closing it will discard what you entered.",
@@ -302,7 +299,7 @@ export default function CaseSubmissionsPage() {
     setTitle("");
     setNotes("");
     setDateFrom(monthStart());
-    setDateTo(today());
+    setDateTo(localDateInputValue());
     setPreview([]);
     setReportModalOpen(true);
   };
@@ -535,7 +532,7 @@ export default function CaseSubmissionsPage() {
       ocr_status: "All",
       termination_status: "All",
     };
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = localDateInputValue();
     try {
       await createAuditLog({
         action: "Export Excel", module: "Export",

@@ -44,6 +44,15 @@ class CaseTransferPermissionTests(unittest.TestCase):
             can_submit_transfer_report(self.admin_created_report, self.admin, True)
         )
 
+    def test_admin_stands_in_only_for_a_suspended_sender(self):
+        self.admin_created_report.initiated_by_user_id = None
+        for allowed in (can_edit_transfer_report, can_submit_transfer_report):
+            self.assertTrue(allowed(self.admin_created_report, self.admin, True, sender_suspended=True))
+            self.assertFalse(allowed(self.admin_created_report, self.admin, True))
+            self.assertFalse(
+                allowed(self.admin_created_report, self.unrelated_attorney, False, sender_suspended=True)
+            )
+
     def test_attorney_created_report_remains_editable_and_submittable_by_from(self):
         report = SimpleNamespace(
             from_user_id=self.from_attorney.user_id,

@@ -13,6 +13,7 @@ import {
   type CriminalCaseRow,
 } from "../../services/exportService";
 import type { CaseType } from "../../types";
+import { localDateInputValue } from "../../utils/dateFilters";
 
 interface ExportCsvModalProps {
   isOpen: boolean;
@@ -70,7 +71,7 @@ export default function ExportCsvModal({
     }
     const toastId = toast.loading("Preparing report export...");
     try {
-      const stamp = new Date().toISOString().slice(0, 10);
+      const stamp = localDateInputValue();
       const action = "Export Excel";
       const caseLabel = caseType.toLowerCase();
       const supplementalLabel = includeSupplementalFields

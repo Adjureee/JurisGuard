@@ -9,6 +9,7 @@ import PageHeader from "../../components/PageHeader";
 import ImagePreviewModal from "../../components/ImagePreviewModal";
 import ModalPortal from "../../components/modals/ModalPortal";
 import { API_ORIGIN } from "../../api/client";
+import AccountAccess from "../../features/accounts/AccountAccess";
 import {
   listApplicants,
   updateApplicantApproval,
@@ -70,7 +71,7 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 function isFinalStatus(status: ApprovalStatus) {
-  return status === "approved" || status === "rejected";
+  return status === "approved" || status === "rejected" || status === "suspended";
 }
 
 function resolveEmployeeIdEvidence(user: AdminUserListItem | null) {
@@ -538,6 +539,16 @@ export default function VerificationPage() {
                       />
                     </div>
                   </section>
+
+                  <AccountAccess
+                    key={selectedUser.user_id}
+                    account={selectedUser}
+                    onChanged={(updated) => {
+                      // Stay on this account: its open cases may be the next step.
+                      setSelectedUser(updated);
+                      void listApplicants(filter === "all" ? undefined : filter).then(setUsers).catch(() => undefined);
+                    }}
+                  />
                 </div>
 
                 <aside className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">

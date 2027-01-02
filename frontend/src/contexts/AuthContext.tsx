@@ -22,6 +22,7 @@ interface AuthContextValue {
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<RegisterResponse>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => void;
   signOut: () => Promise<void>;
   getCurrentUser: () => Promise<AuthUser | null>;
@@ -161,6 +162,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       },
       register: authService.register,
+      changePassword: async (currentPassword, newPassword) => {
+        // The server ends the old session and returns a new one.
+        const response = await authService.changePassword(currentPassword, newPassword);
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, response.access_token);
+        setUser((current) => current && { ...current, must_change_password: false });
+        setToken(response.access_token);
+      },
       logout,
       signOut: async () => {
         if (sessionStorage.getItem(TOKEN_STORAGE_KEY)) {

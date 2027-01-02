@@ -37,6 +37,8 @@ VITE_API_BASE_URL=http://localhost:8000/api
 
 New staff must enter a 6-digit code sent to their email when they register. Fill in the `SMTP_*` settings from `.env.example` (for Gmail, use an app password). Registration stays closed until they are set. An office with no outgoing email can set `REQUIRE_EMAIL_VERIFICATION=false`. The first administrator uses `ADMIN_BOOTSTRAP_KEY` and needs no code.
 
+Administrators manage accounts in **Verification**: open an approved account to reset its password or suspend it. A reset gives a temporary password, shown once, that must be replaced at the next sign-in. After suspending someone, use **Move open cases** to hand their cases to another attorney, who still confirms receipt. Nobody can reset their own forgotten password, so keep at least two administrators.
+
 There are additional optional settings used by the OCR and services (PaddleOCR, Mistral keys, etc.). Check the existing `.env` in this workspace for full examples.
 
 ## Backend — run locally

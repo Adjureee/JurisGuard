@@ -5,6 +5,7 @@ import LoadingState from "../components/LoadingState";
 import PageTitle from "./PageTitle";
 const ApplicantDetailsPage = lazy(() => import("../pages/admin/ApplicantDetailsPage"));
 const VerificationPage = lazy(() => import("../pages/admin/VerificationPage"));
+import ChangePasswordPage from "../pages/auth/ChangePasswordPage";
 import LoginPage from "../pages/auth/LoginPage";
 import RegisterPage from "../pages/auth/RegisterPage";
 const AuditLogsPage = lazy(() => import("../pages/AuditLogsPage"));
@@ -32,6 +33,7 @@ export default function AppRoutes() {
       <Suspense fallback={<RouteLoadingFallback />}><Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route
           path="/dashboard"
           element={

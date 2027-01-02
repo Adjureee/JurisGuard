@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS "user" (
     full_name VARCHAR(255) DEFAULT '',
     approval_status VARCHAR(30) NOT NULL DEFAULT 'pending',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
     last_login_at TIMESTAMP,
     profile_image_path TEXT,
     profile_picture_path TEXT,

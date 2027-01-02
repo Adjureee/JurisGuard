@@ -20,6 +20,10 @@ export default function ProtectedRoute({ children, requiredRole }: ProtectedRout
     return <Navigate to="/login" replace state={{ from: location, unauthorized: true }} />;
   }
 
+  if (user.must_change_password) {
+    return <Navigate to="/change-password" replace />;
+  }
+
   if (requiredRole && user.role !== requiredRole) {
     return <Navigate to="/dashboard" replace />;
   }
