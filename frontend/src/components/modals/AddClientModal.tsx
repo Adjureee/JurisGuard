@@ -108,7 +108,7 @@ function IntakeSession({ onClose, onCaseSaved, initialMode, caseType = 'Criminal
           setSessionClients(current => current.map(client => client.client_id === updated.client_id ? updated : client));
         }} onSubmit={async values => {
           const record = await createCaseRecord(values, caseType); upsertCase(record); onCaseSaved();
-          try { setStoreClients(await listClientRecords()); } catch { /* Saved records refresh on the next page load. */ }
+          void listClientRecords().then(setStoreClients).catch(() => { /* Saved records refresh on the next page load. */ });
           toast.success('Case saved'); onClose();
         }} />}
       </div>

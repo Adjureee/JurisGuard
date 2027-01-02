@@ -134,6 +134,30 @@ class IntakeNameTests(unittest.TestCase):
         with self.Session() as db:
             self.assertEqual(db.query(models.AuditLog).filter_by(action="Name Check").count(), 0)
 
+    def test_listing_more_clients_does_not_take_more_queries(self):
+        statements = []
+        event.listen(self.Session.kw["bind"], "before_cursor_execute", lambda *args: statements.append(args[2]))
+
+        def load():
+            statements.clear()
+            response = self.api.get("/api/clients/")
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json(), len(statements)
+
+        self.actor = ADMIN
+        before, queries = load()
+        with self.Session() as db:
+            for number in range(50, 70):
+                db.add(models.Client(client_id=number, name=f"Synthetic {number}", age=70, sex="Female", created_by_user_id=ANA))
+                db.add(models.ClientDetails(client_id=number, address=f"Synthetic address {number}", contact_no="00000000000"))
+                db.add(models.ClientClassification(client_id=number))
+            db.commit()
+        after, more_queries = load()
+        self.assertEqual(len(after), len(before) + 20)
+        added = next(item for item in after if item["client_id"] == "69")
+        self.assertEqual(added["client_details"]["address"], "Synthetic address 69")
+        self.assertEqual(more_queries, queries)
+
     def test_a_suspended_handler_is_not_named(self):
         self.assertEqual(self.check(new_client="Carlo Gone"), [("duplicate_client", "Carlo Gone", False, [])])
 

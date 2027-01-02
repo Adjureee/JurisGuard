@@ -102,11 +102,10 @@ export default function AddCaseModal({
               const record = await createCaseRecord(values, caseType);
               upsertCase(record);
               onCaseSaved();
-              try {
-                setClients(await listClientRecords());
-              } catch {
-                // The case is already saved; the next page load will refresh clients.
-              }
+              // The case is already saved, so the window does not wait for this list.
+              void listClientRecords().then(setClients).catch(() => {
+                // The next page load will refresh clients.
+              });
               addLog({
                 userId: user?.user_id,
                 user: user?.full_name || user?.email,
