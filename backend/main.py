@@ -1998,6 +1998,7 @@ register_import_routes(
 register_case_and_client_routes(
     app,
     current_user=current_user,
+    admin_user=admin_user,
     get_db=get_db,
     scoped_client_query=scoped_client_query,
     scoped_case_query=scoped_case_query,

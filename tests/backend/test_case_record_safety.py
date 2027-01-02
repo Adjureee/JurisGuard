@@ -3,9 +3,9 @@
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.dialects.postgresql import JSONB
@@ -72,10 +72,28 @@ class CaseRecordSafetyTests(unittest.TestCase):
                 yield db
 
         app = FastAPI()
+        self.actor = self._person(7)
+
+        def admin_user():
+            if self.actor.role.role_name != "admin":
+                raise HTTPException(status_code=403, detail="Admin access required")
+            return self.actor
+
+        def ensure_case_access(record, user):
+            if record is None:
+                raise HTTPException(status_code=404, detail="Case not found")
+            if user.role.role_name != "admin" and record.intake.interviewer_id != user.user_id:
+                raise HTTPException(status_code=403, detail="Record access denied")
+            return record
+
+        def scoped_case_query(db, user):
+            query = db.query(models.Case).outerjoin(models.IntakeRecord)
+            return query if user.role.role_name == "admin" else query.filter(
+                models.IntakeRecord.interviewer_id == user.user_id
+            )
+
         common = {
-            "current_user": lambda: SimpleNamespace(
-                user_id=7, full_name="Synthetic Staff 7", email="", username="", role=SimpleNamespace(role_name="staff")
-            ),
+            "current_user": lambda: self.actor,
             "get_db": get_db,
             "parse_date": _parse_date,
             "write_audit": Mock(),
@@ -86,7 +104,14 @@ class CaseRecordSafetyTests(unittest.TestCase):
         case_deps = {name: Mock() for name in names if name not in needed}
         case_deps.update(common)
         case_deps.update(
-            ensure_case_access=lambda record, user: record,
+            admin_user=admin_user,
+            ensure_case_access=ensure_case_access,
+            scoped_case_query=scoped_case_query,
+            ensure_client_access=lambda client, user, db: client,
+            limit_text=limit_text,
+            represented_party_from_role=lambda role, other=None: other if role == "Others" else role,
+            generated_case_title_for_case=lambda record: record.title_of_case,
+            commit_or_case_error=lambda db, action: db.commit(),
             apply_case_payload=_apply_case_payload,
             normalize_case_type=lambda value: value,
             normalize_case_status=_status,
@@ -109,6 +134,14 @@ class CaseRecordSafetyTests(unittest.TestCase):
             get_case_payload=lambda record: {"intake_record": {}},
         )
         self.api = TestClient(app)
+        notifier = patch("routers.cases.create_user_notification")
+        self.notify = notifier.start()
+        self.addCleanup(notifier.stop)
+
+    @staticmethod
+    def _person(user_id, role="staff"):
+        return SimpleNamespace(user_id=user_id, full_name=f"Synthetic {role.title()} {user_id}", email="", username="",
+                               role=SimpleNamespace(role_name=role))
 
     # --- editing a case -------------------------------------------------
 
@@ -148,14 +181,131 @@ class CaseRecordSafetyTests(unittest.TestCase):
         self.assertEqual(response.status_code, 409, response.text)
         self.assertEqual(self._case()[:2], ("Pending", False))
 
-    def test_deliberate_status_changes_and_plain_edits_still_save(self):
+    def test_plain_edits_still_save(self):
         self.assertEqual(self._edit("Pending", expected_status="Pending").status_code, 200)
         self.assertEqual(self._edit("Pending").status_code, 200)
-        self.assertEqual(self._edit("Terminated", expected_status="Pending").status_code, 200)
-        self.assertEqual(self._edit("Terminated", expected_status="Terminated").status_code, 200)
-        self.assertEqual(self._case()[:2], ("Terminated", True))
-        self.assertEqual(self._edit("Pending", expected_status="Terminated").status_code, 200)
         self.assertEqual(self._case(), ("Pending", False, None, "Synthetic correction"))
+
+    def test_an_edit_cannot_close_a_case(self):
+        response = self._edit("Terminated", expected_status="Pending")
+        self.assertEqual(response.status_code, 409, response.text)
+        self.assertIn("use Terminate", response.json()["detail"])
+        self.assertEqual(self._case(), ("Pending", False, None, None))
+
+    def test_an_edit_cannot_reopen_a_case(self):
+        self._terminate()
+        response = self._edit("Pending", expected_status="Terminated")
+        self.assertEqual(response.status_code, 409, response.text)
+        self.assertIn("administrator", response.json()["detail"])
+        self.assertEqual(self._case(), ("Terminated", True, datetime(2026, 12, 1), None))
+
+    # --- closing, reopening and history ------------------------------------
+
+    def _close(self, **extra):
+        return self.api.post("/api/cases/1/terminate", json={
+            "termination_reason": "Synthetic closing reason", "resolution_type": "Dismissed",
+            "date_terminated": "2026-12-05", "final_remarks": "", **extra,
+        })
+
+    def _reopen(self, reason="Synthetic mistake"):
+        return self.api.post("/api/cases/1/reopen", json={"reason": reason})
+
+    def test_closing_without_final_remarks_keeps_the_case_remarks(self):
+        self._edit("Pending")
+        self.assertEqual(self._close().status_code, 200)
+        self.assertEqual(self._case()[3], "Synthetic correction")
+
+    def test_closing_with_final_remarks_still_records_them(self):
+        self.assertEqual(self._close(final_remarks="Synthetic final").status_code, 200)
+        self.assertEqual(self._case()[3], "Synthetic final")
+
+    def test_only_an_administrator_can_reopen(self):
+        self._close()
+        self.assertEqual(self._reopen().status_code, 403)
+        self.assertEqual(self._case()[:2], ("Terminated", True))
+
+    def test_reopening_needs_a_reason_and_a_closed_case(self):
+        self.actor = self._person(8, "admin")
+        self.assertEqual(self._reopen().status_code, 409)
+        self._close()
+        for reason in ("", "   "):
+            with self.subTest(reason=reason):
+                self.assertEqual(self._reopen(reason).status_code, 422)
+        self.assertEqual(self._case()[:2], ("Terminated", True))
+
+    def test_reopening_clears_the_closing_but_keeps_it_in_history_and_tells_the_owner(self):
+        self._close(final_remarks="Synthetic final", supporting_document_path="synthetic.pdf")
+        self.actor = self._person(8, "admin")
+        self.assertEqual(self._reopen().status_code, 200)
+        with self.Session() as db:
+            case = db.get(models.Case, 1)
+            self.assertEqual((case.status_of_case, case.case_status, case.is_terminated, case.pending_in_court),
+                             ("Pending", "Pending", False, True))
+            for field in ("terminated_at", "date_of_termination", "termination_reason", "cause_of_termination",
+                          "termination_remarks", "resolution_type", "terminated_by", "handled_by",
+                          "supporting_document_path"):
+                self.assertIsNone(getattr(case, field), field)
+        latest = self.api.get("/api/cases/1/history").json()[0]
+        self.assertEqual((latest["action_taken"], latest["previous_status"], latest["new_status"], latest["updated_by"]),
+                         ("Case reopened", "Terminated", "Pending", "Synthetic Staff 8"))
+        for text in ("Synthetic mistake", "2026-12-05", "Synthetic Staff 7", "Synthetic closing reason", "Dismissed",
+                     "Synthetic final", "synthetic.pdf"):
+            self.assertIn(text, latest["remarks"])
+        self.notify.assert_called_once()
+        self.assertEqual(self.notify.call_args.args[1], 7)
+        self.assertEqual(self.notify.call_args.args[5], "/criminal-cases?case=1")
+        self.actor = self._person(7)
+        self.assertEqual(self._edit("Pending", expected_status="Pending").status_code, 200)
+
+    def test_history_is_newest_first_and_only_for_people_with_the_case(self):
+        self._edit("Pending")
+        self._close()
+        self.assertEqual([row["action_taken"] for row in self.api.get("/api/cases/1/history").json()],
+                         ["Case terminated", "Case updated"])
+        self.actor = self._person(8)
+        self.assertEqual(self.api.get("/api/cases/1/history").status_code, 403)
+        self.assertEqual(self.api.get("/api/cases/99/history").status_code, 404)
+
+    # --- hearings -----------------------------------------------------------
+
+    def _hearing(self, value):
+        with self.Session() as db:
+            db.get(models.Case, 1).hearing_schedule = value
+            db.commit()
+        return [(row["case_id"], row["date"], row["start_time"]) for row in self.api.get("/api/cases/hearings").json()]
+
+    def test_hearings_list_only_picked_dates(self):
+        self.assertEqual(self._hearing("2027-01-05T09:30"), [("1", "2027-01-05", "09:30")])
+        for value in (None, "", "next Monday", "2027-01-05", "January 5, 2027 9:30 AM", "2027-13-45T99:99", "abcd-ef-ghTij:kl"):
+            with self.subTest(value=value):
+                self.assertEqual(self._hearing(value), [])
+
+    def test_hearings_follow_the_owner_and_stop_when_the_case_closes(self):
+        self.assertEqual(len(self._hearing("2027-01-05T09:30")), 1)
+        self.actor = self._person(8)
+        self.assertEqual(self.api.get("/api/cases/hearings").json(), [])
+        with self.Session() as db:
+            db.get(models.IntakeRecord, 1).interviewer_id = 8
+            db.commit()
+        self.assertEqual(len(self.api.get("/api/cases/hearings").json()), 1)
+        self._close()
+        self.assertEqual(self.api.get("/api/cases/hearings").json(), [])
+
+    # --- attaching a client --------------------------------------------------
+
+    def test_attaching_a_client_needs_a_stated_role(self):
+        with self.Session() as db:
+            db.add(models.Client(client_id=2, name="Synthetic Client 2", age=30, sex="Male", created_by_user_id=7))
+            db.commit()
+        for values in ({}, {"applicant_role": " "}, {"applicant_role": "Others", "applicant_role_other": " "}):
+            with self.subTest(values=values):
+                self.assertEqual(self.api.post("/api/cases/1/clients", json={"client_id": 2, **values}).status_code, 422)
+        with self.Session() as db:
+            self.assertEqual(db.query(models.CaseClient).count(), 0)
+        response = self.api.post("/api/cases/1/clients", json={"client_id": 2, "applicant_role": "Defendant"})
+        self.assertEqual(response.status_code, 200, response.text)
+        with self.Session() as db:
+            self.assertEqual(db.query(models.CaseClient).one().applicant_role, "Defendant")
 
     # --- transfer reports ------------------------------------------------
 

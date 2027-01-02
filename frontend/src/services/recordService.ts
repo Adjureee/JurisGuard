@@ -186,7 +186,52 @@ export async function terminateCaseRecord(
   caseId: string,
   values: TerminationPayload
 ): Promise<CriminalCaseRecord> {
-  const response = await apiClient.post<CriminalCaseRecord>(`/cases/${caseId}/terminate`, values);
+  try {
+    const response = await apiClient.post<CriminalCaseRecord>(`/cases/${caseId}/terminate`, values);
+    return response.data;
+  } catch (error) {
+    throw new Error(getRecordErrorMessage(error, "Unable to terminate case"));
+  }
+}
+
+/** Administrators only. The closing details move into the case history. */
+export async function reopenCaseRecord(caseId: string, reason: string): Promise<CriminalCaseRecord> {
+  try {
+    const response = await apiClient.post<CriminalCaseRecord>(`/cases/${caseId}/reopen`, { reason });
+    return response.data;
+  } catch (error) {
+    throw new Error(getRecordErrorMessage(error, "Unable to reopen case"));
+  }
+}
+
+export interface CaseHistoryEntry {
+  history_id: number;
+  created_at: string | null;
+  updated_by: string;
+  previous_status: string;
+  new_status: string;
+  action_taken: string;
+  remarks: string;
+}
+
+export async function listCaseHistory(caseId: string): Promise<CaseHistoryEntry[]> {
+  const response = await apiClient.get<CaseHistoryEntry[]>(`/cases/${caseId}/history`);
+  return response.data;
+}
+
+export interface CaseHearing {
+  case_id: string;
+  case_type: CaseType;
+  title_of_case: string;
+  case_no: string;
+  court_body: string;
+  date: string;
+  start_time: string;
+}
+
+/** Hearings of the open cases this user can access. */
+export async function listCaseHearings(): Promise<CaseHearing[]> {
+  const response = await apiClient.get<CaseHearing[]>("/cases/hearings");
   return response.data;
 }
 

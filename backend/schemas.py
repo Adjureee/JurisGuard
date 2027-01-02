@@ -142,6 +142,10 @@ class TerminationPayload(BaseModel):
     supporting_document_path: str | None = Field(default=None, max_length=500)
 
 
+class ReopenPayload(BaseModel):
+    reason: str = Field(min_length=1, max_length=1000)
+
+
 class AuditLogPayload(BaseModel):
     action: str
     module: str | None = None

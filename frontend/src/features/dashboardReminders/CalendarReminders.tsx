@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import {
   CalendarDays,
@@ -35,10 +35,15 @@ import {
   type ReminderInput,
   type ReminderPriority,
 } from "../../services/reminderService";
+import { listCaseHearings, type CaseHearing } from "../../services/recordService";
 import { useRememberedState } from "../../utils/rememberedState";
 
 type CalendarView = "day" | "week" | "month";
 type ReminderFormState = ReminderInput;
+/** A hearing is shown like a reminder but is read from its case, so it opens the case instead. */
+type CalendarEntry = Reminder & { casePath?: string };
+
+const UPCOMING_HEARING_LIMIT = 3;
 
 const CATEGORIES: ReminderCategory[] = [
   "Client Meeting", "Court Hearing", "Document Deadline", "Follow-up",
@@ -78,6 +83,26 @@ function dateKey(date: Date) {
 function parseDate(value: string) {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+function hearingEntry(hearing: CaseHearing): CalendarEntry {
+  return {
+    reminder_id: -Number(hearing.case_id),
+    created_by_user_id: 0,
+    title: `Hearing: ${hearing.title_of_case}`,
+    description: [hearing.case_no, hearing.court_body].filter(Boolean).join(" · "),
+    date: hearing.date,
+    start_time: hearing.start_time,
+    end_time: null,
+    category: "Court Hearing",
+    priority: "Normal",
+    visibility: "personal",
+    notification_minutes_before: null,
+    status: "Upcoming",
+    created_at: null,
+    updated_at: null,
+    casePath: `/${hearing.case_type === "Civil" ? "civil-cases" : "criminal-cases"}?case=${hearing.case_id}`,
+  };
 }
 
 function addDays(date: Date, amount: number) {
@@ -155,11 +180,13 @@ function toneForPriority(priority: ReminderPriority) {
 export default function CalendarReminders() {
   const confirm = useConfirmation();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const settingsByUser = useSettingsStore((state) => state.byUser);
   const loadSettingsForUser = useSettingsStore((state) => state.loadForUser);
   const defaultReminderLead = defaultReminderLeadFor(user?.user_id, settingsByUser);
   const [searchParams, setSearchParams] = useSearchParams();
   const [reminders, setReminders] = useState<Reminder[]>([]);
+  const [hearings, setHearings] = useState<CalendarEntry[]>([]);
   const [completionClock, setCompletionClock] = useState(() => Date.now());
   const [holidays, setHolidays] = useState<CalendarHoliday[]>([]);
   const [canManageShared, setCanManageShared] = useState(false);
@@ -238,10 +265,29 @@ export default function CalendarReminders() {
     return () => { cancelled = true; };
   }, [firstHolidayYear, lastHolidayYear, user?.user_id]);
 
+  useEffect(() => {
+    let cancelled = false;
+    listCaseHearings().then((rows) => {
+      if (!cancelled) setHearings(rows.map(hearingEntry));
+    }).catch(() => {
+      if (!cancelled) toast.error("Unable to load court hearings");
+    });
+    return () => { cancelled = true; };
+  }, [user?.user_id]);
+
+  const openEntry = (entry: CalendarEntry) => {
+    if (entry.casePath) {
+      navigate(entry.casePath);
+      return;
+    }
+    setActiveHoliday(null);
+    setActiveReminder(entry);
+  };
+
   const todayKey = dateKey(new Date());
-  const remindersByDate = useMemo(() => {
-    const grouped = new Map<string, Reminder[]>();
-    reminders.forEach((reminder) => {
+  const entriesByDate = useMemo(() => {
+    const grouped = new Map<string, CalendarEntry[]>();
+    [...reminders, ...hearings].forEach((reminder) => {
       const current = grouped.get(reminder.date) ?? [];
       current.push(reminder);
       grouped.set(reminder.date, current);
@@ -250,7 +296,7 @@ export default function CalendarReminders() {
       (left.start_time ?? "").localeCompare(right.start_time ?? "") || left.title.localeCompare(right.title)
     ));
     return grouped;
-  }, [reminders]);
+  }, [hearings, reminders]);
 
   const holidaysByDate = useMemo(() => {
     const grouped = new Map<string, CalendarHoliday[]>();
@@ -262,17 +308,20 @@ export default function CalendarReminders() {
     return grouped;
   }, [holidays]);
 
-  const upcomingReminders = useMemo(() => {
+  const nextHearings = hearings.filter((hearing) => filterDate ? hearing.date === filterDate : hearing.date >= todayKey);
+  const listedHearings = filterDate ? nextHearings : nextHearings.slice(0, UPCOMING_HEARING_LIMIT);
+  const upcomingEntries = (() => {
     const incomplete = reminders.filter((reminder) => reminder.status !== "Done");
-    const filtered = filterDate
-      ? incomplete.filter((reminder) => reminder.date === filterDate)
-      : incomplete;
+    const filtered: CalendarEntry[] = [
+      ...(filterDate ? incomplete.filter((reminder) => reminder.date === filterDate) : incomplete),
+      ...listedHearings,
+    ];
     return filtered.sort((left, right) =>
       left.date.localeCompare(right.date)
       || (left.start_time ?? "").localeCompare(right.start_time ?? "")
       || left.title.localeCompare(right.title)
     );
-  }, [filterDate, reminders]);
+  })();
 
   const monthDates = useMemo(() => {
     const firstOfMonth = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
@@ -459,7 +508,7 @@ export default function CalendarReminders() {
 
   const dateForCell = (date: Date, compact = false) => {
     const key = dateKey(date);
-    const events = remindersByDate.get(key) ?? [];
+    const events = entriesByDate.get(key) ?? [];
     const holidayEvents = holidaysByDate.get(key) ?? [];
     const maxVisibleEvents = compact ? (holidayEvents.length > 0 ? 1 : 2) : 2;
     const visibleEvents = events.slice(0, maxVisibleEvents);
@@ -535,7 +584,7 @@ export default function CalendarReminders() {
             <button
               key={reminder.reminder_id}
               type="button"
-              onClick={() => setActiveReminder(reminder)}
+              onClick={() => openEntry(reminder)}
               title={reminder.title}
               className={`!min-h-0 flex h-6 w-full min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-sm border px-1.5 py-0.5 text-left text-xs leading-4 ${
                 reminder.status === "Done"
@@ -602,10 +651,10 @@ export default function CalendarReminders() {
                   <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{holiday.name}</span><span className="block truncate">{holiday.classification}</span></span>
                 </button>
               ))}
-              {(remindersByDate.get(dateKey(date)) ?? []).map((reminder) => (
-                <button key={reminder.reminder_id} type="button" onClick={() => setActiveReminder(reminder)} className={`!min-h-0 flex w-full min-w-0 items-start gap-1.5 overflow-hidden rounded-sm border border-[#E5E7EB] bg-white p-1.5 text-left text-xs leading-4 text-[#374151] hover:bg-[#F7F0FA] ${reminder.status === "Done" ? "opacity-50" : reminder.status === "Overdue" ? "border-[#FECACA] bg-[#FFF1F2] text-[#9F1239]" : ""}`}>
+              {(entriesByDate.get(dateKey(date)) ?? []).map((reminder) => (
+                <button key={reminder.reminder_id} type="button" title={reminder.title} onClick={() => openEntry(reminder)} className={`!min-h-0 flex w-full min-w-0 items-start gap-1.5 overflow-hidden rounded-sm border border-[#E5E7EB] bg-white p-1.5 text-left text-xs leading-4 text-[#374151] hover:bg-[#F7F0FA] ${reminder.status === "Done" ? "opacity-50" : reminder.status === "Overdue" ? "border-[#FECACA] bg-[#FFF1F2] text-[#9F1239]" : ""}`}>
                   <span className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${CATEGORY_TONES[reminder.category]}`} />
-                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{reminder.title}</span><span className="block truncate text-[#6B7280]">{reminder.status === "Overdue" ? "Overdue · " : ""}{reminder.start_time ? formatTime(reminder.start_time) : "All day"}</span></span>
+                  <span className="min-w-0 flex-1"><span className={`font-semibold ${reminder.casePath ? "line-clamp-3 break-words" : "block truncate"}`}>{reminder.title}</span><span className="block truncate text-[#6B7280]">{reminder.status === "Overdue" ? "Overdue · " : ""}{reminder.start_time ? formatTime(reminder.start_time) : "All day"}</span></span>
                 </button>
               ))}
             </div>
@@ -616,7 +665,7 @@ export default function CalendarReminders() {
   );
 
   const renderDayCalendar = () => {
-    const events = remindersByDate.get(dateKey(selectedDate)) ?? [];
+    const events = entriesByDate.get(dateKey(selectedDate)) ?? [];
     const selectedHolidays = holidaysByDate.get(dateKey(selectedDate)) ?? [];
     return (
       <div className="max-h-[430px] overflow-y-auto border-t border-[#E5E7EB]">
@@ -629,7 +678,7 @@ export default function CalendarReminders() {
               </button>
             ))}
             {events.filter((event) => !event.start_time).map((event) => (
-              <button key={event.reminder_id} type="button" onClick={() => setActiveReminder(event)} className={`!min-h-0 mr-1 inline-flex max-w-full items-center gap-1 overflow-hidden rounded-sm px-2 py-1 text-xs font-semibold ${event.status === "Overdue" ? "bg-[#FFF1F2] text-[#9F1239]" : "bg-[#F7F0FA] text-[#704389]"}`}><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${CATEGORY_TONES[event.category]}`} /><span className="truncate">{event.status === "Overdue" ? "Overdue · " : ""}{event.title}</span></button>
+              <button key={event.reminder_id} type="button" onClick={() => openEntry(event)} className={`!min-h-0 mr-1 inline-flex max-w-full items-center gap-1 overflow-hidden rounded-sm px-2 py-1 text-xs font-semibold ${event.status === "Overdue" ? "bg-[#FFF1F2] text-[#9F1239]" : "bg-[#F7F0FA] text-[#704389]"}`}><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${CATEGORY_TONES[event.category]}`} /><span className="truncate">{event.status === "Overdue" ? "Overdue · " : ""}{event.title}</span></button>
             ))}
           </div>
           {Array.from({ length: 24 }, (_, hour) => {
@@ -640,7 +689,7 @@ export default function CalendarReminders() {
                 <div className="min-h-[48px] border-b border-r border-[#E5E7EB] bg-[#F8FAFC] px-2 py-2 text-xs text-[#6B7280]">{label}</div>
                 <div className="min-h-[48px] min-w-0 space-y-1 overflow-hidden border-b border-r border-[#E5E7EB] p-1.5">
                   {timed.map((event) => (
-                    <button key={event.reminder_id} type="button" onClick={() => { setActiveHoliday(null); setActiveReminder(event); }} className={`!min-h-0 flex w-full min-w-0 items-center gap-2 overflow-hidden rounded-sm px-2 py-1 text-left text-xs font-semibold ${event.status === "Overdue" ? "bg-[#FFF1F2] text-[#9F1239]" : "bg-[#F7F0FA] text-[#704389]"}`}><span className={`h-2 w-2 shrink-0 rounded-full ${CATEGORY_TONES[event.category]}`} /><span className="min-w-0 flex-1 truncate">{event.status === "Overdue" ? "Overdue · " : ""}{formatTime(event.start_time)} · {event.title}</span></button>
+                    <button key={event.reminder_id} type="button" onClick={() => openEntry(event)} className={`!min-h-0 flex w-full min-w-0 items-center gap-2 overflow-hidden rounded-sm px-2 py-1 text-left text-xs font-semibold ${event.status === "Overdue" ? "bg-[#FFF1F2] text-[#9F1239]" : "bg-[#F7F0FA] text-[#704389]"}`}><span className={`h-2 w-2 shrink-0 rounded-full ${CATEGORY_TONES[event.category]}`} /><span className="min-w-0 flex-1 truncate">{event.status === "Overdue" ? "Overdue · " : ""}{formatTime(event.start_time)} · {event.title}</span></button>
                   ))}
                 </div>
               </div>
@@ -666,24 +715,24 @@ export default function CalendarReminders() {
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
             {filterDate && <div className="flex items-center justify-between text-xs text-[#6B7280]"><span>Showing {formatDate(parseDate(filterDate))}</span><button type="button" onClick={() => setFilterDate(null)} className="!min-h-0 font-semibold text-[#704389]">All upcoming</button></div>}
             {loading ? <p className="py-8 text-center text-sm text-[#6B7280]">Loading reminders...</p>
-              : upcomingReminders.length === 0 ? <div className="rounded-md border border-dashed border-[#D1D5DB] px-4 py-10 text-center"><CalendarDays className="mx-auto h-7 w-7 text-[#9CA3AF]" /><p className="mt-2 text-sm font-semibold text-[#4B5563]">No upcoming events</p><p className="mt-1 text-xs text-[#6B7280]">Your schedule is clear.</p></div>
-                : upcomingReminders.map((reminder) => (
+              : upcomingEntries.length === 0 ? <div className="rounded-md border border-dashed border-[#D1D5DB] px-4 py-10 text-center"><CalendarDays className="mx-auto h-7 w-7 text-[#9CA3AF]" /><p className="mt-2 text-sm font-semibold text-[#4B5563]">No upcoming events</p><p className="mt-1 text-xs text-[#6B7280]">Your schedule is clear.</p></div>
+                : upcomingEntries.map((reminder) => (
                   <article key={reminder.reminder_id} className="relative rounded-md border border-[#E5E7EB] bg-white p-3 hover:border-[#D8C7E2]">
-                    <button type="button" onClick={() => { setActiveHoliday(null); setActiveReminder(reminder); }} className="!min-h-0 block w-full min-w-0 text-left">
+                    <button type="button" onClick={() => openEntry(reminder)} className="!min-h-0 block w-full min-w-0 text-left">
                       <div className="flex items-start gap-2.5">
                         <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${CATEGORY_TONES[reminder.category]}`} />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2 pr-7">
                             <p className="truncate text-sm font-semibold text-[#2B3642]">{reminder.title}</p>
-                            <span className="flex shrink-0 items-center gap-1"><span className={`rounded-sm border px-1.5 py-0.5 text-xs font-semibold ${toneForPriority(reminder.priority)}`}>{reminder.priority}</span>{reminder.status === "Overdue" && <span className="rounded-sm border border-[#FECACA] bg-[#FFF1F2] px-1.5 py-0.5 text-xs font-semibold text-[#9F1239]">Overdue</span>}</span>
+                            <span className="flex shrink-0 items-center gap-1">{!reminder.casePath && <span className={`rounded-sm border px-1.5 py-0.5 text-xs font-semibold ${toneForPriority(reminder.priority)}`}>{reminder.priority}</span>}{reminder.status === "Overdue" && <span className="rounded-sm border border-[#FECACA] bg-[#FFF1F2] px-1.5 py-0.5 text-xs font-semibold text-[#9F1239]">Overdue</span>}</span>
                           </div>
                           <p className="mt-1 text-xs font-medium text-[#704389]">{formatDate(parseDate(reminder.date), { month: "short", day: "numeric", year: "numeric" })} · {reminderTimeLabel(reminder)}</p>
                           {reminder.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#6B7280]">{reminder.description}</p>}
-                          <p className="mt-2 text-xs font-semibold text-[#6B7280]">{reminder.category} · {reminder.visibility === "shared" ? "Shared office" : "Personal"}</p>
+                          <p className="mt-2 text-xs font-semibold text-[#6B7280]">{reminder.category} · {reminder.casePath ? "From the case record" : reminder.visibility === "shared" ? "Shared office" : "Personal"}</p>
                         </div>
                       </div>
                     </button>
-                    <button type="button" onClick={() => setOpenMenuId((current) => current === reminder.reminder_id ? null : reminder.reminder_id)} aria-label={`Actions for ${reminder.title}`} className="!min-h-0 absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded text-[#6B7280] hover:bg-[#F3F4F6]"><MoreHorizontal className="h-4 w-4" /></button>
+                    {!reminder.casePath && <button type="button" onClick={() => setOpenMenuId((current) => current === reminder.reminder_id ? null : reminder.reminder_id)} aria-label={`Actions for ${reminder.title}`} className="!min-h-0 absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded text-[#6B7280] hover:bg-[#F3F4F6]"><MoreHorizontal className="h-4 w-4" /></button>}
                     {openMenuId === reminder.reminder_id && <div className="absolute right-2 top-9 z-10 w-40 rounded-md border border-[#E5E7EB] bg-white p-1 shadow-lg">
                       <button type="button" onClick={() => { setActiveHoliday(null); setActiveReminder(reminder); setOpenMenuId(null); }} className="!min-h-0 flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-xs text-[#374151] hover:bg-[#F8FAFC]">View details</button>
                       {canManage(reminder) && <>
@@ -694,6 +743,7 @@ export default function CalendarReminders() {
                     </div>}
                   </article>
                 ))}
+            {nextHearings.length > listedHearings.length && <p className="text-xs text-[#4B5563]">More hearings on the calendar: {nextHearings.length - listedHearings.length}</p>}
           </div>
         </section>
 
